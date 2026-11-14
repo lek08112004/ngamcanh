@@ -4,3 +4,6 @@ Thumbs.db
 node_modules/
 .vscode/
 .wrangler/
+
+# the owner's private books: never committed, pushed or deployed
+private/
