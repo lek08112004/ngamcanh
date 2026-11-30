@@ -47,7 +47,7 @@ const SECRET = [
   [/eyJhbGciOi[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]*cm9sZSI6InNlcnZpY2Vfcm9sZS/, 'JWT with role service_role'],
 ];
 // files allowed to *talk about* service_role (docs and SQL that explain why it is never used)
-const MAY_MENTION = /^(docs\/|supabase\/|SECURITY\.md|CONTRIBUTING\.md|README\.md|tools\/guard\.mjs|js\/cloud\.js|js\/account\.js)/;
+const MAY_MENTION = /^(docs\/|supabase\/|SECURITY\.md|CONTRIBUTING\.md|README\.md|\.gitleaks\.toml|tools\/guard\.mjs|js\/cloud\.js|js\/account\.js)/;
 
 for (const f of files) {
   for (const [re, why] of FORBIDDEN_PATH) if (re.test(f)) bad(f, why);
