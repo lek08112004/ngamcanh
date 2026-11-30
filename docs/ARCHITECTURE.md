@@ -9,6 +9,7 @@ For the long story of each part, see `docs/DEVELOPMENT.md`. This page is the map
 | Concern | Modules |
 |---|---|
 | Start and lifecycle | `boot.js` (a short look at the cloud copy, then `main.js`), `main.js` (wires everything, the frame loop) |
+| Parts split from main.js | `app/` — `party.js` (walking together), `compass.js`, `skylabels.js`, `collision.js`, `stroll.js`, `notes.js`, `skyplaces.js` (how the valley steps aside for Thiên đồ and Đài thiên văn), `quality.js` (tiers), `meteors.js`. Each is `createX(ctx)`: what it needs from the valley comes in through `ctx`, read lazily where it is defined later in main.js |
 | World state and clock | `seasons.js` (WorldClock: the hour, the season, resting until an hour), `weather.js` (the weather state), `layout.js` (coordinates), `world.js` (terrain, stream, camp, tent) |
 | Picture | `main.js` (renderer, quality tiers, post chain), `shaders/*`, `flora.js`, `world.js`, `cabinroom.js`, `movers.js` |
 | Camera and moving | `main.js` (walking, seats, poses, autofocus), `controls.js` (keys, drag speed, inversion) |
@@ -19,7 +20,7 @@ For the long story of each part, see `docs/DEVELOPMENT.md`. This page is the map
 | Keeping things | `store.js` (the save), `idb.js` (IndexedDB: backups, photos, writing), `cloud.js` (copy on Supabase, accounts) |
 | Together | `net.js` (rooms over WebRTC, protocol v1) |
 | Places of their own | `atlas/` (Thiên đồ: the star game, its chart, chapters, workshop), `observatory/` (Đài thiên văn: planner, log, 3D constellations, lessons). While one is open the valley's frame returns early. See docs/SKY.md |
-| Checking | `tools/check.mjs` (browser suites), `tools/netsim.mjs` (net in Node), `tools/cloudmock.js` (Supabase stand-in), `tools/perf.mjs`, `tools/hitch.mjs`, `tools/syntax.mjs` |
+| Checking | `tools/check.mjs` (browser suites), `tools/netsim.mjs` (net in Node), `tools/cloudmock.js` (Supabase stand-in), `tools/perf.mjs`, `tools/hitch.mjs`, `tools/syntax.mjs`, `tools/guard.mjs` (nothing private, secret or media; actions pinned), `eslint.config.js`. CI/CD: `.github/workflows/` (ci, codeql, deploy) |
 
 `main.js` is still the largest file (about 4600 lines; the shelf UI moved to `shelfui.js`). New features since the cabin round live in
 their own modules and are wired from `main.js` with a small context object; moving the older parts

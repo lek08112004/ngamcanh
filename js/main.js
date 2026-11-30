@@ -22,6 +22,8 @@ import { fixedObstacles, settleStep } from './app/collision.js';
 import { createStroll } from './app/stroll.js';
 import { createNotes } from './app/notes.js';
 import { createSkyPlaces } from './app/skyplaces.js';
+import { tiersFor, detectTier, pixelRange, isCoarse, isLowPower } from './app/quality.js';
+import { createMeteors } from './app/meteors.js';
 import { Soundscape } from './audio.js';
 import { StardustGame, CONSTELLATIONS, WEAVE_ORDER } from './game.js';
 import { LORE, THREADS, SEASON_SKY, starOfFlower } from './lore.js';
@@ -79,37 +81,16 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* ---------------------------------------------------------------- quality */
 // Three tiers, chosen from the device unless the visitor picks one. Within a tier
 // the image stays sharp; if frames drop, detail is shed step by step (see adaptQuality).
-const coarse = matchMedia('(pointer: coarse)').matches;
-const lowPower = coarse || Math.min(innerWidth, innerHeight) < 560;
+// (js/app/quality.js: the tiers, detection, the pixel budget)
+const coarse = isCoarse();
+const lowPower = isLowPower();
 const dpr = window.devicePixelRatio || 1;
 let qualityChoice = store.get('settings.quality', 'auto');
 if (!['auto', 'low', 'medium', 'high'].includes(qualityChoice)) qualityChoice = 'auto';
 if (['low', 'medium', 'high'].includes(query.get('q'))) qualityChoice = query.get('q');
-function detectTier() {
-  if (lowPower) return 'low';
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (!gl) return 'low';
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-    if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) return 'low';
-    // integrated and mobile-class chips
-    if (/intel|uhd|iris|hd graphics|mali|adreno|powervr|radeon\(tm\) graphics|radeon\(tm\) \d{3}m\b|vega \d/i.test(gpu) && !/arc\b/i.test(gpu)) return 'medium';
-  } catch (e) { return 'medium'; }
-  if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) return 'medium';
-  return 'high';
-}
 const tier = qualityChoice === 'auto' ? detectTier() : qualityChoice;
-const TIERS = {
-  low: { steps: 14, grassNear: 9000, grass: 24000, grassFar: 0, roof: 2500, terrainQ: 0, flowerLod: 0, snow: 1200, sharp: 0, tulips: 5000, garden: 0.3, rain: 700, stars: 1400, flies: 30, maxPR: 1, minPR: 0.7, msaa: 0, lens: 0, shadow: 0, mountains: 0.4, mtnMap: 256, mtnQ: 0 },
-  medium: { steps: 20, grassNear: 30000, grass: 60000, grassFar: 26000, roof: 6000, terrainQ: 1, flowerLod: 1, snow: 3000, sharp: 0.22, tulips: 11000, garden: 0.6, rain: 1500, stars: 2400, flies: 50, maxPR: Math.min(dpr, 1.25), minPR: 0.85, msaa: 2, lens: 12, shadow: 2048, mountains: 0.66, mtnMap: 512, mtnQ: 1 },
-  high: { steps: 32, grassNear: 50000, grass: 110000, grassFar: 50000, roof: 12000, terrainQ: 1, flowerLod: 1, snow: 6000, sharp: 0.32, tulips: 20000, garden: 1, rain: 2600, stars: 3200, flies: 80, maxPR: Math.min(dpr, 2), minPR: Math.min(dpr, 1), msaa: 4, lens: 22, shadow: 4096, mountains: 1, mtnMap: 1024, mtnQ: 2 },
-};
-const Q = { ...TIERS[tier] };
-// keep very large canvases (4K at 200%) within a sane pixel budget
-const budgetPR = Math.sqrt((tier === 'high' ? 4.6e6 : 2.6e6) / Math.max(1, innerWidth * innerHeight));
-Q.maxPR = Math.max(Math.min(Q.maxPR, budgetPR), Math.min(dpr, tier === 'low' ? 0.8 : 1));
-Q.minPR = Math.min(Q.minPR, Q.maxPR);
+const TIERS = tiersFor(dpr);
+const Q = { ...TIERS[tier], ...pixelRange(tier, TIERS[tier], dpr) };
 
 /* --------------------------------------------------------------- renderer */
 const canvas = $('scene');
@@ -897,47 +878,10 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 /* ----------------------------------------------------------------- meteors */
-const meteor = { active: false, t: 0, dur: 1, a: new THREE.Vector3(), b: new THREE.Vector3(), head: new THREE.Vector3(), wait: 5, caught: false };
-const _t = new THREE.Vector3();
-function dirFrom(azDeg, elDeg, out) {
-  const az = azDeg * DEG, el = elDeg * DEG;
-  return out.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
-}
-function spawnMeteor() {
-  const playing = mode === 'play';
-  const az = view.yaw + (Math.random() * 2 - 1) * 36;
-  const el = clamp(view.pitch + 10 + Math.random() * 22, 16, 78);
-  dirFrom(az, el, meteor.a);
-  const sweep = (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 14);
-  dirFrom(az + sweep, Math.max(8, el - 7 - Math.random() * 10), meteor.b);
-  meteor.t = 0;
-  meteor.dur = playing ? 1.25 + Math.random() * 0.6 : 0.65 + Math.random() * 0.6;
-  meteor.active = true;
-  meteor.caught = false;
-  skyMat.uniforms.uMetColor.value.set(0.80, 0.93, 1.0);
-  audio.meteor();
-}
-function updateMeteor(dt) {
-  const u = skyMat.uniforms;
-  if (!meteor.active) {
-    game.meteorDir = null;
-    meteor.wait -= dt;
-    if (meteor.wait <= 0 && uDay.value < 0.2) {
-      spawnMeteor();
-      meteor.wait = mode === 'play' ? 8 + Math.random() * 8 : 5 + Math.random() * 11;
-    }
-    u.uMetHead.value.w = 0;
-    return;
-  }
-  meteor.t += dt / meteor.dur;
-  if (meteor.t >= 1) { meteor.active = false; game.meteorDir = null; u.uMetHead.value.w = 0; return; }
-  const p = meteor.t;
-  meteor.head.copy(meteor.a).lerp(meteor.b, p).normalize();
-  _t.copy(meteor.a).lerp(meteor.b, Math.max(0, p - 0.32)).normalize();
-  u.uMetHead.value.set(meteor.head.x, meteor.head.y, meteor.head.z, Math.pow(Math.sin(Math.PI * p), 0.6) * (meteor.caught ? 2.2 : 1));
-  u.uMetTail.value.copy(_t);
-  game.meteorDir = meteor.caught ? null : meteor.head;
-}
+// (js/app/meteors.js)
+const meteors = createMeteors({ skyMat, audio, game, uDay, view });
+const meteor = meteors.meteor;
+function updateMeteor(dt) { meteors.update(dt, mode); }
 
 /* ------------------------------------------------------------- the seasons */
 // What grows, what colour the trees are, whether it snows. `w` is the season blend.

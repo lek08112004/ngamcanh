@@ -1,0 +1,80 @@
+# CD: deploys the site to Cloudflare Pages (project "ngamcanh").
+#   push to main                      -> production (https://ngamcanh.pages.dev), through the "production"
+#                                        environment (set required reviewers there to approve each release)
+#   push to develop, release/*, sprint/* -> a preview (https://<branch>.ngamcanh.pages.dev), "preview" environment
+# Never on pull requests: code from a pull request never runs with the deploy token.
+#
+# What is uploaded is a clean export of the commit (git archive), so only tracked files can go out:
+# private/ is git-ignored and is never on the runner. tools/, .github/, package files and the lint
+# config are left out (.gitattributes export-ignore), and tools/guard.mjs checks the package again
+# before anything is uploaded.
+#
+# Secrets (Settings > Environments > production / preview > Environment secrets):
+#   CLOUDFLARE_API_TOKEN   a token with only "Account > Cloudflare Pages > Edit"
+#   CLOUDFLARE_ACCOUNT_ID  the account id (not secret, kept with the token for convenience)
+name: deploy
+
+on:
+  push:
+    branches: [main, develop, 'release/**', 'sprint/**']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node tools/guard.mjs
+      - run: node tools/syntax.mjs
+      - run: npx eslint .
+      - run: node tools/netsim.mjs
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+      url: ${{ github.ref_name == 'main' && 'https://ngamcanh.pages.dev' || format('https://{0}.ngamcanh.pages.dev', steps.pkg.outputs.alias) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Package a clean export of this commit
+        id: pkg
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/site"
+          rm -rf "$RUNNER_TEMP/site/private"
+          node tools/guard.mjs "$RUNNER_TEMP/site"
+          alias=$(printf '%s' "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | cut -c1-28)
+          echo "alias=$alias" >> "$GITHUB_OUTPUT"
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set in this environment (see the top of deploy.yml)"
+            exit 1
+          fi
+          npx --yes wrangler@4.169.1 pages deploy "$RUNNER_TEMP/site" \
+            --project-name ngamcanh --branch "$GITHUB_REF_NAME" --commit-hash "$GITHUB_SHA" --commit-dirty=false

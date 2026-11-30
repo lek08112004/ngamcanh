@@ -21,26 +21,19 @@ Mở <http://localhost:8000>.
 
 <https://ngamcanh.pages.dev> — lưu trữ trên Cloudflare Pages (miễn phí). Trang nằm trên hạ tầng của Cloudflare, không liên quan tới máy hay địa chỉ IP của người phát hành.
 
-Đưa bản mới lên sau khi sửa (cần `wrangler login` một lần):
-
-```bash
-npx wrangler pages deploy . --project-name ngamcanh --branch main
-```
+Bản mới được **GitHub Actions** tự triển khai (`.github/workflows/deploy.yml`): merge vào `main` thì lên
+bản chính thức; push lên `develop`, `release/*`, `sprint/*` thì lên bản xem thử
+`https://<tên-nhánh>.ngamcanh.pages.dev`. Gói tải lên là bản xuất sạch của commit (`git archive`), không có
+công cụ phát triển, và được `tools/guard.mjs` kiểm tra trước. Không chạy `wrangler pages deploy .` từ thư mục
+làm việc: nó sẽ tải lên cả những file không thuộc repo.
 
 File `_headers` đặt vài header bảo mật cho Cloudflare Pages.
 
-## Đưa lên GitHub Pages
+## Làm chung
 
-```bash
-git init
-git add .
-git commit -m "Aurora Vale"
-git branch -M main
-git remote add origin https://github.com/<tên-tài-khoản>/<tên-repo>.git
-git push -u origin main
-```
-
-Vào **Settings → Pages → Build and deployment**, chọn **Deploy from a branch**, nhánh `main`, thư mục `/ (root)` rồi **Save**. Khoảng một phút sau trang có tại `https://<tên-tài-khoản>.github.io/<tên-repo>/`. Mọi đường dẫn đều tương đối; file `.nojekyll` để Pages phục vụ nguyên trạng.
+Đọc [`CONTRIBUTING.md`](CONTRIBUTING.md) (nhánh, pull request, kiểm tra, quy tắc), [`SECURITY.md`](SECURITY.md),
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) (ghi chú kỹ thuật đầy đủ) và, cho phần thiên văn,
+[`docs/THIEN-VAN.md`](docs/THIEN-VAN.md).
 
 ## Hai cách tận hưởng buổi tối
 

@@ -1,0 +1,68 @@
+# CI: runs on every pull request and on every push to the long-lived branches.
+# No secret is available to these jobs (pull requests from forks get none either), and the token is
+# read-only. Every action is pinned to a full commit SHA (tools/guard.mjs fails the build otherwise);
+# Dependabot proposes the updates (.github/dependabot.yml).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, 'release/**', 'sprint/**']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: lint, syntax, guard, room protocol
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Nothing private, secret or media in the repository; actions pinned
+        run: node tools/guard.mjs
+      - name: Every module parses; only store.js touches localStorage
+        run: node tools/syntax.mjs
+      - name: Lint (undefined names, unreachable code, eval)
+        run: npx eslint .
+      - name: The room protocol against a PeerJS stand-in
+        run: node tools/netsim.mjs
+
+  secrets:
+    name: secret scan (whole history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+
+  dependencies:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@da24556b548a50705dd671f47852072ea4c105d9 # v4.7.1
+        with:
+          fail-on-severity: moderate
