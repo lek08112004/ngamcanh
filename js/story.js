@@ -15,7 +15,7 @@ export const CHAPTERS = [
   { id: 'press', when: 'Trưa', title: 'Ép hoa ở lều', ask: 'Đứng lặng giữa một loài hoa đang nở để hái một cành, rồi mang về lều: hoa chỉ được ép vào sổ khi về tới lều.', memo: 'Cánh hoa kẹp giữa hai trang giấy, đè dưới cuốn sách nặng nhất.' },
   { id: 'stream', when: 'Trưa', title: 'Lội suối', ask: 'Xuống bờ suối trong thung lũng rồi bước hẳn xuống nước.', memo: 'Nước lạnh buốt, trong đến mức đếm được sỏi dưới đáy.' },
   { id: 'hill', when: 'Trưa', title: 'Lên cao nhìn lại', ask: 'Leo lên Đồi phía đông hoặc Đồi sau trại để nhìn cả thung lũng.', memo: 'Từ trên cao, trại chỉ còn là một chấm khói.' },
-  { id: 'rest', when: 'Chiều', title: 'Nghỉ trong nhà gỗ', ask: 'Tới hiên nhà gỗ và bấm “Vào nhà nghỉ” (phím E). Thời gian sẽ trôi tới quãng tiếp theo của ngày.', memo: 'Ấm trà, ô cửa sổ, và một trang sách đọc dở.' },
+  { id: 'rest', when: 'Chiều', title: 'Nghỉ một giấc', ask: 'Vào nhà gỗ (hiên, phím E), nằm lên giường rồi chọn “Nghỉ tới…” (phím R). Trong lều cũng nghỉ được. Thời gian chỉ trôi nhanh khi bạn chọn nghỉ.', memo: 'Chăn ấm, ô cửa sổ, và một trang sách đọc dở.' },
   { id: 'night', when: 'Tối', title: 'Chờ đêm xuống', ask: 'Ở lại cho tới khi trời tối. Thời gian tự trôi; muốn nhanh hơn thì bấm vào đồng hồ (phím N) để tua tới đêm.', memo: 'Hoa khép cánh. Ngôi sao đầu tiên hiện ra phía bắc.' },
   { id: 'kindle', when: 'Tối', title: 'Nhóm lại lửa', ask: 'Lửa trại tự tàn dần. Ôm củi ở đống củi cạnh lều, rồi tới gần đống lửa đã tắt và nhóm lại (Space, hoặc bấm vào lửa).', memo: 'Thổi vài hơi vào than, lửa bén lên từ một nhúm vỏ cây khô.' },
   { id: 'lamp', when: 'Tối', title: 'Tắt đèn lều', ask: 'Mở Tuỳ chỉnh và tắt “Đèn lều” để mắt quen với bóng tối.', memo: 'Vài phút sau, dải Ngân Hà rõ dần như ai vừa lau kính.' },

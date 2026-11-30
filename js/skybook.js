@@ -18,15 +18,17 @@ const SEASON = ['xuân', 'hạ', 'thu', 'đông'];
 // with thick round-capped strokes for limbs. Simple shapes, but each tells its chapter: a queen on
 // a high-backed throne, a crowned king with a staff, a sea serpent over waves, a young woman
 // chained to a rock, a winged sandal under a curved sword, a hunter with a raised club, a scorpion.
-function drawEmblem(g, emblem, cx, cy, u, t) {
+export function drawEmblem(g, emblem, cx, cy, u, t, pal) {
   g.save();
   g.translate(cx, cy);
   g.globalAlpha = Math.min(1, t * 1.4);
-  const fill = 'rgba(233,201,138,0.18)', line = 'rgba(240,214,150,0.62)';
+  // pal: { fill, line, heavy } (the Thiên đồ draws these in black-figure colours); default: soft gold
+  const fill = pal ? pal.fill : 'rgba(233,201,138,0.18)', line = pal ? pal.line : 'rgba(240,214,150,0.62)';
+  const heavy = pal ? pal.heavy : 'rgba(233,201,138,0.55)', heavy2 = pal ? pal.heavy : 'rgba(233,201,138,0.5)';
   g.fillStyle = fill; g.strokeStyle = line; g.lineWidth = Math.max(1.5, u * 0.025); g.lineJoin = 'round'; g.lineCap = 'round';
   const P = (pts, close = true) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x * u, y * u) : g.moveTo(x * u, y * u))); if (close) g.closePath(); };
   const shape = (pts) => { P(pts); g.fill(); g.stroke(); };
-  const limb = (pts, w = 0.07) => { const lw = g.lineWidth; g.lineWidth = w * u; g.strokeStyle = fill.replace('0.18', '0.55'); P(pts, false); g.stroke(); g.lineWidth = lw; g.strokeStyle = line; };
+  const limb = (pts, w = 0.07) => { const lw = g.lineWidth; g.lineWidth = w * u; g.strokeStyle = heavy; P(pts, false); g.stroke(); g.lineWidth = lw; g.strokeStyle = line; };
   const head = (x, y, r = 0.11) => { g.beginPath(); g.arc(x * u, y * u, r * u, 0, Math.PI * 2); g.fill(); g.stroke(); };
   if (emblem === 'throne') {
     shape([[-0.55, 0.85], [-0.55, -0.85], [-0.38, -0.95], [-0.3, -0.1], [0.45, -0.1], [0.45, 0.85], [0.35, 0.85], [0.35, 0.08], [-0.42, 0.08], [-0.42, 0.85]]);
@@ -42,7 +44,7 @@ function drawEmblem(g, emblem, cx, cy, u, t) {
   } else if (emblem === 'wave') {
     // the serpent: an arched neck and head, two humps, a fin
     P([[-0.95, 0.35], [-0.75, 0.05], [-0.5, 0.35], [-0.3, -0.05], [-0.05, 0.35], [0.15, -0.35], [0.3, -0.75], [0.55, -0.85], [0.75, -0.72], [0.62, -0.6], [0.42, -0.55], [0.35, -0.2], [0.28, 0.35]], false);
-    g.lineWidth = 0.13 * u; g.strokeStyle = fill.replace('0.18', '0.5'); g.stroke(); g.lineWidth = Math.max(1.5, u * 0.025); g.strokeStyle = line; g.stroke();
+    g.lineWidth = 0.13 * u; g.strokeStyle = heavy2; g.stroke(); g.lineWidth = Math.max(1.5, u * 0.025); g.strokeStyle = line; g.stroke();
     shape([[0.05, -0.1], [0.2, -0.5], [0.28, -0.12]]);
     g.beginPath(); g.arc(0.6 * u, -0.76 * u, 0.025 * u, 0, Math.PI * 2); g.fillStyle = line; g.fill(); g.fillStyle = fill;
     for (let k = 0; k < 3; k++) { const y = 0.45 + k * 0.18; P(Array.from({ length: 23 }, (_, i) => [-1 + i * 0.09, y + Math.sin(i * 0.9 + k) * 0.05]), false); g.stroke(); }
@@ -69,7 +71,7 @@ function drawEmblem(g, emblem, cx, cy, u, t) {
     g.beginPath(); g.moveTo(-0.26 * u, 0.02 * u); g.lineTo(0.26 * u, 0.02 * u); g.stroke();          // his belt
   } else if (emblem === 'sting') {
     for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse((-0.35 + k * 0.17) * u, 0.3 * u, 0.12 * u, 0.13 * u, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
-    P([[0.45, 0.3], [0.7, 0.1], [0.8, -0.25], [0.65, -0.55], [0.42, -0.6]], false); g.lineWidth = 0.1 * u; g.strokeStyle = fill.replace('0.18', '0.5'); g.stroke(); g.lineWidth = Math.max(1.5, u * 0.025); g.strokeStyle = line; g.stroke();
+    P([[0.45, 0.3], [0.7, 0.1], [0.8, -0.25], [0.65, -0.55], [0.42, -0.6]], false); g.lineWidth = 0.1 * u; g.strokeStyle = heavy2; g.stroke(); g.lineWidth = Math.max(1.5, u * 0.025); g.strokeStyle = line; g.stroke();
     shape([[0.42, -0.6], [0.3, -0.5], [0.36, -0.72]]);                                         // the sting
     for (const sgn of [-1, 1]) {
       limb([[-0.48, 0.3 + sgn * 0.05], [-0.7, 0.3 + sgn * 0.25], [-0.85, 0.3 + sgn * 0.15]], 0.05);

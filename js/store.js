@@ -37,7 +37,7 @@ const LEGACY = {
 const str = (def, max = 24) => ['str', def, max];
 const num = (def, min = 0, max = 1e9) => ['num', def, [min, max]];
 const bool = (def) => ['bool', def];
-const list = (max = 64) => ['list', [], max];
+const list = (max = 64, len = 24) => ['list', [], max, len];      // len: the longest item kept
 const SCHEMA = {
   // telemetry: the visitor agreed to send one anonymous performance line (off unless they turn it on)
   // tags: the little name card that floats over Choco in the scene ("Tên bạn nhỏ", on unless turned off)
@@ -45,7 +45,14 @@ const SCHEMA = {
   // quality aims for (smooth / balanced / beauty), the soft-focus lens, the glow round bright
   // things, and the slow decorative drift of the camera
   settings: { quality: str('auto', 8), season: str('spring', 8), flow: bool(true), name: str('', 16), telemetry: bool(false), tags: bool(true),
-    priority: str('balanced', 8), lens: bool(true), bloom: bool(true), sway: bool(true), uiScale: num(1, 1, 1.25) },
+    priority: str('balanced', 8), lens: bool(true), bloom: bool(true), sway: bool(true), uiScale: num(1, 1, 1.25),
+    // music (audio.js / music.js): the mode, its level, the valley's sounds' level (this device's own)
+    music: str('ambient', 8), musicVol: num(0.8, 0, 1), natureVol: num(1, 0, 1),
+    // controls (controls.js): keys given to other actions ('action=key'), how fast dragging turns
+    // the view, and whether dragging up looks down (this device's own)
+    keys: list(30, 20), look: num(1, 0.4, 2.5), invertY: bool(false),
+    // the weather: 'auto' (it changes by itself) or 'clear' (always clear), this device's own
+    weather: str('auto', 8) },
   trek: { dist: num(0), found: list(32) },
   // satchel: flowers picked but not yet pressed at the tent; log: the camp diary (short ids, newest last)
   story: { done: list(40), seen: list(16), flowers: list(24), satchel: list(24), log: list(64), folded: bool(false) },
@@ -59,7 +66,12 @@ const SCHEMA = {
   // what makes the valley yours (reset on its own, see resetMine): the valley's name, up to six
   // favourite views ('x,z,yaw,pitch', metres and degrees), the chosen decorations ('slot:variant')
   // and the first times worth remembering ('tea', 'fireside')
-  me: { valley: str('', 32), views: list(6), decor: list(4), firsts: list(8) },
+  me: { valley: str('', 32), views: list(6), decor: list(8), firsts: list(16) },
+  // the cabin and the tent (dwelling.js): your own short notes written at the table, newest first,
+  // each 'id|text' (plain text, never read as HTML, 280 characters at most, twelve notes at most);
+  // the room's lamp and the candle on the table, the tent's door flap (tied back or let down), and
+  // the last tea chosen, all as you left them
+  home: { notes: list(12, 300), lamp: bool(true), candle: bool(true), flap: bool(true), tea: str('green', 12) },
   // fishing (fishdata.js): species landed at least once; the first landing of each, as
   // 'id|spot|season|part|cm' (written once, never overwritten); the largest of each 'id:cm';
   // how many fish were landed in all; relaxed or manual play
@@ -69,22 +81,36 @@ const SCHEMA = {
   // helper (assist / manual) and the weave of a myth chapter (relaxed / challenge)
   // read: chapter pages opened ('line:n'), apart from the chapters woven
   sky: { obs: list(24), first: list(24), myth: list(16), read: list(16), scope: str('assist', 8), weave: str('relax', 8) },
+  // Thiên đồ (atlas/): relaxed or challenge; its own sounds and their level; whether the first-time
+  // guide was read; constellations woven in "Dệt chòm sao" ('w:<id>'); the step left half way (JSON:
+  // which chapter, which step, its threads, path or round); the workshop's figures (JSON each).
+  // Chapters played stay in sky.myth and chapters read in sky.read, as before.
+  atlas: { mode: str('relax', 10), sound: bool(true), vol: num(0.8, 0, 1), intro: bool(false), done: list(24, 12), cur: str('', 1200), works: list(20, 3200) },
+  // Đài thiên văn (observatory.js): its own place and time, never the valley's (lat, lon in degrees,
+  // tz hours east of UTC, place id or 'custom'; jd = the simulated moment, 0 = not chosen yet), the
+  // instrument, the air's steadiness (arc-seconds), the targets put on tonight's list, and the
+  // observing log ('id|utcISO|lat,lon|equip|eyepiece|mode|note', newest first, the note plain text)
+  obs: { place: str('vale', 10), lat: num(68.4, -90, 90), lon: num(23.6, -180, 180), tz: num(2, -12, 14), jd: num(0, 0, 3e6),
+    equip: str('r90', 8), seeing: num(2, 0.8, 4), plan: list(12, 12), log: list(60, 340) },
   // supabase-js's session (its storage adapter, see cloud.js): a JSON map of its keys. Local only.
-  cloud: { auth: str('', 16000) },
+  // (local only, never exported or uploaded) supabase-js's session; the server's revision of the
+  // copy this device last matched (cloud.js put_save), the progress time it matched at, and the
+  // account the progress here belongs to ('' = a guest's)
+  cloud: { auth: str('', 16000), rev: num(0, 0, 1e12), synced: num(0, 0, 1e15), owner: str('', 40) },
 };
 // how this device draws: not progress (no change to doc.t), never taken from another copy, kept
 // by a reset (a phone and a desktop want different ones)
-const DISPLAY = ['quality', 'priority', 'lens', 'bloom', 'sway', 'uiScale'];
+const DISPLAY = ['quality', 'priority', 'lens', 'bloom', 'sway', 'uiScale', 'music', 'musicVol', 'natureVol', 'keys', 'look', 'invertY', 'weather'];
 // what stays on this device whatever another copy says: the session, and the display settings
 const LOCAL_ONLY = { cloud: null, settings: DISPLAY };
 
 function cleanValue(rule, v) {
-  const [kind, def, lim] = rule;
+  const [kind, def, lim, len] = rule;
   if (kind === 'str') return typeof v === 'string' ? v.slice(0, lim) : def;
   if (kind === 'num') return Number.isFinite(v) ? Math.min(lim[1], Math.max(lim[0], v)) : def;
   if (kind === 'bool') return typeof v === 'boolean' ? v : def;
   if (!Array.isArray(v)) return [];
-  return [...new Set(v.filter((x) => typeof x === 'string').map((x) => x.slice(0, 24)))].slice(0, lim);
+  return [...new Set(v.filter((x) => typeof x === 'string').map((x) => x.slice(0, len || 24)))].slice(0, lim);
 }
 /** a complete, well-formed document built from whatever was handed in */
 function clean(raw) {

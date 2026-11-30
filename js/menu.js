@@ -1,3 +1,4 @@
+import { withKeys } from './controls.js';
 // The one menu ("Khám phá thung lũng"): a panel on the right (a sheet on phones) with six groups
 // (Tổng quan, Quanh trại, Câu cá, Bầu trời, Sổ tay, Tuỳ chỉnh), a search over what you can do, and
 // two small popovers on the HUD (Giờ & mùa, Âm lượng).
@@ -188,7 +189,7 @@ export function createMenu(cfg) {
     for (const it of found.slice(0, 30)) {
       const li = el('li', 'menu-res');
       const t = el('div', 'menu-restext');
-      t.append(el('b', '', it.name), el('small', '', it.group), el('p', '', it.desc));
+      t.append(el('b', '', it.name), el('small', '', it.group), el('p', '', withKeys(it.desc)));
       const go = el('button', 'm-btn', it.label); go.type = 'button';
       go.addEventListener('click', () => { if (it.sec && it.open) { search.value = ''; doSearch(); show(it.sec); if (it.set) showSet(it.set); return; } it.run(); if (!it.stay) closeMenu(); });
       li.append(t, go); ul.append(li);
@@ -240,8 +241,8 @@ export function card({ ic, title, desc, state, warn, actions = [], key }) {
   top.innerHTML = icon(ic, 'ic m-cardic');
   const tx = el('div', 'm-cardtx');
   const h = el('b', '', title);
-  if (key) { const k = el('kbd', '', key); h.append(' ', k); }
-  tx.append(h, el('p', '', desc));
+  if (key) { const k = el('kbd', '', withKeys(`(${key})`).slice(1, -1)); h.append(' ', k); }   // the key in use now
+  tx.append(h, el('p', '', withKeys(desc)));
   if (state) tx.append(el('p', 'm-state', state));
   top.append(tx);
   c.append(top);
@@ -271,7 +272,7 @@ export function list(rows) {
     const li = el('li');
     const t = el('div', 'm-listtx');
     t.append(el('b', '', r.name));
-    if (r.desc) t.append(el('small', '', r.desc));
+    if (r.desc) t.append(el('small', '', withKeys(r.desc)));
     li.append(t);
     for (const a of r.actions || []) { const b = el('button', 'm-btn' + (a.primary ? ' primary' : ''), a.label); b.type = 'button'; if (a.disabled) { b.disabled = true; b.title = a.disabled; } b.addEventListener('click', a.run); li.append(b); }
     ul.append(li);

@@ -248,6 +248,34 @@ export class WorldClock {
     this.setPhase(PHASES[(idx(PHASES, now) + 1) % PHASES.length].id);
   }
 
+  /**
+   * What resting until an hour would do, before it is done: how many hours pass (always forward,
+   * 0 < hours <= 24), whether a dawn is crossed, and the season you wake to. The season moves on
+   * only if the clock runs by itself (the same rule as update(): each dawn is the next season),
+   * and at most once, however long the rest.
+   */
+  restPlan(to) {
+    const from = this.hour;
+    let hours = wrap(to - from);
+    if (hours < 1e-3) hours = 24;
+    const dawn = PARTS[0].from;
+    const toDawn = wrap(dawn - from) || 24;
+    const crosses = toDawn <= hours;
+    const turns = crosses && this.auto;
+    return { from, to: wrap(to), hours, crosses, si: this.seasonIndex, season: turns ? SEASONS[(this.seasonIndex + 1) % SEASONS.length] : this.season, turns };
+  }
+
+  /** do a rest planned by restPlan (the plan is taken as it was shown, never twice; if the
+   *  season already turned by itself while the plan was on screen, it does not turn again) */
+  restTo(plan) {
+    if (!plan || plan.done) return;
+    plan.done = true;
+    this.quiet = true;
+    if (plan.turns && this.seasonIndex === plan.si) this.setSeason(plan.season.id, true);
+    this.setHour(plan.to);
+    this.quiet = false;
+  }
+
   checkPart(byItself) {
     const part = partAt(this.hour);
     if (part === this.part) return;

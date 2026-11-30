@@ -84,6 +84,9 @@ vec3 nightSky(vec3 d){
 // At sunrise (uMorn) the same moment is cooler: a rose and pale-gold band low in the east
 // under a clear lilac-blue, not the burning orange of evening.
 uniform float uMorn;
+uniform float uOvercast;   // 0 clear .. 1 covered (weather.js): more cloud, greyer, no sun disc
+uniform float uMistSky;    // 0 .. 1 mist (weather.js): the sky low down goes the colour of the fog, so hills fade into it
+uniform vec3 uFogColor;
 vec3 daySky(vec3 d){
   float el = max(d.y, 0.0);
   float sd = max(dot(d, uSunDir), 0.0);
@@ -105,33 +108,37 @@ vec3 daySky(vec3 d){
     float c = fbm2(p * 0.8 + vec2(2.0, 5.0));
     float c2 = fbm2(p * 2.6 + vec2(9.0, 1.0));
     float dens = c * 0.72 + c2 * 0.28;
-    float m = smoothstep(0.57 - 0.06 * uDusk, 0.80, dens) * smoothstep(0.0, 0.10, d.y);
+    float m = smoothstep(0.57 - 0.06 * uDusk - 0.42 * uOvercast, 0.80 - 0.22 * uOvercast, dens) * smoothstep(0.0, 0.10, d.y);
     vec3 cc = mix(vec3(0.62, 0.66, 0.80), vec3(1.0, 0.99, 0.96), smoothstep(0.58, 0.84, dens)) * (0.95 + 0.30 * pow(sd, 4.0));
     // sunset: slate bellies, edges lit rose and gold from below
     vec3 lit = mix(mix(vec3(0.95, 0.42, 0.34), vec3(1.25, 0.72, 0.36), sd), mix(vec3(0.95, 0.60, 0.66), vec3(1.20, 0.92, 0.70), sd), uMorn);
     vec3 cd = mix(mix(vec3(0.30, 0.24, 0.36), vec3(0.36, 0.36, 0.50), uMorn), lit, (1.0 - smoothstep(0.60, 0.86, dens)) * (0.35 + 0.65 * az));
     cc = mix(cc, cd, uDusk);
+    cc = mix(cc, vec3(0.50, 0.53, 0.58) * (0.8 + 0.25 * dens), uOvercast * 0.75);   // grey, heavy undersides
     col = mix(col, cc, m * 0.92);
     float disc = smoothstep(mix(0.99930, 0.99860, uDusk), mix(0.99972, 0.99930, uDusk), sd);
     col += mix(vec3(1.0, 0.95, 0.85), mix(vec3(1.0, 0.55, 0.20), vec3(1.0, 0.74, 0.50), uMorn), uDusk) * disc * 9.0 * (1.0 - m);
   }
+  col = mix(col, vec3(0.55, 0.58, 0.63) * (0.75 + 0.25 * max(d.y, 0.0)), uOvercast * 0.45);   // a grey veil to the horizon
   return col;
 }
 
 void main(){
   vec3 d = normalize(vDir);
   if (d.y < -0.08) {
-    gl_FragColor = vec4(mix(vec3(0.004, 0.010, 0.014), vec3(0.46, 0.63, 0.86), uDay), 1.0);
+    gl_FragColor = vec4(mix(mix(vec3(0.004, 0.010, 0.014), vec3(0.46, 0.63, 0.86), uDay), uFogColor, uMistSky), 1.0);
     return;
   }
   vec3 col = vec3(0.0);
   if (uDay < 0.995) col = nightSky(d);
   // daylight drowns the stars and the aurora long before the sky is fully bright
   float lit = 1.0 - (1.0 - uDay) * (1.0 - uDay) * (1.0 - uDay);
+  col = mix(col, vec3(0.010, 0.013, 0.017), uOvercast * 0.85 * (1.0 - uDay));   // at night the cloud hides stars and aurora
   if (uDay > 0.005) col = mix(col, daySky(d) * mix(0.45, 1.0, uDay), lit);
   // the blush of dawn and dusk while one turns into the other
   float sd = max(dot(normalize(d.xz + vec2(1e-5)), normalize(uSunDir.xz)), 0.0);
   col += vec3(1.0, 0.42, 0.22) * exp(-max(d.y, 0.0) * 5.0) * (0.35 + 0.65 * sd) * uDay * (1.0 - uDay) * 2.2;
+  col = mix(col, uFogColor, uMistSky * (1.0 - 0.7 * smoothstep(0.06, 0.6, d.y)));
   gl_FragColor = vec4(col, 1.0);
 }
 `;

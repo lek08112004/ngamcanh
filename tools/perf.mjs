@@ -38,6 +38,14 @@ const SCENES = [
   { id: 'winter-night', q: 'hour=22.5&season=winter&x=6.2&z=-8.6&yaw=-60&pitch=-6', js: '' },
   { id: 'cabin-day', q: 'hour=11&room=1&x=-9.5&z=-10', js: '' },
   { id: 'cabin-night', q: 'hour=22.5&room=1&x=-9.5&z=-10', js: '' },
+  // the cabin and the tent (dwelling.js). A copy without them does the nearest thing it had:
+  // reading in the rocking chair, sitting in it, standing at the tent's door looking at it
+  { id: 'read-bed', q: 'hour=22.5&room=1&x=-9.5&z=-10',
+    js: `if (__av.settle) { __av.settle('bed'); __av.openBook(true, true); } else { __av.startChair(); __av.openBook(true, true); } setTimeout(() => document.querySelector('#shelf .spine[data-book="walden"]').click(), 300)` },
+  { id: 'tea-chair', q: 'hour=22.5&room=1&x=-9.5&z=-10',
+    js: `if (__av.settle) { __av.settle('chair'); __av.homeDo('teapick'); __av.homeDo('tea:green'); __av.life.stove.level = 1; } else __av.startChair()` },
+  { id: 'tent-lie', q: 'hour=22.5&season=summer&x=7.27&z=-5.88&yaw=59&pitch=-4',
+    js: `if (__av.enterTent) { __av.enterTent(); setTimeout(() => __av.settle('tlie'), 900); }` },
 ];
 if (process.env.ONLY) SCENES.splice(0, SCENES.length, ...SCENES.filter((s) => process.env.ONLY.split(',').includes(s.id)));
 

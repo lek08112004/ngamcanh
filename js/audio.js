@@ -3,7 +3,11 @@
 // pentatonic chimes and game cues. Short sounds are placed left or right and nearer
 // or farther (dry level against reverb), so the valley has some depth to it.
 
+import { createViolin, createDirector } from './music.js';
+
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// what each music mode turns on: the pad and chimes (0..1), the synthesised violin
+const MODE = { violin: { pad: 0, violin: true }, blend: { pad: 0.6, violin: true }, ambient: { pad: 1, violin: false }, nature: { pad: 0, violin: false } };
 const PENTA = [62, 64, 66, 69, 71];            // D major pentatonic
 const CHORDS = [
   [38, 45, 50, 54, 57, 64],                    // D  (add9)
@@ -22,6 +26,10 @@ export class Soundscape {
     this.day = 0;
     this._chord = 0;
     this._timers = [];
+    this.mode = 'ambient';          // music: violin | blend | ambient | nature (music.js MUSIC_MODES)
+    this.musicVol = 0.8;            // the music's own level, and the valley's sounds' (0..1)
+    this.natureVol = 1;
+    this.duck = false;              // fishing: the music steps back so a bite is heard
   }
 
   get ready() { return !!this.ctx; }
@@ -52,13 +60,29 @@ export class Soundscape {
     this.outside = ctx.createBiquadFilter();
     this.outside.type = 'lowpass'; this.outside.frequency.value = 20000; this.outside.Q.value = 0.5;
     this.outGain = ctx.createGain();
-    this.outside.connect(this.outGain).connect(this.master);
-    if (this._indoor) this.setIndoor(true);
+    // two levels the visitor sets: the music (pad, chimes, violin) and the valley's own sounds
+    // (wind, stream, birds, fire). Game cues, footsteps and the fishing sounds go straight to the
+    // master, so turning the music down never hides a bite.
+    this.ambBus = ctx.createGain();
+    this.ambBus.connect(this.master);
+    this.musicBus = ctx.createGain();
+    this.musicBus.connect(this.master);
+    this.musicBus.connect(this.reverb);
+    this.musicWet = ctx.createGain();                  // reverb-only sends (the shimmer) at the music's level
+    this.musicWet.connect(this.reverb);
+    this.padBus = ctx.createGain();                    // the pad and the chimes, faded by the mode
+    this.padBus.connect(this.musicBus);
+    this.violinBus = ctx.createGain();
+    this.violinBus.gain.value = 0.85;
+    this.violinBus.connect(this.musicBus);
+    this.outside.connect(this.outGain).connect(this.ambBus);
+    if (this._shelter && this._shelter !== 'out') this.setShelter(this._shelter);
 
     this._buildWind();
     this._buildFire();
     this._buildPad();
     this._applyVolume(2.5);
+    this._applyMusic(0.01);
     this._loopChime();
     this._loopChord();
     this._loopCrackle();
@@ -75,6 +99,29 @@ export class Soundscape {
     if (!this.ctx) return;
     const target = this.muted ? 0 : this.volume * this.volume * 0.9;
     this.master.gain.setTargetAtTime(target, this.ctx.currentTime, tc);
+  }
+
+  /* ----- music: the mode, the two levels, stepping back for a bite ----- */
+  /** violin | blend | ambient | nature (crossfades over about two seconds) */
+  setMusicMode(m) { if (!MODE[m]) return; this.mode = m; this._applyMusic(0.7); }
+  setMusicVolume(v) { this.musicVol = Math.min(1, Math.max(0, v)); this._applyMusic(0.08); }
+  setNatureVolume(v) { this.natureVol = Math.min(1, Math.max(0, v)); this._applyMusic(0.08); }
+  setDuck(on) { if (this.duck === !!on) return; this.duck = !!on; this._applyMusic(0.4); }
+  _applyMusic(tc) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, M = MODE[this.mode];
+    const music = this.musicVol * this.musicVol * (this.duck ? 0.35 : 1);
+    this.musicBus.gain.setTargetAtTime(music, t, tc);
+    this.musicWet.gain.setTargetAtTime(music * M.pad, t, tc);
+    this.padBus.gain.setTargetAtTime(M.pad, t, tc);
+    this.ambBus.gain.setTargetAtTime(this.natureVol * this.natureVol, t, tc);
+    if (M.violin) {
+      if (!this.violin) {
+        this.violin = createViolin(this.ctx, this.violinBus, this.noise || this._pinkNoise(4));
+        this.director = createDirector(this.ctx, this.violin, { chordNow: () => (MODE[this.mode].pad > 0 ? this._chord : null) });
+      }
+      this.director.start();
+    } else if (this.director) this.director.stop();
   }
 
   /** 0..1 — follows the aurora; opens the pad filter and quickens the chimes. */
@@ -208,13 +255,13 @@ export class Soundscape {
     lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 0.4;
     this.fireGain = ctx.createGain();
     this.fireGain.gain.value = 0.2 * this.fire;
-    src.connect(lp).connect(this.fireGain).connect(this.master);
+    src.connect(lp).connect(this.fireGain).connect(this.ambBus);
     this._lfo(0.9, 0.03, this.fireGain.gain);
     this._lfo(0.23, 40, lp.frequency);
     src.start(0, 3.1);
     this.crackleBus = ctx.createGain();
     this.crackleBus.gain.value = 0.9;
-    this.crackleBus.connect(this.master);
+    this.crackleBus.connect(this.ambBus);
   }
 
   /** 0..1 — how lively the campfire is. */
@@ -528,12 +575,55 @@ export class Soundscape {
   }
 
   /** inside the cabin: the valley's sounds come through the walls, low and muffled */
-  setIndoor(on) {
-    this._indoor = !!on;
+  setIndoor(on) { this.setShelter(on ? 'cabin' : 'out'); }
+  /**
+   * what is round you: 'out' (the open valley), 'cabin' (log walls: low and muffled), 'tent' (the
+   * doorway open: the valley close by, a little nearer than standing in it), 'tentShut' (the flap
+   * down: thin cloth takes the top off the sound and a little of its level)
+   */
+  setShelter(kind) {
+    const S = { out: [20000, 1], cabin: [650, 0.4], tent: [20000, 1.12], tentShut: [2600, 0.72] }[kind] || [20000, 1];
+    this._shelter = kind;
+    this._indoor = kind === 'cabin';
     if (!this.ctx || !this.outside) return;
     const t = this.ctx.currentTime;
-    this.outside.frequency.setTargetAtTime(on ? 650 : 20000, t, 0.25);
-    this.outGain.gain.setTargetAtTime(on ? 0.4 : 1, t, 0.25);
+    this.outside.frequency.setTargetAtTime(S[0], t, 0.25);
+    this.outGain.gain.setTargetAtTime(S[1], t, 0.25);
+  }
+  /**
+   * rain, 0..1: a soft hiss with a little patter in it, made the first time it is needed, then only
+   * turned up and down. It goes through the outdoor filter, so the cabin's walls and the tent's
+   * cloth muffle it as they do the wind.
+   */
+  setRain(level) {
+    level = Math.min(1, Math.max(0, level || 0));
+    if (!this.ctx || Math.abs(level - (this._rain || 0)) < 0.01) return;
+    this._rain = level;
+    const ctx = this.ctx, t = ctx.currentTime;
+    if (!this.rainGain) {
+      const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+      this.rainGain = ctx.createGain(); this.rainGain.gain.value = 0;
+      src.connect(hp).connect(lp).connect(this.rainGain).connect(this.outside);
+      const pat = ctx.createBiquadFilter(); pat.type = 'bandpass'; pat.frequency.value = 2400; pat.Q.value = 3;
+      this.patGain = ctx.createGain(); this.patGain.gain.value = 0;
+      src.connect(pat).connect(this.patGain).connect(this.outside);
+      this._lfo(13, 0.004, this.patGain.gain);
+      src.start(0, 1.7);
+    }
+    this.rainGain.gain.setTargetAtTime(0.09 * level, t, 1.5);
+    this.patGain.gain.setTargetAtTime(0.02 * level, t, 1.5);
+  }
+  /** cloth moved: the tent's flap let down or tied back (a soft brush of noise) */
+  cloth(pan = 0) { this._burst(pan, 0.07, 1400, 520, 0.55, 0.7, 0.02); }
+  /** a small click: a lamp's wick turned, a candle snuffed */
+  click(pan = 0) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const ctx = this.ctx, t = ctx.currentTime + 0.005, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.04);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o.connect(g); this._place(g, pan, 0); o.start(t); o.stop(t + 0.08); o.onended = () => g.disconnect();
   }
 
   /**
@@ -766,8 +856,7 @@ export class Soundscape {
     this.padGain = ctx.createGain();
     this.padGain.gain.value = 0.5;
     this.padFilter.connect(this.padGain);
-    this.padGain.connect(this.master);
-    this.padGain.connect(this.reverb);
+    this.padGain.connect(this.padBus);
     this._lfo(0.08, 0.08, this.padGain.gain);
 
     this.voices = CHORDS[0].map((m, i) => {
@@ -793,7 +882,7 @@ export class Soundscape {
     this.shimmerGain = ctx.createGain();
     this.shimmerGain.gain.value = 0.004;
     sh.connect(this.shimmerGain); sh2.connect(this.shimmerGain);
-    this.shimmerGain.connect(this.reverb);
+    this.shimmerGain.connect(this.musicWet);
     this._lfo(0.13, 0.004, this.shimmerGain.gain);
     this.shimmer = [sh, sh2];
     sh.start(); sh2.start();
@@ -824,10 +913,12 @@ export class Soundscape {
           const oct = Math.random() < 0.35 + this.intensity * 0.4 ? 12 : 0;
           const i = Math.floor(Math.random() * PENTA.length);
           const t = this.ctx.currentTime + 0.05;
-          this._bell(midi(PENTA[i] + oct), t, 0.05 + this.intensity * 0.03, 3.5);
-          if (Math.random() < 0.3 + this.intensity * 0.3) {
-            const j = (i + (Math.random() < 0.5 ? 2 : 3)) % PENTA.length;
-            this._bell(midi(PENTA[j] + oct + (j < i ? 12 : 0)), t + 0.32 + Math.random() * 0.3, 0.04, 3.5);
+          if (MODE[this.mode].pad > 0) {
+            this._bell(midi(PENTA[i] + oct), t, 0.05 + this.intensity * 0.03, 3.5, this.padBus);
+            if (Math.random() < 0.3 + this.intensity * 0.3) {
+              const j = (i + (Math.random() < 0.5 ? 2 : 3)) % PENTA.length;
+              this._bell(midi(PENTA[j] + oct + (j < i ? 12 : 0)), t + 0.32 + Math.random() * 0.3, 0.04, 3.5, this.padBus);
+            }
           }
         }
         next();
@@ -837,7 +928,7 @@ export class Soundscape {
     next();
   }
 
-  _bell(freq, when, vel, dur) {
+  _bell(freq, when, vel, dur, dest) {
     const ctx = this.ctx;
     if (!ctx) return;
     const g = ctx.createGain();
@@ -858,8 +949,25 @@ export class Soundscape {
     o1.connect(g);
     o2.connect(g2).connect(g);
     o3.connect(g3).connect(g);
-    this._place(g, (Math.random() * 2 - 1) * 0.5, 0.2);
+    this._place(g, (Math.random() * 2 - 1) * 0.5, 0.2, dest || this.master);
     for (const o of [o1, o2, o3]) { o.start(when); o.stop(when + dur + 0.1); }
+    o1.onended = () => g.disconnect();
+  }
+
+  /* ----- Thiên đồ (atlas/): its own sounds on their own level; nothing plays while it is closed ----- */
+  setGameVolume(v) { this.gameVol = Math.min(1, Math.max(0, v)); if (this.gameBus) this.gameBus.gain.setTargetAtTime(this.gameVol, this.ctx.currentTime, 0.05); }
+  /** kind: 'note' (a string of the lyre, i 0..4), 'link' (a thread joined), 'miss' (no thread there), 'step', 'done' */
+  gameCue(kind, i = 0) {
+    if (!this.ctx) return;
+    if (!this.gameBus) { this.gameBus = this.ctx.createGain(); this.gameBus.gain.value = this.gameVol ?? 0.8; this.gameBus.connect(this.master); }
+    const t = this.ctx.currentTime + 0.01, B = this.gameBus;
+    // the lyre's five: a D-mode scale a lyre player could tune to (our choice, not a reconstruction)
+    const LYRE = [62, 64, 65, 67, 69];
+    if (kind === 'note') { this._bell(midi(LYRE[i % 5]), t, 0.14, 2.6, B); this._bell(midi(LYRE[i % 5] + 12), t + 0.02, 0.03, 1.6, B); }
+    else if (kind === 'link') { this._bell(midi(PENTA[i % 5] + 12), t, 0.09, 1.8, B); }
+    else if (kind === 'step') { this._bell(midi(PENTA[i % 5] + 7), t, 0.07, 1.4, B); }
+    else if (kind === 'miss') { this._bell(midi(57), t, 0.05, 0.6, B); }
+    else if (kind === 'done') { [62, 66, 69, 74].forEach((m, k) => this._bell(midi(m), t + k * 0.12, 0.09, 3.0, B)); }
   }
 
   /* ----- game cues ----- */

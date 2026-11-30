@@ -17,19 +17,34 @@
 // There is no way to look at the Sun: the telescope is only usable after sunset (Sun below -6°)
 // for anything but the Moon and planets, and the Sun itself is never drawn.
 import * as THREE from 'three';
-import { TARGETS, locate, nightJD, toHorizon, sunAlt, sunPos, darkness, moonPos, planetGeo, planetSize, saturnRingTilt, galilean, SKY_NIGHTS, OBSERVER } from './astro.js';
+import { TARGETS, nightJD, toHorizon, sunPos, moonPos, planetSize, saturnRingTilt, galilean, SKY_NIGHTS, OBSERVER, locateAt, sunAltAt, horizon, planetPhase, precess } from './astro.js';
 import { TARGET_INFO, PLEIADES } from './skyinfo.js';
 import { CONSTELLATIONS } from './game.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const SCOPE = { x: -2, z: 104 };
-const EYEPIECES = [
-  { id: 'finder', label: 'Kính tìm 6×30', mag: 6, fov: 7.0, aperture: 30 },
-  { id: '25', label: 'Thị kính 25 mm', mag: 36, fov: 52 / 36, aperture: 90 },
-  { id: '10', label: 'Thị kính 10 mm', mag: 90, fov: 52 / 90, aperture: 90 },
-  { id: '6', label: 'Thị kính 6 mm', mag: 150, fov: 52 / 150, aperture: 90 },
+// The instruments (the observatory offers all three; the one on the hill is the 90 mm). Each has a
+// purpose, not a rank: no upgrades, no scores. From the aperture D (mm) and focal length F (mm):
+// magnification F/f for an eyepiece of focal length f; true field = apparent field (52°, Plössl) /
+// magnification; faintest star about 2 + 5·log10(D) in a dark sky (a common rule of thumb, not a
+// measurement of any one eye); resolving limit 116/D arc-seconds (Dawes), never better than the seeing.
+export const INSTRUMENTS = [
+  { id: 'r90', vi: 'Khúc xạ 90 mm f/10', D: 90, F: 900, eps: [25, 10, 6], afov: 52, finder: true, purpose: 'Đa dụng, ảnh sắc: Mặt Trăng, hành tinh, sao đôi sáng. Đây là kính trên đồi sau trại.' },
+  { id: 'bino', vi: 'Ống nhòm 10×50', D: 50, fixed: 10, fov: 6.5, purpose: 'Trường rộng: cụm mở lớn (Tua Rua, Tổ Ong), thiên hà Andromeda, dải Ngân Hà.' },
+  { id: 'dob200', vi: 'Phản xạ 200 mm f/6', D: 200, F: 1200, eps: [25, 10, 6], afov: 52, finder: true, purpose: 'Gom nhiều ánh sáng: thiên hà, cụm sao cầu, tinh vân mờ; tách sao đôi sát.' },
 ];
+export const instrument = (id) => INSTRUMENTS.find((x) => x.id === id) || INSTRUMENTS[0];
+/** the views an instrument offers (finder first), each with its magnification, true field, faintest star and resolving limit */
+export function viewsOf(inst) {
+  const lim = 2 + 5 * Math.log10(inst.D), dawes = 116 / inst.D;
+  if (inst.fixed) return [{ id: 'bino', label: inst.vi, mag: inst.fixed, fov: inst.fov, aperture: inst.D, lim, res: dawes }];
+  const out = [];
+  if (inst.finder) out.push({ id: 'finder', label: 'Kính tìm 6×30', mag: 6, fov: 7.0, aperture: 30, lim: 2 + 5 * Math.log10(30) + 0.3, res: 116 / 30 });
+  for (const f of inst.eps) { const m = Math.round(inst.F / f); out.push({ id: String(f), label: `Thị kính ${f} mm`, mag: m, fov: inst.afov / m, aperture: inst.D, lim, res: dawes }); }
+  return out;
+}
+let EYEPIECES = viewsOf(INSTRUMENTS[0]);
 const hash = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 /* ---------------------------------------------------------------- the instrument on the hill */
@@ -148,6 +163,9 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     active: false, view: 'finder', az: 160, alt: 25, focus: 0, focusOff: 0, enhance: false,
     assist: store.get('sky.scope', 'assist') === 'assist', target: 'moon', jd: 0, season: 0, hour: 22,
     keys: new Set(), drag: null, hold: 0, slew: null, moonCache: { key: '', img: null }, face: null, focusHold: 0,
+    // where and when (the hill: the valley's place and the season's night; the observatory: its own),
+    // with what, and the air's steadiness in arc-seconds
+    obs: OBSERVER, equip: 'r90', seeing: 2, from: 'hill', simLabel: '', onExit: null,
   };
 
   /* ---------- DOM ---------- */
@@ -165,7 +183,17 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
   const bManual = el('button', 'chip', 'Tự ngắm'); bManual.type = 'button'; bManual.title = 'Tự quay ống kính bằng kính tìm, tự chỉnh nét';
   helpRow.append(bAssist, bManual);
   const epRow = el('div', 'scope-row'); epRow.setAttribute('role', 'group'); epRow.setAttribute('aria-label', 'Thị kính');
-  const epBtns = EYEPIECES.map((e, k) => { const b = el('button', 'chip', `${e.label}${e.id === 'finder' ? '' : ` · ${e.mag}×`}`); b.type = 'button'; b.dataset.k = String(k); b.title = `Phím ${k + 1}`; epRow.append(b); return b; });
+  let epBtns = [];
+  function buildEpButtons() {
+    epRow.textContent = '';
+    epBtns = EYEPIECES.map((e, k) => { const b = el('button', 'chip', `${e.label}${e.id === 'finder' || e.id === 'bino' ? '' : ` · ${e.mag}×`}`); b.type = 'button'; b.dataset.k = String(k); b.title = `Phím ${k + 1}`; b.addEventListener('click', () => setView(k)); epRow.append(b); return b; });
+  }
+  buildEpButtons();
+  const seeRow = el('div', 'scope-row');
+  const seeIn = el('input'); seeIn.type = 'range'; seeIn.min = '0.8'; seeIn.max = '4'; seeIn.step = '0.1'; seeIn.value = '2'; seeIn.setAttribute('aria-label', 'Độ ổn định của không khí (seeing), giây cung');
+  const seeOut = el('span', 'scope-small', '2,0″');
+  seeIn.addEventListener('input', () => { S.seeing = +seeIn.value; seeOut.textContent = `${S.seeing.toFixed(1).replace('.', ',')}″`; updateSpec(); });
+  seeRow.append(seeIn, seeOut);
   const focRow = el('div', 'scope-row');
   const fMinus = el('button', 'chip', 'Nét −'), fPlus = el('button', 'chip', 'Nét +'); fMinus.type = fPlus.type = 'button';
   fMinus.title = 'Giữ để vặn núm lấy nét (phím Q)'; fPlus.title = 'Giữ để vặn núm lấy nét (phím E)';
@@ -175,13 +203,13 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
   const more = el('button', 'chip scope-more', 'Thị kính, nét…'); more.type = 'button'; more.setAttribute('aria-expanded', 'false');
   more.addEventListener('click', () => { const on = !side.classList.contains('open'); side.classList.toggle('open', on); more.setAttribute('aria-expanded', String(on)); });
   for (const k of [tSel, goBtn, more, bExit]) k.classList.add('keep');
-  side.append(el('label', 'scope-label', 'Mục tiêu'), tSel, goBtn, more, el('span', 'scope-label', 'Cách ngắm'), helpRow, el('span', 'scope-label', 'Thị kính'), epRow, el('span', 'scope-label', 'Lấy nét'), focRow, bExit);
+  side.append(el('label', 'scope-label', 'Mục tiêu'), tSel, goBtn, more, el('span', 'scope-label', 'Cách ngắm'), helpRow, el('span', 'scope-label', 'Thị kính'), epRow, el('span', 'scope-label', 'Lấy nét'), focRow, el('span', 'scope-label', 'Không khí (seeing)'), seeRow, bExit);
   const bottom = el('div', 'scope-bottom'); bottom.setAttribute('aria-live', 'polite');
   const card = el('div', 'scope-card hidden');
   const keysHint = el('p', 'scope-keys', 'Kéo hoặc W A S D / phím mũi tên: quay ống kính (Shift: chậm) · 1–4: đổi thị kính · Q / E: lấy nét · Esc: rời kính');
   wrap.append(cv, top, side, bottom, card, keysHint);
   document.body.append(wrap);
-  for (const t of TARGETS) { const o = el('option', '', t.vi); o.value = t.id; tSel.append(o); }
+  { const groups = new Map(); for (const t of TARGETS) { if (!groups.has(t.group)) { const og = el('optgroup'); og.label = t.group; groups.set(t.group, og); tSel.append(og); } const o = el('option', '', t.vi); o.value = t.id; groups.get(t.group).append(o); } }
 
   const ctx = cv.getContext('2d');
   let dpr = 1;
@@ -202,7 +230,9 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     if (d <= 0.2) return null;
     return [(v[0] * Rt[0] + v[1] * Rt[1] + v[2] * Rt[2]) / d / DEG, (v[0] * U[0] + v[1] * U[1] + v[2] * U[2]) / d / DEG];
   }
-  const radec = (ra, dec) => { const h = toHorizon(ra, dec, S.jd); return proj(h.alt, h.az); };
+  const radec = (ra, dec) => { const h = horizon(ra, dec, S.jd, S.obs, true); return proj(h.alt, h.az); };
+  const locate = (t, jd) => locateAt(t, jd, S.obs);
+  const sunAlt = (jd) => sunAltAt(jd, S.obs);
   // faint field stars: per patch of sky (0.5° in declination), a fixed handful from a hash
   const cells = new Map();
   function cellStars(i, j) {
@@ -227,10 +257,19 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
   for (const [, ra, dec, mag] of PLEIADES) BRIGHT.push({ ra, dec, mag });
 
   /* ---------- drawing ---------- */
+  /* A screen pixel here stands for several arcminutes of the eyepiece's apparent field, much coarser than
+     the eye: a pair the telescope splits (wider than the resolving limit and the seeing) would still land
+     on one blob. Such a pair is drawn at least this far apart, and the line under the view says so. */
+  function gap(sep, pxPerDeg, ep) {
+    const d = sep / 3600 * pxPerDeg, min = 7 * dpr;
+    if (d >= min || sep < Math.max(S.seeing, ep.res) * 1.05) return d;
+    S.gapNote = true;
+    return min;
+  }
   function drawStar(x, y, mag, pxPerDeg, lim, blur, col = '#ffffff') {
     if (mag > lim + 0.3) return;
     const k = clamp((lim + 0.5 - mag) / 6, 0.05, 1.4);
-    const seeing = Math.max(1.2 * dpr, (2.0 / 3600) * pxPerDeg);
+    const seeing = Math.max(1.2 * dpr, (Math.max(S.seeing, EYEPIECES[viewIndex()].res) / 3600) * pxPerDeg);
     const r = seeing * (0.8 + 1.4 * k) + blur;
     if (blur > 1.5 * dpr) {
       // out of focus: a doughnut (the secondary is not there in a refractor, but a defocused star is a soft disc with a brighter rim)
@@ -248,6 +287,7 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
   function draw() {
     const W = cv.width, H = cv.height;
     const ep = EYEPIECES[viewIndex()];
+    S.gapNote = false;
     const sideR = side.getBoundingClientRect();
     const below = innerWidth <= 700 ? Math.max(0, innerHeight - sideR.top) * dpr : 0;
     const top0 = innerWidth <= 700 ? top.getBoundingClientRect().bottom * dpr : 0;
@@ -257,7 +297,7 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     frame();
     const sa = sunAlt(S.jd);
     const skyB = clamp((sa + 12) / 12, 0, 1);              // 0 = dark, 1 = civil twilight or brighter
-    const lim = (ep.id === 'finder' ? 9.5 : 11.8) - 6 * skyB - (moonUp() ? 1.0 : 0);
+    const lim = ep.lim - 6 * skyB - (moonUp() ? 1.0 : 0) - Math.max(0, S.seeing - 2) * 0.3;
     const blur = ep.id === 'finder' ? 0 : Math.abs(S.focus - S.focusOff) * 22 * dpr * (ep.mag / 90);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -277,7 +317,7 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
       }
     }
     // faint stars (illustration) by patch
-    const pad = ep.fov * 0.75;
+    const pad = ep.fov * 0.75 + 0.8;          // (+ the precession since J2000 and the refraction, which the patch lookup ignores)
     const cen = toHorizonInv();
     const i0 = Math.floor((cen.dec - pad + 90) / 0.5), i1 = Math.floor((cen.dec + pad + 90) / 0.5);
     for (let i = Math.max(0, i0); i <= Math.min(359, i1); i++) {
@@ -322,16 +362,17 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     }
     return { p, loc, ep, skyB, blur };
   }
-  function moonUp() { const m = moonPos(S.jd); return toHorizon(m.ra, m.dec, S.jd).alt > 0; }
+  function moonUp() { const m = moonPos(S.jd); return toHorizon(m.ra, m.dec, S.jd, S.obs).alt > 0; }
   /** the ra/dec at the centre of the field (for the field-star patches) */
   function toHorizonInv() {
     // from (alt, az) back to (ra, dec): the inverse of astro.toHorizon
-    const lat = OBSERVER.lat * DEG, a = S.alt * DEG, A = S.az * DEG;
+    const lat = S.obs.lat * DEG, a = S.alt * DEG, A = S.az * DEG;
     const dec = Math.asin(Math.sin(lat) * Math.sin(a) + Math.cos(lat) * Math.cos(a) * Math.cos(A));
     const H = Math.atan2(-Math.sin(A) * Math.cos(a), Math.cos(lat) * Math.sin(a) - Math.sin(lat) * Math.cos(a) * Math.cos(A));
-    const lst = (gmstDeg(S.jd) + OBSERVER.lon) * DEG;
+    const lst = (gmstDeg(S.jd) + S.obs.lon) * DEG;
     let ra = (lst - H) / DEG / 15; ra = ((ra % 24) + 24) % 24;
-    return { ra, dec: dec / DEG };
+    // back to J2000 (the patches are J2000): precess by the opposite interval
+    return precess(ra, dec / DEG, 2 * 2451545.0 - S.jd);
   }
   function drawTarget(t, P, inField, pxPerDeg, lim, blur, ep) {
     const loc = locate(t, S.jd);
@@ -346,7 +387,7 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     if (t.kind === 'moon') {
       const m = loc.moon, rpx = (0.2725 * 3474.2 / 2 / m.dist) / DEG * pxPerDeg * 2 * 1.0;
       const rr = Math.atan(1737.4 / m.dist) / DEG * pxPerDeg;
-      const s = sunPos(S.jd), sh = toHorizon(s.ra, s.dec, S.jd), ps = proj(sh.alt, sh.az);
+      const s = sunPos(S.jd), sh = toHorizon(s.ra, s.dec, S.jd, S.obs), ps = proj(sh.alt, sh.az);
       // the bright limb faces the Sun: its direction in the field (if the Sun is behind, use the great-circle direction)
       let chi;
       if (ps) chi = Math.atan2(-(ps[1] - p[1]), ps[0] - p[0]);
@@ -369,9 +410,11 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     if (t.kind === 'planet') {
       const pl = loc.planet, diam = planetSize(t.planet, pl.dist);
       const r = Math.max(1.3 * dpr, diam / 3600 / 2 * pxPerDeg);
+      // a planet whose disc is only a dot is far brighter than the dot suggests: a glare round it by its usual magnitude (rounded, not of the date)
+      if (r < 3 * dpr) drawStar(x, y, { venus: -4, mercury: 0, mars: 0.5, jupiter: -2.2, saturn: 0.6, uranus: 5.7 }[t.planet] ?? 1, pxPerDeg, lim, blur, t.planet === 'mars' ? '#ffc8a8' : '#fffbe8');
       ctx.save(); ctx.translate(x, y); ctx.rotate(northAng + Math.PI / 2);
       // a small telescope at this power softens everything by the seeing (~2″)
-      ctx.filter = `blur(${Math.max(0.4, (2 / 3600) * pxPerDeg * 0.5 + blur * 0.6).toFixed(1)}px)`;
+      ctx.filter = `blur(${Math.max(0.4, (Math.max(S.seeing, ep.res) / 3600) * pxPerDeg * 0.5 + blur * 0.6).toFixed(1)}px)`;
       if (t.planet === 'jupiter') {
         // the four moons along the equator (Meeus): positive x = west
         for (const mo of galilean(S.jd)) {
@@ -391,6 +434,18 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
         // the near half of the rings crosses in front of the ball
         ctx.save(); ctx.beginPath(); ctx.rect(-3 * r, B < 0 ? -3 * r : 0, 6 * r, 3 * r); ctx.clip();
         ring(2.27, 1.95, 'rgba(214,200,160,0.8)'); ring(1.92, 1.53, 'rgba(236,222,186,0.95)'); ctx.restore();
+      } else if (t.planet === 'venus' || t.planet === 'mercury') {
+        // the phase: the lit part faces the Sun; the terminator is an ellipse of half-width r·cos(i)
+        const ph = planetPhase(t.planet, S.jd), s = sunPos(S.jd), sh = toHorizon(s.ra, s.dec, S.jd, S.obs), ps = proj(sh.alt, sh.az);
+        const chi = ps ? Math.atan2(-(ps[1] - p[1]), ps[0] - p[0]) - (northAng + Math.PI / 2) : 0;
+        ctx.rotate(-chi);
+        const c = Math.cos(ph.i * DEG);
+        ctx.fillStyle = t.planet === 'venus' ? '#fbf6e4' : '#cfc6b6';
+        ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.ellipse(0, 0, Math.abs(c) * r, r, 0, Math.PI / 2, -Math.PI / 2, c < 0); ctx.fill();   // gibbous (c > 0): the terminator bows out on the dark side; crescent: into the lit side
+      } else if (t.planet === 'uranus') {
+        const g = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 0, 0, 0, r);
+        g.addColorStop(0, '#c9eef0'); g.addColorStop(1, '#79aeb8');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
       } else {
         const g = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 0, 0, 0, r);
         g.addColorStop(0, '#e6936a'); g.addColorStop(1, '#a8502e');
@@ -403,11 +458,46 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     }
     if (t.kind === 'double') {
       // position angle: from north through east (with north up and the image not mirrored, east is to the left)
-      const off = (sep, pa) => { const a = northAng - pa * DEG; return [x + Math.cos(a) * sep / 3600 * pxPerDeg, y + Math.sin(a) * sep / 3600 * pxPerDeg]; };
+      const off = (sep, pa, close) => { const a = northAng - pa * DEG, d = close ? gap(sep, pxPerDeg, ep) : sep / 3600 * pxPerDeg; return [x + Math.cos(a) * d, y + Math.sin(a) * d]; };
       drawStar(x, y, t.mag, pxPerDeg, lim, blur, t.col);
-      const [bx, by] = off(t.sep, t.pa);
+      const [bx, by] = off(t.sep, t.pa, true);
       drawStar(bx, by, t.comp.mag, pxPerDeg, lim, blur, t.comp.col);
       if (t.wide) { const [wx, wy] = off(t.wide.sepArcmin * 60, t.wide.pa); drawStar(wx, wy, t.wide.mag, pxPerDeg, lim, blur); }
+      return;
+    }
+    if (t.kind === 'star') { drawStar(x, y, t.mag, pxPerDeg, lim, blur, t.col); return; }
+    if (t.kind === 'quad') {
+      // two pairs; each splits only if its separation is wider than the resolving limit or the seeing
+      for (const q of t.pairs) {
+        const pq = radec(q.ra, q.dec); if (!pq) continue;
+        const [qx, qy] = P(pq);
+        const a = northAng - q.pa * DEG, d = gap(q.sep, pxPerDeg, ep);
+        drawStar(qx, qy, q.a, pxPerDeg, lim, blur, '#f4f6ff');
+        drawStar(qx + Math.cos(a) * d, qy + Math.sin(a) * d, q.b, pxPerDeg, lim, blur, '#f4f6ff');
+      }
+      return;
+    }
+    if (t.kind === 'globular') {
+      // an unresolved glow, and the stars at its edge resolved as far as the aperture allows (illustration)
+      const rpx = t.size / 60 / 2 * pxPerDeg;
+      ctx.save(); ctx.filter = blur > 0 ? `blur(${(blur * 0.5).toFixed(1)}px)` : 'none';
+      ellipseGlow(x, y, rpx * 0.7, rpx * 0.7, `rgba(225,228,236,${0.38 * clamp(1 - S_sky, 0.1, 1)})`);
+      ctx.restore();
+      const resolve = clamp((ep.aperture - 60) / 160, 0, 1);
+      for (let k = 0; k < 260; k++) {
+        const a = hash(k, 41) * Math.PI * 2, d = Math.pow(hash(k, 43), 0.55) * t.size / 60 / 2;
+        if (d < t.size / 60 / 2 * (0.45 - 0.25 * resolve)) continue;          // the core stays a glow
+        const q = radec(t.ra + Math.cos(a) * d / 15 / Math.cos(t.dec * DEG), t.dec + Math.sin(a) * d);
+        if (inField(q)) { const [qx, qy] = P(q); drawStar(qx, qy, 11.8 + hash(k, 47) * 2.5 - resolve * 1.5, pxPerDeg, lim, blur, '#fff1dc'); }
+      }
+      return;
+    }
+    if (t.id === 'm44') {
+      for (let k = 0; k < 120; k++) {
+        const a = hash(k, 51) * Math.PI * 2, d = Math.sqrt(hash(k, 53)) * t.size / 60 / 2;
+        const q = radec(t.ra + Math.cos(a) * d / 15 / Math.cos(t.dec * DEG), t.dec + Math.sin(a) * d);
+        if (inField(q)) { const [qx, qy] = P(q); drawStar(qx, qy, 6.3 + hash(k, 57) * 4.5, pxPerDeg, lim, blur, hash(k, 59) < 0.15 ? '#ffd9a8' : '#f2f4ff'); }
+      }
       return;
     }
     if (t.id === 'pleiades') {
@@ -444,6 +534,24 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
       ellipseGlow(0, r * 0.15, r, r * 0.85, S.enhance ? 'rgba(255,110,150,0.35)' : `rgba(190,205,200,${0.22 * darkK})`);
       ellipseGlow(-r * 0.1, -r * 0.05, r * 0.35, r * 0.3, S.enhance ? 'rgba(120,230,220,0.4)' : `rgba(210,222,218,${0.35 * darkK})`);
       for (const [dx, dy, m] of [[-6, 4, 6.7], [5, 2, 7.9], [0, -5, 5.1], [8, -6, 6.7]]) drawStar(dx / 3600 * pxPerDeg * 2, dy / 3600 * pxPerDeg * 2, m, pxPerDeg, lim, blur);
+    } else if (t.kind === 'galaxy') {
+      // the faint halo shows only against a dark sky (surface brightness, not the total magnitude)
+      ctx.rotate((t.id === 'm82' ? 65 : t.id === 'm81' ? 157 : t.id === 'm33' ? 23 : 0) * DEG);
+      const rx = t.size / 60 / 2 * pxPerDeg, ry = (t.size2 || t.size * 0.6) / 60 / 2 * pxPerDeg;
+      const sb = clamp((t.mag + 2.5 * Math.log10(Math.PI * t.size * (t.size2 || t.size) / 4) - 11) / 4, 0, 1);   // the larger and fainter per arc-minute, the higher
+      const k = darkK * (1 - 0.75 * sb) * clamp(ep.aperture / 120, 0.5, 1.4);
+      ellipseGlow(0, 0, rx, ry, S.enhance ? 'rgba(220,228,255,0.3)' : `rgba(200,205,210,${0.2 * k})`);
+      ellipseGlow(0, 0, rx * 0.18, ry * 0.25, `rgba(235,235,230,${0.5 * k})`);
+      if (t.id === 'm51' && S.enhance) { ctx.strokeStyle = 'rgba(160,190,255,0.35)'; ctx.lineWidth = Math.max(1, rx * 0.06); for (const s0 of [0, Math.PI]) { ctx.beginPath(); for (let a = 0; a < 4.2; a += 0.1) { const rr = rx * 0.12 * Math.exp(0.42 * a); const X = Math.cos(a + s0) * rr, Y = Math.sin(a + s0) * rr * (ry / rx); if (a === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y); } ctx.stroke(); } ellipseGlow(rx * 0.55, -ry * 0.5, rx * 0.12, rx * 0.12, 'rgba(235,235,230,0.4)'); }
+      else if (t.id === 'm51') ellipseGlow(rx * 0.55, -ry * 0.5, rx * 0.1, rx * 0.1, `rgba(235,235,230,${0.35 * k})`);    // NGC 5195, the companion
+    } else if (t.shape === 'dumbbell') {
+      const rx = t.size / 60 / 2 * pxPerDeg, ry = t.size2 / 60 / 2 * pxPerDeg;
+      ellipseGlow(0, 0, rx, ry, S.enhance ? 'rgba(110,220,190,0.35)' : `rgba(200,210,210,${0.22 * darkK})`);
+      for (const sg of [-1, 1]) ellipseGlow(0, sg * ry * 0.45, rx * 0.55, ry * 0.5, S.enhance ? 'rgba(255,120,120,0.3)' : `rgba(210,218,218,${0.3 * darkK})`);
+    } else if (t.shape === 'snr') {
+      const rx = t.size / 60 / 2 * pxPerDeg, ry = t.size2 / 60 / 2 * pxPerDeg;
+      ellipseGlow(0, 0, rx, ry, S.enhance ? 'rgba(255,170,130,0.32)' : `rgba(200,205,205,${0.2 * darkK})`);
+      if (S.enhance) { ctx.strokeStyle = 'rgba(255,120,90,0.35)'; ctx.lineWidth = 1; for (let k = 0; k < 18; k++) { const a = hash(k, 61) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * rx * 0.2, Math.sin(a) * ry * 0.2); ctx.lineTo(Math.cos(a) * rx * 0.95, Math.sin(a) * ry * 0.95); ctx.stroke(); } }
     } else if (t.id === 'm57') {
       const rx = 0.75 / 60 * pxPerDeg, ry = 0.5 / 60 * pxPerDeg;
       ctx.strokeStyle = S.enhance ? 'rgba(120,220,200,0.6)' : `rgba(200,210,210,${0.45 * darkK})`;
@@ -484,13 +592,13 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     if (on) S.focus = S.focusOff;
   }
   function updateSpec() {
-    const ep = EYEPIECES[viewIndex()];
-    title.textContent = ep.id === 'finder' ? 'Kính tìm 6×30 · trường nhìn khoảng 7°' : `${ep.label} · ${ep.mag}× · trường nhìn ${ep.fov.toFixed(2).replace('.', ',')}°`;
-    spec.textContent = 'Kính khúc xạ 90 mm, tiêu cự 900 mm (f/10), giá alt-az. Sao mờ nhất khoảng cấp 11,8; giới hạn tách 1,3″; không khí làm nhoè khoảng 2″. Ảnh thẳng, không lật gương.';
+    const ep = EYEPIECES[viewIndex()], inst = instrument(S.equip);
+    const f = (x, d = 1) => x.toFixed(d).replace('.', ',');
+    title.textContent = ep.id === 'finder' ? 'Kính tìm 6×30 · trường nhìn khoảng 7°' : `${ep.label} · ${ep.mag}× · trường nhìn thật ${f(ep.fov, 2)}°`;
+    spec.textContent = `${inst.vi}${inst.F ? `, tiêu cự ${inst.F} mm` : ''}. Sao mờ nhất khoảng cấp ${f(ep.lim)} khi trời tối hẳn; giới hạn tách ${f(ep.res)}″; không khí làm nhoè ${f(S.seeing)}″. Đây là mô phỏng, không phải dự đoán chính xác mắt người thấy qua mọi kính. Ảnh thẳng, không lật gương.`;
   }
   bAssist.addEventListener('click', () => setAssist(true));
   bManual.addEventListener('click', () => setAssist(false));
-  epBtns.forEach((b, k) => b.addEventListener('click', () => setView(k)));
   tSel.addEventListener('change', () => { S.target = tSel.value; showCard(false); });
   goBtn.addEventListener('click', () => slewTo(S.target));
   bEnh.addEventListener('click', () => { S.enhance = !S.enhance; bEnh.setAttribute('aria-pressed', String(S.enhance)); });
@@ -538,6 +646,8 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
     state: S, model,
     near(x, z) { return Math.hypot(x - SCOPE.x, z - SCOPE.z) < 2.2; },
     enter(season, hour) {
+      S.from = 'hill'; S.obs = OBSERVER; S.onExit = null;
+      if (S.equip !== 'r90') { S.equip = 'r90'; EYEPIECES = viewsOf(instrument('r90')); buildEpButtons(); }
       S.active = true; S.season = season; S.hour = hour; S.jd = nightJD(season, hour);
       size();
       wrap.classList.remove('hidden');
@@ -547,9 +657,27 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
       setView(0);
       // start pointing where the tube was left (or at the chosen target, low and roughly)
       const n = SKY_NIGHTS[season];
-      skyLine.textContent = `Bầu trời mô phỏng: ${n.label}, ${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')} giờ địa phương, ${OBSERVER.name} · ${darkness(S.jd)}. Đồng hồ thung lũng dừng khi bạn nhìn qua kính.`;
+      skyLine.textContent = `Kính trên đồi · bầu trời mô phỏng: ${n.label}, ${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')} giờ địa phương, ${OBSERVER.name} · ${darkWord(sunAlt(S.jd))}. Đồng hồ thung lũng dừng khi bạn nhìn qua kính.`;
       if (sunAlt(S.jd) > -0.8) toast('Trời đang sáng. Kính này không bao giờ được hướng vào Mặt Trời; hãy quay lại sau hoàng hôn. Mặt Trăng và hành tinh sáng vẫn có thể thấy lúc chạng vạng');
       showCard(false);
+      setTimeout(() => { try { tSel.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 60);
+    },
+    /** from the observatory: its own place (obs), date (jd), instrument and target; onExit brings it back */
+    enterSim({ jd, obs, label, equip = 'r90', target, onExit }) {
+      S.from = 'obs'; S.obs = obs; S.jd = jd; S.onExit = onExit || null; S.season = 0; S.hour = 0;
+      S.equip = instrument(equip).id; EYEPIECES = viewsOf(instrument(S.equip)); buildEpButtons();
+      S.active = true;
+      size();
+      wrap.classList.remove('hidden');
+      document.body.classList.add('scoping');
+      setAssist(store.get('sky.scope', 'assist') === 'assist');
+      if (target && TARGETS.some((t) => t.id === target)) S.target = target;
+      tSel.value = S.target;
+      setView(EYEPIECES.length > 1 ? 1 : 0);
+      skyLine.textContent = `Kính mô phỏng (Đài thiên văn) · ${label} · ${darkWord(sunAlt(S.jd))}. Thung lũng không đổi.`;
+      showCard(false);
+      const t = TARGETS.find((x) => x.id === S.target), L = locate(t, S.jd);
+      if (L.alt >= 2) { S.az = L.az; S.alt = L.alt; } else toast(`${t.vi} đang ở dưới chân trời hình học (cao ${Math.round(L.alt)}°) lúc này; kính không chĩa xuống đất`);
       setTimeout(() => { try { tSel.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 60);
     },
     exit() {
@@ -557,6 +685,7 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
       S.active = false; S.keys.clear(); S.focusHold = 0;
       wrap.classList.add('hidden');
       document.body.classList.remove('scoping');
+      if (S.onExit) { const f = S.onExit; S.onExit = null; f(); return; }
       // focus back where you came from: the action button by the telescope
       const back = document.getElementById('actBtn');
       if (back && !back.classList.contains('hidden')) { try { back.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
@@ -568,7 +697,7 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
       if (!down) { S.keys.delete(k); if (k === 'q' || k === 'e') S.focusHold = 0; return true; }
       if (e.target instanceof HTMLSelectElement && ['arrowup', 'arrowdown'].includes(k)) return false;
       if (k === 'escape') { if (!card.classList.contains('hidden')) showCard(false); else api.exit(); return true; }
-      if (k >= '1' && k <= '4') { setView(Number(k) - 1); return true; }
+      if (k >= '1' && k <= '4') { if (Number(k) <= EYEPIECES.length) setView(Number(k) - 1); return true; }
       if (k === 'q') { S.focusHold = -1; return true; }
       if (k === 'e') { S.focusHold = 1; return true; }
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { S.keys.add(k); e.preventDefault(); S.slew = null; return true; }
@@ -610,7 +739,7 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
       else if (centred && !sharp) line = S.assist ? 'Đang lấy nét…' : `${t.vi} ở giữa thị trường nhưng còn nhoè: giữ Q hoặc E để vặn núm lấy nét`;
       else if (centred) {
         S.hold += dt;
-        line = `${t.vi} · cao ${Math.round(r.loc.alt)}°, phương vị ${Math.round(r.loc.az)}°`;
+        line = `${t.vi} · cao ${Math.round(r.loc.alt)}°, phương vị ${Math.round(r.loc.az)}°${S.gapNote ? ' · cặp sao sát được vẽ giãn ra một chút để màn hình hiện được' : ''}`;
         if (S.hold > 2 && record(t)) showCard(true, t);
       } else { S.hold = 0; line = r.p ? `Mục tiêu ${t.vi} ở gần, theo mũi tên vàng ở mép` : `Mũi tên vàng ở mép chỉ về phía ${t.vi} (cao ${Math.round(r.loc.alt)}°, phương vị ${Math.round(r.loc.az)}°)`; }
       if (!centred) S.hold = 0;
@@ -618,16 +747,32 @@ export function createTelescope({ scene, terrainH, store, audio, toast, note }) 
       cv.setAttribute('aria-label', `Thị trường kính thiên văn. ${line}`);
     },
   };
+  // the observing log: one line per target, instrument, eyepiece and simulated night (local date),
+  // 'id|utcISO|lat,lon|equip|eyepiece|mode|' (mode 'eye', or 'enh' when "Minh hoạ tăng cường" was on,
+  // which is never counted as seen by eye); the note after the last bar is written in the log page
   function record(t) {
-    const obs = store.get('sky.obs', []);
-    if (obs.includes(t.id)) return false;
-    store.set('sky.obs', [...obs, t.id]);
-    store.set('sky.first', [...store.get('sky.first', []), `${t.id}|${S.season}|${Math.round(S.hour)}`]);
-    note(`o:${t.id}`);
-    audio.node(obs.length + 1);
-    toast(`Đã quan sát ${t.vi}. Ghi vào Sổ quan sát`);
-    return true;
+    const mode = S.enhance ? 'enh' : 'eye';
+    const ep = EYEPIECES[viewIndex()];
+    const iso = new Date((S.jd - 2440587.5) * 86400000).toISOString().slice(0, 16);
+    const night = new Date((S.jd - 2440587.5) * 86400000 + (S.obs.tz || 0) * 3600000 - 12 * 3600000).toISOString().slice(0, 10);
+    const log = store.get('obs.log', []);
+    const same = log.some((l) => { const f = l.split('|'); return f[0] === t.id && f[3] === S.equip && f[4] === ep.id && f[5] === mode && f[1].slice(0, 10) === night; });
+    let fresh = false;
+    if (!same) { store.set('obs.log', [`${t.id}|${iso}|${S.obs.lat.toFixed(2)},${S.obs.lon.toFixed(2)}|${S.equip}|${ep.id}|${mode}|`, ...log].slice(0, 60)); fresh = true; }
+    if (mode === 'eye') {
+      const obs = store.get('sky.obs', []);
+      if (!obs.includes(t.id)) {
+        store.set('sky.obs', [...obs, t.id]);
+        store.set('sky.first', [...store.get('sky.first', []), `${t.id}|${S.season}|${Math.round(S.hour)}`]);
+        note(`o:${t.id}`);
+        audio.node(obs.length + 1);
+        toast(`Đã quan sát ${t.vi}. Ghi vào Sổ quan sát`);
+        return true;
+      }
+    } else if (fresh) toast(`Đã ghi ${t.vi} vào Sổ quan sát, kèm ghi chú "minh hoạ tăng cường": không tính là đã nhìn bằng mắt`);
+    return fresh && mode === 'eye';
   }
+  function darkWord(a) { return a > -0.8 ? 'Ban ngày' : a > -6 ? 'Hoàng hôn dân sự' : a > -12 ? 'Hoàng hôn hàng hải' : a > -18 ? 'Hoàng hôn thiên văn' : 'Đêm tối hẳn'; }
   addEventListener('resize', () => api.resize());
   return api;
 }

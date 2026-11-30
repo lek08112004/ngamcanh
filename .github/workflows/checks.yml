@@ -1,0 +1,20 @@
+# Checks that need no browser and no secret: every module parses (and only store.js touches
+# localStorage), and the room protocol (js/net.js) against a stand-in for PeerJS.
+# It deploys nothing. The browser suites (tools/check.mjs) run locally; see docs/ARCHITECTURE.md.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/syntax.mjs
+      - run: node tools/netsim.mjs

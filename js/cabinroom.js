@@ -493,6 +493,32 @@ export function createCabinRoom(cabin, rng, opts = {}) {
     for (const o of [basket, base, pad]) o.userData.noCast = true;
   }
 
+  /* the room's lamp: a small oil lantern hung from the middle tie beam over the floor between the
+     bed and the table (a tin cap, a glass chimney, a wick); its light has no shadow */
+  const LAMP = { x: -0.95, y: 1.84, z: 0.0 };
+  const lampGlass = new THREE.MeshStandardMaterial({ color: 0xfff2d8, roughness: 0.1, transparent: true, opacity: 0.55, emissive: 0xffb050, emissiveIntensity: 0 });
+  const lampFlameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 2.4, 0.9) });
+  let lampFlame;
+  {
+    const lg = new THREE.Group();
+    lg.position.set(LAMP.x, LAMP.y, LAMP.z);
+    room.add(lg);
+    cyl(0.006, 0.006, WALL - 0.10 - LAMP.y - 0.12, iron, 0, (WALL - 0.10 - LAMP.y) / 2 + 0.06, 0, 6, lg);   // the chain
+    cyl(0.03, 0.075, 0.05, iron, 0, 0.13, 0, 14, lg);                      // the cap
+    put(new THREE.SphereGeometry(0.07, 18, 12), lampGlass, 0, 0.04, 0, lg).scale.set(1, 1.25, 1);
+    cyl(0.07, 0.06, 0.05, copper, 0, -0.06, 0, 16, lg);                     // the oil font
+    for (let k = 0; k < 4; k++) {                                          // the wire guard
+      const a = k * Math.PI / 2;
+      cyl(0.003, 0.003, 0.2, iron, Math.cos(a) * 0.08, 0.04, Math.sin(a) * 0.08, 4, lg);
+    }
+    lampFlame = put(new THREE.SphereGeometry(0.011, 8, 6), lampFlameMat, 0, 0.03, 0, lg);
+    lampFlame.scale.set(1, 2.4, 1);
+    lampFlame.userData.glow = true;
+  }
+  const lampLight = new THREE.PointLight(0xffc27a, 0, 6.5, 2);
+  lampLight.position.set(LAMP.x, LAMP.y + 0.02, LAMP.z);
+  room.add(lampLight);
+
   /* lights: the fire (the shadow caster), the candle, the daylight from each window, a little sky fill */
   const fireLight = new THREE.PointLight(0xff8a3c, 0, 9, 2);
   fireLight.position.copy(fireAt);
@@ -526,7 +552,7 @@ export function createCabinRoom(cabin, rng, opts = {}) {
   const stoveFill = new THREE.PointLight(0xff9c62, 0, 3.2, 1.6);
   stoveFill.position.set(STOVE.x + 0.45, 1.45, STOVE.z - 0.75);
   room.add(stoveFill);
-  const lights = [fireLight, candleLight, fill, bounce, stoveFill, ...windowLights];
+  const lights = [fireLight, candleLight, fill, bounce, stoveFill, lampLight, ...windowLights];
 
   // every mesh and light of the room, and nothing else, is on the room's layer
   room.traverse((o) => {
@@ -551,6 +577,8 @@ export function createCabinRoom(cabin, rng, opts = {}) {
     [1.30, IW, 0.05, 0.80],                            // rocking chair
     [CAT_BED.x - 0.27, IW, CAT_BED.z - 0.27, CAT_BED.z + 0.27, true],   // the cat's basket (the cat may step in)
   ];
+  /** something new stands on the floor (room frame [minX, maxX, minZ, maxZ]): nobody walks through it */
+  const addSolid = (b) => SOLID.push(b);
   /** keep a point r metres clear of the walls and the furniture (world in, world out); `pet`:
    *  the asker is the cat, which may step into its own basket */
   function confine(x, z, r = 0.3, pet = false) {
@@ -584,15 +612,23 @@ export function createCabinRoom(cabin, rng, opts = {}) {
   function update(dt, time, env) {
     const { day, dusk, sunCol, frames } = env;
     const flick = 0.82 + 0.10 * Math.sin(time * 11.3) + 0.06 * Math.sin(time * 23.7 + 1.0) + 0.05 * Math.sin(time * 5.1 + 2.0);
-    const level = 0.75 + 0.25 * (1 - day);           // a bigger fire in the evening
+    // how well the stove burns: env.stove 0 (embers) .. 1 (just fed), see dwelling.js; never out
+    const st = env.stove === undefined ? 1 : env.stove;
+    const level = (0.42 + 0.58 * st) * (0.88 + 0.12 * (1 - day));
     fireLight.intensity = 16 * level * flick;
     // the flame moves, and the shadows it throws shift with it
     fireLight.position.set(fireAt.x + Math.sin(time * 3.7) * 0.025, fireAt.y + Math.sin(time * 5.3) * 0.02, fireAt.z + Math.sin(time * 2.9 + 1.0) * 0.02);
     flameMat.uniforms.uTime.value = time;
     flameMat.uniforms.uLevel.value = level;
     const night = 1 - day;
-    candleLight.intensity = 3.0 * night * (0.92 + 0.08 * Math.sin(time * 9.0));
-    candleFlame.visible = night > 0.05;
+    // the candle on the table and the lantern over the floor: lit or not as you leave them
+    // (by day their light hardly shows beside the windows, but the flame is there)
+    const candleOn = env.candle !== false, lampOn = env.lamp !== false;
+    candleLight.intensity = candleOn ? 3.0 * (0.25 + 0.75 * night) * (0.92 + 0.08 * Math.sin(time * 9.0)) : 0;
+    candleFlame.visible = candleOn;
+    lampLight.intensity = lampOn ? 5.5 * (0.3 + 0.7 * night) * (0.96 + 0.04 * Math.sin(time * 7.1 + 1.0)) : 0;
+    lampFlame.visible = lampOn;
+    lampGlass.emissiveIntensity = lampOn ? 0.5 + 0.6 * night : 0;
     // the windows: what they show, and the daylight they let in
     const warm = dusk;
     _lo.setRGB(0.020, 0.035, 0.060).lerp(_hi.setRGB(1.25, 1.35, 1.45), day).lerp(_hi.setRGB(1.5, 0.75, 0.42), warm * 0.8);
@@ -612,7 +648,11 @@ export function createCabinRoom(cabin, rng, opts = {}) {
   }
 
   return {
-    group: room, lights, fireLight, floorY, confine, toWorld, toLocal, update, yawOf,
+    group: room, lights, fireLight, floorY, confine, toWorld, toLocal, update, yawOf, addSolid,
+    // where things are, in the room's own frame (dwelling.js puts its seats and things by them)
+    frame: { IW, IL, WALL, RIDGE, STOVE, TABLE, LAMP, CHAIR: { x: 1.62, z: 0.42, yaw: 2.5 }, BED: { x: -IW + 0.50, z: -IL + 1.06 } },
+    mats: { dark, pale, iron, copper, linen, quilt },
+    lampGlass, lampLight,
     entry: { x: ex, z: ez, yaw: yawOf(0.25, -1) },
     dogSpot: { x: dx, z: dz },
     // the cat: by night on the folded blanket of the rocking chair (seat top 0.53 m above the

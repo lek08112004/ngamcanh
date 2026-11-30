@@ -213,11 +213,18 @@ export function createOrrery({ renderer, store, audio }) {
       updateScaleNote(); select('earth');
       setTimeout(() => { const b = pick.querySelector('[data-id="earth"]'); if (b) b.focus({ preventScroll: true }); }, 60);
     },
+    /** from the observatory: start at its simulated moment; onClose brings the observatory back */
+    openAt(jd, onClose) {
+      api.open(0, 22);
+      S.jd0 = S.jd = jd;
+      S.onClose = onClose || null;
+    },
     close() {
       if (!S.active) return;
       S.active = false;
       wrap.classList.add('hidden');
       document.body.classList.remove('orrery-on');
+      if (S.onClose) { const f = S.onClose; S.onClose = null; f(); }
     },
     key(e) { if (e.key === 'Escape') { api.close(); return true; } if (e.key === ' ') { bPlay.click(); e.preventDefault(); return true; } return false; },
     /** advance and draw (instead of the valley) */

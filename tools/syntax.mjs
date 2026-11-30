@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const files = [];
-for (const dir of ['js', 'js/shaders', 'tools']) {
+for (const dir of ['js', 'js/shaders', 'js/atlas', 'js/observatory', 'tools']) {
+  try { readdirSync(dir); } catch (e) { continue; }
   for (const f of readdirSync(dir)) if (/\.m?js$/.test(f)) files.push(join(dir, f));
 }
 let bad = 0;

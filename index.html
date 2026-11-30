@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Aurora Vale — Đêm cắm trại dưới cực quang</title>
-  <meta name="description" content="Một đêm cắm trại yên bình ở phương Bắc: lửa trại, Ngân Hà, cực quang và trò chơi dệt chòm sao. WebGL thuần, chạy trực tiếp trên GitHub Pages.">
+  <meta name="description" content="Một đêm cắm trại yên bình ở phương Bắc: lửa trại, Ngân Hà, cực quang, trò chơi Thiên đồ và Đài thiên văn. WebGL thuần, chạy trực tiếp trên GitHub Pages.">
   <meta name="theme-color" content="#03070d">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23040a14'/%3E%3Cpath d='M8 44c10-22 22-26 30-14s14 6 18-8' fill='none' stroke='%2345f0a0' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='16' r='3' fill='%23ffe9b0'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
@@ -37,7 +37,7 @@
     <p class="lede">Lều đã dựng, lửa đã nhóm. Buổi sáng, đi bộ qua luống tulip sang vườn hồng, oải hương và anh đào; đêm xuống, hoa khép cánh và cực quang kéo màn. Một tấm thẻ nhỏ sẽ gợi ý từng việc trong ngày; làm hay không tuỳ bạn.</p>
     <div class="intro-actions">
       <button id="btnView" class="btn primary" type="button">Vào trại ngắm sao</button>
-      <button id="btnPlay" class="btn" type="button">Trò dệt chòm sao</button>
+      <button id="btnPlay" class="btn" type="button">Thiên đồ (trò chơi riêng)</button>
     </div>
     <p class="fineprint">Nên đeo tai nghe · Không có thua, không có giờ · Tiến trình tự lưu trên máy này · Hướng dẫn chơi: phím <kbd>?</kbd> hoặc Sổ tay</p>
   </section>
@@ -71,7 +71,7 @@
     <div class="glass panel controls">
       <div class="seg" role="group" aria-label="Chế độ">
         <button id="segView" type="button" title="Cắm trại và ngắm sao (M)">Ngắm sao</button>
-        <button id="segPlay" type="button" title="Trò chơi dệt chòm sao (M)">Trò dệt sao</button>
+        <button id="segPlay" type="button" title="Mở Thiên đồ, trò chơi riêng (M)">Thiên đồ</button>
       </div>
       <button id="soundBtn" class="icon-btn" type="button" title="Âm thanh: âm lượng, tắt tiếng (O để tắt nhanh)" aria-label="Âm thanh">
         <svg id="icoSoundOn" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
@@ -129,6 +129,7 @@
           </div>
         </div>
         <div class="dock-row"><span class="label">Mùa</span><div class="chips" id="seasonChips"></div></div>
+        <div class="dock-row"><span class="label">Thời tiết</span><div class="chips" id="weatherChips" role="group" aria-label="Thời tiết"></div></div>
         <div class="dock-row night-only"><span class="label">Sắc trời</span><div class="chips" id="moods"></div></div>
         <div class="dock-row">
           <label class="label" for="timelapse">Trời quay nhanh</label>
@@ -164,6 +165,16 @@
           <input id="volume" type="range" min="0" max="100" value="70" aria-label="Âm lượng">
           <button id="dockMute" class="chip" type="button" aria-pressed="false" title="Tắt hoặc bật tiếng (O)">Tắt tiếng</button>
         </div>
+        <div class="dock-row"><span class="label">Nhạc</span><div class="chips" id="musicChips" role="group" aria-label="Kiểu nhạc"></div></div>
+        <div class="dock-row">
+          <label class="label" for="musicVol">Âm lượng nhạc</label>
+          <input id="musicVol" type="range" min="0" max="100" value="80">
+        </div>
+        <div class="dock-row">
+          <label class="label" for="natureVol">Gió, suối, lửa, chim</label>
+          <input id="natureVol" type="range" min="0" max="100" value="100">
+        </div>
+        <p class="fineprint music-note">Violin ở đây là âm thanh tổng hợp trong trình duyệt, không phải bản thu, và chưa ai nghe thử để đánh giá. Giai điệu do thung lũng tự viết. Tiếng báo cá cắn và tiếng bước chân không theo âm lượng nhạc; khi đang câu, nhạc tự nhỏ lại.</p>
       </section>
       <section class="dock-sec" aria-labelledby="dockHelp">
         <h3 class="dock-h" id="dockHelp">Trải nghiệm và hỗ trợ <button id="resetHelp" class="dock-reset" type="button" title="Tên bạn nhỏ bật; câu cá, kính và dệt thần thoại ở kiểu dễ">Mặc định</button></h3>
@@ -209,6 +220,49 @@
   <button id="actBtn" class="glass hidden" type="button"></button>
   <!-- shown whenever you are sitting (with Choco, at the tea, in the rocking chair): how to get up -->
   <button id="upBtn" class="glass hidden" type="button"><span>Đứng dậy</span> <kbd>Esc</kbd></button>
+  <!-- settled in the cabin or the tent: the other things you can do there (the main one is on the action button) -->
+  <div id="poseBar" class="pose-bar hidden" role="group" aria-label="Việc có thể làm ở chỗ này"></div>
+  <!-- resting until a chosen hour (from the bed or the sleeping bag): the only place the clock jumps -->
+  <div id="restBox" class="glass home-card rest-box hidden" role="dialog" aria-labelledby="restTitle">
+    <p class="eyebrow" id="restTitle">Nghỉ tới…</p>
+    <p class="rest-now" id="restNow"></p>
+    <div class="rest-list"></div>
+    <p class="fineprint">Nằm, ngồi hay đọc sách không làm thời gian trôi nhanh hơn. Chỉ khi bạn chọn một mốc ở đây, đồng hồ mới nhảy tới đó.</p>
+    <button id="restCancel" class="chip" type="button">Thôi · Esc</button>
+  </div>
+  <!-- your own notes, written at the cabin table (plain text, saved with the game) -->
+  <div id="notesBox" class="glass home-card notes-box hidden" role="dialog" aria-labelledby="notesTitle">
+    <p class="eyebrow" id="notesTitle">Ghi chú bên bàn</p>
+    <label class="notes-label" for="notesText">Vài dòng của riêng bạn (không bắt buộc, không mở khoá gì)</label>
+    <textarea id="notesText" maxlength="280" rows="4" placeholder="Hôm nay ở trại…"></textarea>
+    <div class="notes-row"><span id="notesCount"></span><button id="notesCancel" class="chip hidden" type="button">Thôi sửa</button><button id="notesSave" class="chip" type="button">Lưu ghi chú</button></div>
+    <p id="notesFull" class="fineprint hidden">Sổ đã đủ 12 ghi chú. Xoá bớt một ghi chú để viết thêm.</p>
+    <p id="notesEmpty" class="fineprint">Chưa có ghi chú nào.</p>
+    <ol id="notesList" class="notes-list"></ol>
+    <p class="fineprint" id="notesWhere"></p>
+    <button id="notesClose" class="chip" type="button">Đóng · Esc</button>
+  </div>
+  <!-- the first time you settle somewhere: how it goes (once; the same is in the guide) -->
+  <div id="homeTip" class="glass home-card home-tip hidden" role="note" aria-labelledby="homeTipTitle">
+    <p class="eyebrow" id="homeTipTitle">Ở trong nhà, trong lều</p>
+    <ul>
+      <li>Kéo chuột hoặc vuốt để nhìn quanh từ chỗ đang nằm, đang ngồi.</li>
+      <li><kbd data-act="act">E</kbd> làm việc chính (nút vàng); các nút nhỏ phía trên cho những việc khác.</li>
+      <li>Đọc sách: <kbd>←</kbd> <kbd>→</kbd> lật trang. "Gấp sách" thì bạn vẫn nằm, vẫn ngồi nguyên chỗ.</li>
+      <li><kbd data-act="rest">R</kbd> mở "Nghỉ tới…" khi đang nằm. Thời gian chỉ nhảy khi bạn chọn.</li>
+      <li><kbd>Esc</kbd> hoặc nút "Đứng dậy" / "Ra khỏi lều" để thôi.</li>
+    </ul>
+    <button id="homeTipOk" class="chip" type="button">Đã hiểu</button>
+  </div>
+  <!-- the short walk's end: what the east hill shows (trail.js), worked out from where things stand and the hour -->
+  <div id="trailCard" class="glass home-card trail-card hidden" role="dialog" aria-labelledby="trailTitle">
+    <p class="eyebrow">Lối lên đồi đông</p>
+    <h3 id="trailTitle" class="trail-h">Đỉnh đồi đông</h3>
+    <ul id="trailLines"></ul>
+    <p class="fineprint">Lời ghi đã vào nhật ký trại. Đi tiếp đâu tuỳ bạn; la bàn lại chỉ những nơi chưa tới.</p>
+    <button id="trailOk" class="chip" type="button">Ngắm tiếp · Esc</button>
+  </div>
+  <button id="bookBack" class="glass hidden" type="button">Đọc tiếp · E</button>
   <!-- what you can do with Choco (opens from the action button, or E, when you are beside it) -->
   <div id="catMenu" class="glass cat-menu hidden" role="group" aria-label="Làm gì với Choco">
     <button type="button" class="chip" data-act="pet"><kbd>1</kbd>Vuốt ve</button>
@@ -247,6 +301,8 @@
           <button id="bookPrev" class="chip book-nav" type="button" aria-label="Trang trước (← hoặc A)">←</button>
           <button id="bookNext" class="chip book-nav" type="button" aria-label="Trang sau (→ hoặc D)">→</button>
           <button id="bookTocBtn" class="chip hidden" type="button" aria-expanded="false" title="Mục lục chương">Mục lục</button>
+          <button id="bookPeek" class="chip hidden" type="button" title="Tạm cất trang sách để nhìn quanh">Nhìn quanh</button>
+          <button id="bookFocus" class="chip" type="button" aria-pressed="false" title="Làm tối cảnh xung quanh để đọc">Đọc tập trung</button>
           <button id="bookClose" class="chip" type="button" title="Gấp sách và đứng dậy (E)">Gấp sách · E</button>
         </div>
       </div>
@@ -333,6 +389,10 @@
         </div>
         <ul id="viewList" class="view-list"></ul>
         <div id="decorRows"></div>
+        <div class="data-row"><button id="decorReset" class="chip" type="button">Đặt lại trang trí</button></div>
+        <h4 class="mine-h">Kỷ niệm</h4>
+        <p class="journal-sum">Những điều bạn đã thật sự làm ở thung lũng, mỗi điều ghi một lần.</p>
+        <div id="memoryList" class="memory-list"></div>
         <div class="data-row">
           <button id="mineReset" class="chip" type="button">Đặt lại phần riêng</button>
         </div>
@@ -345,19 +405,31 @@
           <details>
             <summary>Đi lại và nhìn quanh</summary>
             <ul>
-              <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> hoặc phím mũi tên để đi, giữ <kbd>Shift</kbd> để chạy. Trên điện thoại: cần điều khiển ở góc trái dưới.</li>
+              <li><kbd data-act="forward">W</kbd> <kbd data-act="left">A</kbd> <kbd data-act="back">S</kbd> <kbd data-act="right">D</kbd> hoặc phím mũi tên để đi, giữ <kbd data-act="run">Shift</kbd> để chạy. Trên điện thoại: cần điều khiển ở góc trái dưới.</li>
               <li>Kéo chuột (hoặc kéo ngón tay) để nhìn quanh; cuộn chuột hoặc chụm hai ngón để phóng to, thu nhỏ.</li>
               <li>La bàn trên cùng chỉ tới chỗ gần nhất bạn chưa đến. Tấm thẻ góc trái gợi ý việc tiếp theo trong ngày; làm hay không tuỳ bạn.</li>
-              <li>Khi đứng gần một thứ làm được gì đó, một nút vàng hiện giữa màn hình (ví dụ "Vào nhà nghỉ · E"): bấm nút hoặc phím <kbd>E</kbd>.</li>
+              <li>Khi đứng gần một thứ làm được gì đó, một nút vàng hiện giữa màn hình (ví dụ "Vào nhà · E"): bấm nút hoặc phím <kbd data-act="act">E</kbd>.</li>
             </ul>
           </details>
           <details>
             <summary>Ngồi xuống và đứng dậy</summary>
             <ul>
-              <li><b>Ngồi được ở đâu:</b> cạnh Choco (việc số 6 "Ngồi cùng"), ghế đẩu pha trà phía nam đống lửa ("Ngồi pha trà · E"), ghế bập bênh trong nhà gỗ ("Ngồi ghế bập bênh · E"), ghế dưới gốc anh đào trong vườn ("Ngồi đọc sách · E").</li>
+              <li><b>Ngồi được ở đâu:</b> cạnh Choco (việc số 6 "Ngồi cùng"), ghế đẩu pha trà phía nam đống lửa ("Ngồi pha trà · E"), ghế dưới gốc anh đào trong vườn ("Ngồi đọc sách · E"); trong nhà gỗ: giường, ghế bên bàn, ghế bập bênh; trong lều: tấm đệm và túi ngủ.</li>
               <li>Khi đang ngồi, một nút nhỏ <b>Đứng dậy · Esc</b> luôn hiện ngay dưới nút hành động.</li>
-              <li><b>Ba cách đứng dậy:</b> bấm nút đó, bấm <kbd>Esc</kbd>, hoặc bước đi (<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Không mất gì khi đứng dậy giữa chừng.</li>
+              <li><b>Ba cách đứng dậy:</b> bấm nút đó, bấm <kbd>Esc</kbd>, hoặc bước đi (<kbd data-act="forward">W</kbd> <kbd data-act="left">A</kbd> <kbd data-act="back">S</kbd> <kbd data-act="right">D</kbd>). Không mất gì khi đứng dậy giữa chừng.</li>
               <li>Đang đọc sách trên ghế bập bênh thì <kbd>Esc</kbd> gấp sách trước, bấm lần nữa mới đứng dậy.</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Trong nhà gỗ và trong lều</summary>
+            <ul>
+              <li><b>Nhà gỗ:</b> lên hiên bấm "Vào nhà · E". Vào nhà không làm thời gian trôi. Trong nhà, quay mặt về phía đồ vật để nút vàng gợi ý: "Nằm nghỉ" (giường), "Ngồi bên bàn", "Ngồi ghế bập bênh", "Thêm củi vào lò", "Thắp/Tắt đèn dầu" (đứng dưới ngọn đèn treo). Ra cửa: "Rời nhà · E".</li>
+              <li><b>Giường:</b> nằm thì kéo chuột để nhìn quanh. "Đọc sách · E" đỡ bạn ngồi tựa gối và mở giá sách; "Gấp sách" thì bạn vẫn tựa gối trên giường, "Nằm xuống" để nằm lại.</li>
+              <li><b>Bàn:</b> đọc sách, mở Nhật ký trại, thắp hay tắt nến, và "Viết ghi chú": vài dòng của riêng bạn (280 chữ, tối đa 12 ghi chú, sửa và xoá được). Ghi chú nằm trong bản lưu của trò chơi và file sao lưu; nếu bật đồng bộ mây thì đi cùng tiến trình lên mây. Không bắt buộc viết.</li>
+              <li><b>Ghế bập bênh và pha trà:</b> "Pha trà" → chọn chè xanh, trà hoa cúc hoặc trà gừng → ấm nước trên bếp lò reo dần (lò càng ấm càng nhanh, "Thêm củi vào lò" nếu muốn) → "Rót trà · E" → "Nhấp một ngụm · E" → "Đặt cốc xuống". Bấm "Thôi pha trà" hay đứng dậy lúc nào cũng được, đồ đạc tự về chỗ cũ. Không có gì phải chăm: lò không bao giờ tắt hẳn.</li>
+              <li><b>Lều:</b> tới trước cửa lều bấm "Vào lều · E". Trong lều bạn ngồi trên tấm đệm hoặc "Chui vào túi ngủ"; có đọc sách, "Khép/Mở cửa lều", "Thắp/Tắt đèn". Cửa mở là nhìn thấy thung lũng thật ngoài kia, đúng giờ đúng mùa. "Ra khỏi lều" (hoặc <kbd>Esc</kbd>) để ra.</li>
+              <li><b>Nghỉ tới…</b> (phím <kbd data-act="rest">R</kbd>, khi đang nằm trên giường hoặc trong lều): chọn nghỉ một lúc, tới bình minh, chiều tối hay đêm. Bảng ghi rõ giờ thức dậy và có sang mùa không. Mùa chỉ đổi khi thời gian đang tự trôi và bạn ngủ qua bình minh, mỗi lần nghỉ đổi nhiều nhất một mùa.</li>
+              <li><b>Esc</b> đóng từng lớp: bảng đang mở → trang sách → đứng dậy (hoặc ra khỏi lều). Trong khi đọc, "Nhìn quanh" tạm cất trang sách để nhìn căn phòng, "Đọc tiếp" để quay lại.</li>
             </ul>
           </details>
           <details>
@@ -373,7 +445,7 @@
           <details>
             <summary>Pha trà bên lửa</summary>
             <ol>
-              <li>Lửa phải đang cháy. Nếu tàn, đi ngang đống củi cạnh lều để lấy củi rồi bấm <kbd>Space</kbd> (hoặc nút "+ củi") trong vòng 12 m quanh lửa.</li>
+              <li>Lửa phải đang cháy. Nếu tàn, đi ngang đống củi cạnh lều để lấy củi rồi bấm <kbd data-act="stoke">Space</kbd> (hoặc nút "+ củi") trong vòng 12 m quanh lửa.</li>
               <li>Tới ghế đẩu thấp phía nam đống lửa, giữa hai khúc gỗ, bấm "Ngồi pha trà · E". Ấm nước trên hòn đá cạnh lửa nóng dần, reo lên (nút ghi "Đang đun nước…").</li>
               <li>Khoảng bảy giây sau nước sôi và được rót ra chén trên khay. Trà theo mùa: anh đào, oải hương, hoa cúc, gừng.</li>
               <li>Bấm "Nhấp một ngụm · E": chén được nâng lên trước mắt, trà vơi đi. Bốn ngụm là cạn. Để lâu trà nguội dần nhưng vẫn uống được.</li>
@@ -386,7 +458,7 @@
               <li>Ra bờ suối hoặc ao lặng (Khám phá → Câu cá → "Dẫn đường" để la bàn chỉ lối). Có ba chỗ: Ghềnh suối, Vực suối, Ao lặng; mỗi chỗ có những loài khác nhau.</li>
               <li>Bấm "Câu cá · E". Kéo chuột để đặt vòng sáng lên mặt nước (vòng xám là chỗ không thả được), rồi "Quăng câu · E".</li>
               <li>Chờ phao. Phao rung khẽ là cá rỉa; phao chìm hẳn thì "Giật cần · E".</li>
-              <li>Giữ <kbd>E</kbd> (hoặc giữ nút) để thu dây, không cần bấm liên tục. Kiểu <b>Thư giãn</b> tự giật nếu bạn lỡ nhịp và tự nhả dây khi cá vùng chạy; kiểu <b>Thủ công</b> có thanh độ căng: căng quá lâu hoặc chùng quá lâu thì cá thoát (không mất gì).</li>
+              <li>Giữ <kbd data-act="act">E</kbd> (hoặc giữ nút) để thu dây, không cần bấm liên tục. Kiểu <b>Thư giãn</b> tự giật nếu bạn lỡ nhịp và tự nhả dây khi cá vùng chạy; kiểu <b>Thủ công</b> có thanh độ căng: căng quá lâu hoặc chùng quá lâu thì cá thoát (không mất gì).</li>
               <li>Lên bờ: ngắm cá, xem tên và kích thước, rồi "Thả về nước · E". Loài mới được ghi vào Bách thư cá (thẻ thứ hai của Sổ tay). <kbd>Esc</kbd> thu cần bất cứ lúc nào.</li>
               <li>Mùa đông mặt nước đóng băng; bản này chưa có câu qua lỗ băng.</li>
             </ol>
@@ -395,7 +467,8 @@
             <summary>Kính thiên văn, thần thoại và Đài mô phỏng</summary>
             <ul>
               <li><b>Kính thiên văn</b> ở đồi sau trại. Tới gần bấm "Nhìn qua kính · E". Chọn mục tiêu; kiểu <b>Hỗ trợ</b> có nút "Dẫn ống kính tới" và tự lấy nét, kiểu <b>Tự ngắm</b> thì bạn tìm bằng kính tìm (phím <kbd>1</kbd>) theo mũi tên vàng, rồi đổi thị kính (<kbd>2</kbd>–<kbd>4</kbd>) và vặn nét (<kbd>Q</kbd>/<kbd>E</kbd>). Kéo chuột hoặc <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> để quay ống, giữ <kbd>Shift</kbd> để quay chậm. Giữ mục tiêu ở giữa và rõ nét chừng hai giây là được ghi vào Sổ quan sát. Đồng hồ thung lũng dừng trong lúc bạn nhìn.</li>
-              <li><b>Chuyện thần thoại</b>: Sổ tay → Bầu trời → chọn chương → "Dệt chương này". Mỗi chương dệt một chòm sao, xong thì mở trang Chuyện kể và Bầu trời thật. Đọc trước lúc nào cũng được.</li>
+              <li><b>Thiên đồ</b> (<kbd data-act="play">M</kbd> hoặc Khám phá → Bầu trời): trò chơi riêng với bản đồ sao riêng, thung lũng tạm dừng khi chơi. Dệt chòm sao, ba tuyến thần thoại Hy Lạp (dệt hình, tìm đường, ghi nhớ), Xưởng thiên đồ. Đọc chuyện lúc nào cũng được.</li>
+              <li><b>Đài thiên văn</b> (Khám phá → Bầu trời): chọn nơi và ngày giờ (1950–2050), xem mục tiêu nào đang lên và lúc nào tốt nhất, kính mô phỏng, Sổ quan sát, chòm sao trong không gian, bài khám phá. Không đổi gì ở thung lũng.</li>
               <li><b>Đài mô phỏng</b> (Khám phá → Bầu trời, hoặc Sổ tay → Bầu trời): kéo để xoay, cuộn để phóng, bấm tên một thiên thể để theo nó, tua thời gian, "Về mặc định" để trở lại đêm hôm nay. <kbd>Space</kbd> tạm dừng, <kbd>Esc</kbd> thoát.</li>
             </ul>
           </details>
@@ -404,27 +477,21 @@
             <ul>
               <li><b>Bơ</b> (chú corgi): lại gần dưới 2 m, bấm "Vuốt ve corgi · E".</li>
               <li><b>Bấc</b> và <b>Mầm</b>: hai người tuyết chỉ có vào mùa đông (sau đống lửa, và cạnh ghế đọc sách). Bấm "Chào Bấc · E" / "Chào Mầm · E".</li>
-              <li><b>Nhà gỗ:</b> lên hiên, bấm "Vào nhà nghỉ · E". Trong nhà đi chậm hơn; ra bằng "Rời nhà · E" cạnh cửa, hoặc <kbd>Esc</kbd>.</li>
-              <li><b>Giá sách:</b> ở ghế dưới gốc anh đào, hoặc từ ghế bập bênh ("Đọc sách bên lò · E"). Lật trang bằng <kbd>←</kbd> <kbd>→</kbd> hoặc <kbd>A</kbd> <kbd>D</kbd>; <kbd>Backspace</kbd> về giá sách.</li>
+              <li><b>Nhà gỗ:</b> lên hiên, bấm "Vào nhà · E" (không làm thời gian trôi). Trong nhà đi chậm hơn; ra bằng "Rời nhà · E" cạnh cửa, hoặc <kbd>Esc</kbd>. Giường, bàn, ghế bập bênh, bếp lò và lều: xem mục "Trong nhà gỗ và trong lều".</li>
+              <li><b>Giá sách:</b> ở ghế dưới gốc anh đào, hoặc ở giường, bàn, ghế bập bênh, trong lều: cùng sách, cùng trang đã đánh dấu. Lật trang bằng <kbd>←</kbd> <kbd>→</kbd> hoặc <kbd data-act="left">A</kbd> <kbd data-act="right">D</kbd> (không đi bộ); <kbd>Backspace</kbd> về giá sách.</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Thời tiết và lối dạo lên đồi</summary>
+            <ul>
+              <li><b>Thời tiết</b> tự đổi sau vài phút: quang, nhiều mây, sương mù, mưa nhẹ, mùa đông có tuyết. Không có gì bắt bạn trú mưa. Muốn trời luôn đẹp: "Giờ & mùa" → Thời tiết → Luôn quang đãng.</li>
+              <li><b>Lối lên đồi đông</b>: Khám phá → Quanh trại → Bắt đầu. La bàn chỉ từng chặng, bạn tự đi (giữ <kbd data-act="run">Shift</kbd> để đi nhanh). Lên tới đỉnh có thẻ kể từ đó nhìn thấy gì; <kbd>Esc</kbd> để cất thẻ.</li>
             </ul>
           </details>
           <details>
             <summary>Tất cả phím tắt</summary>
-            <dl class="keys">
-              <dt><kbd>E</kbd></dt><dd>làm việc của nút vàng (vào nhà, vuốt ve, Choco, pha trà, ngồi ghế...)</dd>
-              <dt><kbd>Esc</kbd></dt><dd>đóng menu, gấp sách, đứng dậy, ra khỏi nhà</dd>
-              <dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>sáu việc với Choco khi menu đang mở (lúc khác: <kbd>1</kbd>–<kbd>5</kbd> đổi sắc trời)</dd>
-              <dt><kbd>Space</kbd></dt><dd>thêm củi vào lửa</dd>
-              <dt><kbd>J</kbd> · <kbd>?</kbd></dt><dd>Sổ tay · hướng dẫn này</dd>
-              <dt><kbd>X</kbd> · <kbd>B</kbd></dt><dd>menu Khám phá (mọi việc có thể làm, có ô tìm) · Tuỳ chỉnh</dd>
-              <dt><kbd>N</kbd></dt><dd>tua tới sáng / hoàng hôn / đêm kế tiếp</dd>
-              <dt><kbd>V</kbd> · <kbd>T</kbd></dt><dd>dạo vườn tự động · tự lia máy</dd>
-              <dt><kbd>K</kbd></dt><dd>lưu góc đang nhìn (tối đa sáu góc)</dd>
-              <dt><kbd>C</kbd></dt><dd>bật/tắt hình các chòm sao (ban đêm)</dd>
-              <dt><kbd>P</kbd> · <kbd>H</kbd></dt><dd>chụp ảnh · ẩn giao diện</dd>
-              <dt><kbd>O</kbd> · <kbd>F</kbd> · <kbd>B</kbd></dt><dd>âm thanh · toàn màn hình · bảng tuỳ chỉnh</dd>
-              <dt><kbd>M</kbd> · <kbd>G</kbd></dt><dd>đổi sang trò dệt sao · vẫy tay khi đi cùng bạn</dd>
-            </dl>
+            <p class="fineprint">Danh sách này lấy từ phím bạn đang dùng (đổi phím trong Tuỳ chỉnh → Điều khiển). Các mục ở trên cũng tự đổi theo phím bạn đặt.</p>
+            <dl class="keys" id="guideKeys"></dl>
           </details>
         </div>
       </section>
@@ -454,7 +521,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z"/></svg>
         </button>
       </header>
-      <p class="journal-sum">Một người mở phòng và gửi mã cho bạn bè. Mọi người sẽ thấy nhau đi lại, cùng một buổi sáng hay một bầu trời đêm, cùng thêm củi vào một đống lửa. Tối đa 8 người.</p>
+      <p class="journal-sum">Một người mở phòng và gửi mã cho bạn bè. Mọi người sẽ thấy nhau đi lại, cùng một buổi sáng hay một bầu trời đêm, cùng thêm củi vào một đống lửa. Tối đa 8 người (đã thử với 4 trình duyệt trên cùng một máy; chưa thử qua các mạng khác nhau).</p>
       <label class="field"><span class="label">Tên hiển thị</span>
         <input id="partyName" type="text" maxlength="16" placeholder="Bạn đường" autocomplete="off" spellcheck="false">
       </label>
@@ -469,11 +536,13 @@
         <b id="partyCodeShow" class="code"></b>
         <button id="partyCopy" class="chip" type="button">Chép mã</button>
         <button id="partyWave" class="chip" type="button" title="Vẫy tay (G)">Vẫy tay</button>
+        <button id="partyLock" class="chip hidden" type="button" aria-pressed="false" title="Người đang ở trong phòng vẫn ở lại; người mới không vào được">Khoá phòng</button>
         <button id="partyLeave" class="chip" type="button">Rời phòng</button>
       </div>
+      <ul id="partyRoster" class="party-roster" aria-label="Người trong phòng"></ul>
       <p id="partyStatus" class="party-status" role="status" aria-live="polite"></p>
       <p id="partyWho" class="party-status"></p>
-      <p class="fineprint left">Quyền riêng tư: tính năng này chỉ chạy khi bạn bấm mở hoặc vào phòng. Các trình duyệt kết nối trực tiếp với nhau (WebRTC), dùng máy chủ môi giới công cộng của PeerJS để tìm nhau. Dữ liệu trao đổi chỉ gồm tên bạn nhập ở trên, vị trí và hướng nhìn trong thung lũng. Giống mọi cuộc gọi trực tiếp trên web, người cùng phòng có thể biết địa chỉ IP của nhau — chỉ gửi mã phòng cho người bạn tin tưởng.</p>
+      <p class="fineprint left">Quyền riêng tư: tính năng này chỉ chạy khi bạn bấm mở hoặc vào phòng. Các trình duyệt kết nối trực tiếp với nhau (WebRTC), dùng máy chủ môi giới công cộng của PeerJS để tìm nhau. Dữ liệu trao đổi chỉ gồm tên bạn nhập ở trên, vị trí và hướng nhìn trong thung lũng, vài cử chỉ (vẫy tay, thêm củi), và giờ trong ngày do chủ phòng chọn. Tiến trình, ghi chú, sách, ảnh, tài khoản và email không bao giờ được gửi cho người cùng phòng. Chủ phòng quyết định giờ và sắc trời, có thể khoá phòng và mời một người ra. Giống mọi cuộc gọi trực tiếp trên web, người cùng phòng có thể biết địa chỉ IP của nhau — chỉ gửi mã phòng cho người bạn tin tưởng.</p>
     </div>
   </div>
 

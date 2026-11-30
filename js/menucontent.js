@@ -49,8 +49,9 @@ export function menuContent(ctx) {
         card({ ic: 'walk', title: 'Dạo thung lũng', desc: 'Máy quay tự đi một vòng qua các vườn hoa; chạm phím bất kỳ để tự đi tiếp.', key: 'V', actions: [{ label: ctx.strolling() ? 'Dừng dạo' : 'Bắt đầu', primary: true, run: () => { ctx.close(); ctx.stroll(!ctx.strolling()); } }] }),
         card({ ic: 'fish', title: 'Câu cá', desc: 'Ba chỗ trên suối và ao, mười tám loài cá của vùng Lapland.', state: fishState(), warn: frozen(), actions: [{ label: 'Dẫn đường', primary: true, disabled: frozen() ? 'Mặt nước đang đóng băng' : '', run: () => ctx.menu.show('fish') }] }),
         card({ ic: 'scope', title: 'Kính thiên văn', desc: 'Trên đồi sau trại. Mặt Trăng, hành tinh, sao đôi, cụm sao.', state: scopeState(), actions: [{ label: 'Dẫn đường', primary: true, run: guide('Kính thiên văn', ctx.scope.x, ctx.scope.z + 1.6) }] }),
-        card({ ic: 'weave', title: 'Dệt sao', desc: 'Dẫn đom đóm nối các ngôi sao thành chòm.', key: 'M', actions: [{ label: 'Bắt đầu', primary: true, run: () => { ctx.close(); ctx.weave(); } }] }),
+        card({ ic: 'weave', title: 'Thiên đồ', desc: 'Trò chơi riêng: dệt chòm sao, hành trình thần thoại Hy Lạp, xưởng thiên đồ. Bầu trời thung lũng không đổi.', key: 'M', actions: [{ label: 'Mở', primary: true, run: () => { ctx.close(); ctx.atlas(); } }] }),
         card({ ic: 'orbit', title: 'Đài mô phỏng', desc: 'Mô hình Mặt Trời, tám hành tinh, Trái Đất và Mặt Trăng. Là mô phỏng, không phải cảnh nhìn thật.', actions: [{ label: 'Mở', primary: true, run: () => { ctx.close(); ctx.orrery(); } }] }),
+        card({ ic: 'compass', title: 'Bản đồ', desc: 'Cả thung lũng vẽ theo đúng toạ độ: nơi đã tới, chỗ câu, kính, nhà và lều. Chọn một điểm để la bàn dẫn đường.', key: 'L', actions: [{ label: 'Mở bản đồ', primary: true, run: () => { ctx.close(); ctx.map(); } }] }),
         card({ ic: 'book', title: 'Đọc sách', desc: 'Giá sách ở ghế dưới gốc anh đào, hoặc bên lò sưởi trong nhà gỗ.', actions: [{ label: 'Dẫn đường', primary: true, run: guide('Ghế dưới anh đào', ctx.bench.x, ctx.bench.z) }] }),
       ));
       // what you were doing, from the save only
@@ -70,8 +71,10 @@ export function menuContent(ctx) {
       sec.append(heading('Quanh trại', '"Dẫn đường" đặt la bàn lên chỗ đó, bạn tự đi tới. "Tới chỗ ngồi" đưa thẳng máy quay tới một chỗ ngồi đẹp.'));
       sec.append(grid(
         card({ ic: 'walk', title: 'Dạo vườn', desc: 'Máy quay thong thả đi qua luống hoa và vườn bách hoa.', key: 'V', actions: [{ label: ctx.strolling() ? 'Dừng' : 'Bắt đầu', primary: true, pressed: ctx.strolling(), run: () => { ctx.close(); ctx.stroll(!ctx.strolling()); } }] }),
+        card({ ic: 'compass', title: 'Lối lên đồi đông', desc: 'Một lối dạo ngắn (chừng 170 m): đầu lối, cầu gỗ qua sông, sườn đồi, rồi đỉnh đồi nhìn về cả thung lũng. La bàn dẫn từng chặng, bạn tự đi.', state: st.get('me.firsts', []).includes('trail') ? 'Đã lên tới đỉnh.' : '', actions: [{ label: ctx.trailOn() ? 'Thôi đi' : 'Bắt đầu', primary: true, pressed: ctx.trailOn(), run: () => { ctx.close(); ctx.trail(!ctx.trailOn()); } }] }),
         card({ ic: 'camera', title: 'Tự lia máy', desc: 'Máy quay lướt chậm qua sáu góc đẹp.', key: 'T', actions: [{ label: ctx.touring() ? 'Dừng' : 'Bắt đầu', primary: true, pressed: ctx.touring(), run: () => { ctx.close(); ctx.tour(!ctx.touring()); } }] }),
-        card({ ic: 'home', title: 'Nhà gỗ', desc: 'Lên hiên bấm "Vào nhà nghỉ · E": nghỉ một lát, ghế bập bênh, lò sưởi.', actions: [{ label: 'Dẫn đường', primary: true, run: guide('Hiên nhà gỗ', ctx.porch.x, ctx.porch.z) }] }),
+        card({ ic: 'home', title: 'Nhà gỗ', desc: 'Lên hiên bấm "Vào nhà · E". Trong nhà: nằm đọc sách, ngồi bàn viết ghi chú, ghế bập bênh, pha trà bên bếp lò, nghỉ tới sáng.', actions: [{ label: 'Dẫn đường', primary: true, run: guide('Hiên nhà gỗ', ctx.porch.x, ctx.porch.z) }] }),
+        card({ ic: 'tent', title: 'Lều', desc: 'Tới trước cửa lều bấm "Vào lều · E": ngồi, chui vào túi ngủ, đọc dưới đèn, khép mở cửa lều, nghỉ tới mốc giờ.', actions: [{ label: 'Dẫn đường', primary: true, run: guide('Cửa lều', ctx.tentDoor.x, ctx.tentDoor.z) }] }),
         card({ ic: 'lamp', title: 'Pha trà bên lửa', desc: 'Ghế đẩu phía nam đống lửa: đun nước, rót, nhấp từng ngụm.', actions: [{ label: 'Dẫn đường', primary: true, run: guide('Ghế đẩu pha trà', ctx.tea.x, ctx.tea.z + 0.8) }, { label: ctx.lampOn() ? 'Tắt đèn lều' : 'Bật đèn lều', run: () => { ctx.lamp(); ctx.menu.refresh(); } }] }),
       ));
       sec.append(heading('Các nơi trong thung lũng'), list(ctx.places().map((p) => ({ name: p.name, desc: `${p.note} · ${dist(p.x, p.z)} m${p.found ? ' · đã tới' : ''}`, actions: [{ label: 'Dẫn đường', run: guide(p.name, p.x, p.z) }] }))));
@@ -96,18 +99,19 @@ export function menuContent(ctx) {
     },
 
     sky(sec) {
-      sec.append(heading('Bầu trời', 'Kính thiên văn cho thấy những gì mắt thật thấy qua thị kính. Đài mô phỏng là mô hình, không phải quan sát.'));
+      sec.append(heading('Bầu trời', 'Bốn nơi tách biệt: trò chơi Thiên đồ, Đài thiên văn (mô phỏng và bài học), kính thật trên đồi, và Sổ quan sát. Không nơi nào làm đổi bầu trời thung lũng.'));
       sec.append(grid(
-        card({ ic: 'scope', title: 'Kính thiên văn', desc: 'Mười một mục tiêu: Mặt Trăng, hành tinh, sao đôi, cụm sao, tinh vân, thiên hà.', state: scopeState(), actions: [{ label: 'Dẫn đường', primary: true, run: guide('Kính thiên văn', ctx.scope.x, ctx.scope.z + 1.6) }, { label: 'Sổ quan sát', run: () => { ctx.close(); ctx.journal('sky'); } }] }),
-        card({ ic: 'weave', title: 'Dệt sao', desc: 'Trò dệt chòm sao bằng đom đóm. Tiến trình riêng, không đổi khi dệt thần thoại.', key: 'M', actions: [{ label: 'Bắt đầu', primary: true, run: () => { ctx.close(); ctx.weave(); } }, { label: ctx.consOn() ? 'Ẩn hình chòm sao' : 'Hiện hình chòm sao', run: () => { ctx.cons(); ctx.menu.refresh(); } }] }),
-        card({ ic: 'orbit', title: 'Đài mô phỏng', desc: 'Xoay, phóng, tua thời gian; hiểu ngày đêm, mùa và pha Mặt Trăng.', actions: [{ label: 'Mở', primary: true, run: () => { ctx.close(); ctx.orrery(); } }] }),
+        card({ ic: 'weave', title: 'Thiên đồ', desc: 'Trò chơi riêng: dệt chòm sao, ba tuyến thần thoại Hy Lạp có ghi nguồn, xưởng thiên đồ của bạn.', key: 'M', actions: [{ label: 'Mở', primary: true, run: () => { ctx.close(); ctx.atlas(); } }, { label: 'Hành trình', run: () => { ctx.close(); ctx.atlas('lines'); } }] }),
+        card({ ic: 'orbit', title: 'Đài thiên văn', desc: 'Chọn nơi và ngày giờ; xem mục tiêu nào đang lên, lúc nào tốt nhất; kính mô phỏng, Hệ Mặt Trời, chòm sao trong không gian, bài khám phá.', actions: [{ label: 'Mở', primary: true, run: () => { ctx.close(); ctx.observatory(); } }, { label: 'Bài khám phá', run: () => { ctx.close(); ctx.observatory('lessons'); } }] }),
+        card({ ic: 'scope', title: 'Kính trên đồi', desc: 'Chiếc kính 90 mm sau trại, nhìn bầu trời của đêm mùa thung lũng.', state: scopeState(), actions: [{ label: 'Dẫn đường', primary: true, run: guide('Kính thiên văn', ctx.scope.x, ctx.scope.z + 1.6) }] }),
+        card({ ic: 'book', title: 'Sổ quan sát', desc: 'Những gì đã nhìn qua kính, ngày giờ, nơi, thiết bị, ghi chú của bạn.', actions: [{ label: 'Mở', primary: true, run: () => { ctx.close(); ctx.observatory('log'); } }, { label: ctx.consOn() ? 'Ẩn hình chòm sao' : 'Hiện hình chòm sao', run: () => { ctx.cons(); ctx.menu.refresh(); } }] }),
       ));
       const done = st.get('sky.myth', []);
-      sec.append(heading('Thần thoại', 'Mỗi chương dệt một chòm sao; xong chương thì mở trang Chuyện kể và Bầu trời thật.'));
+      sec.append(heading('Thần thoại (trong Thiên đồ)', 'Đọc chuyện được ngay, không cần chơi trước. Chơi xong một chương thì chương sau mở phần chơi.'));
       sec.append(list(MYTH_LINES.map((l) => {
         const n = l.chapters.filter((c, i) => done.includes(`${l.id}:${i}`)).length;
         const i = l.chapters.findIndex((c, k) => !done.includes(`${l.id}:${k}`));
-        return { name: l.vi, desc: `${n}/${l.chapters.length} chương đã dệt${i >= 0 ? ` · tiếp theo: ${l.chapters[i].title}` : ''}`, actions: [{ label: i < 0 ? 'Dệt lại' : n ? 'Tiếp tục' : 'Bắt đầu', primary: true, run: () => { ctx.close(); ctx.myth(l.id, Math.max(0, i)); } }, { label: 'Đọc', run: () => { ctx.close(); ctx.journal('sky'); } }] };
+        return { name: l.vi, desc: `${n}/${l.chapters.length} chương đã chơi${i >= 0 ? ` · tiếp theo: ${l.chapters[i].title}` : ''}`, actions: [{ label: i < 0 ? 'Xem lại' : n ? 'Tiếp tục' : 'Bắt đầu', primary: true, run: () => { ctx.close(); ctx.myth(l.id, Math.max(0, i)); } }, { label: 'Đọc', run: () => { ctx.close(); ctx.atlas(`line:${l.id}`); } }] };
       })));
       sec.append(heading('Kiểu ngắm và kiểu dệt'), ctx.optSkyRows());
     },
@@ -116,6 +120,7 @@ export function menuContent(ctx) {
       sec.append(heading('Sổ tay', 'Mọi ghi chép nằm ở một nơi; menu chỉ dẫn tới đúng thẻ.'));
       const tabs = [['trip', 'Hành trình', 'Một ngày ở trại, nhật ký, Choco, sổ hoa, các nơi đã tới'], ['fish', 'Bách thư cá', 'Hai mươi sáu loài, tìm và lọc, mô hình xoay được'], ['sky', 'Bầu trời', 'Sổ quan sát, thần thoại, chuyện bảy chòm sao'], ['mine', 'Thung lũng của bạn', 'Tên thung lũng, góc ngắm yêu thích, trang trí'], ['guide', 'Hướng dẫn', 'Cách chơi từng hoạt động và mọi phím tắt'], ['data', 'Dữ liệu', 'Sao lưu ra file, khôi phục, xoá tiến trình']];
       sec.append(list(tabs.map(([id, name, desc]) => ({ name, desc, actions: [{ label: 'Mở', primary: id === 'trip', run: () => { ctx.close(); ctx.journal(id); } }] }))));
+      sec.append(list([{ name: 'Sổ viết', desc: 'Truyện, thư, ghi chép của riêng bạn; tự lưu, tải về .txt. Chỉ trên trình duyệt này.', actions: [{ label: 'Mở', run: () => { ctx.close(); ctx.write(); } }] }, { name: 'Album ảnh', desc: 'Ảnh chụp trong thung lũng (phím P), chú thích, yêu thích. Chỉ trên trình duyệt này.', actions: [{ label: 'Mở', run: () => { ctx.close(); ctx.album(); } }] }]));
     },
   };
 
@@ -124,17 +129,27 @@ export function menuContent(ctx) {
     const it = [];
     const add = (name, group, desc, keys, label, run, extra = {}) => it.push({ name, group, desc, keys, label, run, ...extra });
     add('Dạo vườn', 'Quanh trại', 'Máy quay tự đi qua các vườn hoa', 'dao vuon di bo stroll V', ctx.strolling() ? 'Dừng' : 'Bắt đầu', () => ctx.stroll(!ctx.strolling()));
+    add('Lối lên đồi đông', 'Quanh trại', 'Lối dạo ngắn qua cầu gỗ, tới đỉnh đồi nhìn cả thung lũng', 'loi mon di dao doi dong trail duong di bo ngam canh cau go song', ctx.trailOn() ? 'Thôi đi' : 'Bắt đầu', () => ctx.trail(!ctx.trailOn()));
     add('Tự lia máy', 'Quanh trại', 'Lướt qua sáu góc đẹp', 'tour camera T', ctx.touring() ? 'Dừng' : 'Bắt đầu', () => ctx.tour(!ctx.touring()));
     add('Câu cá', 'Câu cá', 'Ba chỗ câu, cách chơi, Bách thư', 'ca cau fishing', 'Xem', () => {}, { sec: 'fish', open: true });
     for (const s of ctx.fishSpots) add(s.name, 'Câu cá', 'Chỗ câu cá trên suối và ao', 'ca cau suoi ao ghenh vuc', 'Dẫn đường', guide(s.name, s.x, s.z));
     add('Bách thư cá', 'Sổ tay', 'Hai mươi sáu loài cá', 'ca loai fish book bach thu', 'Mở', () => ctx.journal('fish'));
     add('Kính thiên văn', 'Bầu trời', 'Trên đồi sau trại; ngắm khi trời tối', 'kinh thien van telescope ngam sao trang', 'Dẫn đường', guide('Kính thiên văn', ctx.scope.x, ctx.scope.z + 1.6));
-    add('Sổ quan sát', 'Bầu trời', 'Những gì đã ngắm qua kính', 'quan sat kinh', 'Mở', () => ctx.journal('sky'));
-    add('Dệt sao', 'Bầu trời', 'Trò dệt chòm sao bằng đom đóm', 'det sao choi game M', 'Bắt đầu', () => ctx.weave());
+    add('Sổ quan sát', 'Bầu trời', 'Những gì đã ngắm qua kính, ghi chú của bạn', 'so quan sat kinh nhat ky', 'Mở', () => ctx.observatory('log'));
+    add('Thiên đồ', 'Bầu trời', 'Trò chơi riêng: dệt chòm sao, thần thoại, xưởng thiên đồ', 'thien do det sao choi game M than thoai', 'Mở', () => ctx.atlas());
+    add('Dệt chòm sao', 'Bầu trời · Thiên đồ', 'Nối đúng các đường của chòm sao thật', 'det sao chom', 'Mở', () => ctx.atlas('weave'));
+    add('Xưởng thiên đồ', 'Bầu trời · Thiên đồ', 'Tạo chòm sao tưởng tượng của riêng bạn', 'xuong tao chom sao tu tao', 'Mở', () => ctx.atlas('workshop'));
+    add('Đài thiên văn', 'Bầu trời', 'Nơi và ngày giờ tuỳ chọn, mục tiêu, biểu đồ độ cao, kính mô phỏng', 'dai thien van quan sat lap ke hoach muc tieu', 'Mở', () => ctx.observatory());
+    add('Bài khám phá', 'Bầu trời · Đài thiên văn', 'Ngày đêm, mùa, pha Mặt Trăng, nhật thực, nghịch hành, chòm sao 3D', 'bai hoc kham pha mua pha mat trang nhat thuc nghich hanh', 'Mở', () => ctx.observatory('lessons'));
+    add('Chòm sao trong không gian', 'Bầu trời · Đài thiên văn', 'Khoảng cách thật của các sao trong một chòm', 'chom sao 3d khong gian khoang cach', 'Mở', () => ctx.observatory('space'));
     add('Hình chòm sao', 'Bầu trời', 'Hiện hoặc ẩn hình bảy chòm (ban đêm)', 'chom sao C', ctx.consOn() ? 'Ẩn' : 'Hiện', () => ctx.cons());
     for (const l of MYTH_LINES) add(l.vi, 'Bầu trời · thần thoại', 'Dệt từng chương, đọc chuyện và bầu trời thật', 'than thoai hy lap myth perseus orion', 'Tiếp tục', () => { const done = st.get('sky.myth', []); const i = l.chapters.findIndex((c, k) => !done.includes(`${l.id}:${k}`)); ctx.myth(l.id, Math.max(0, i)); });
     add('Đài mô phỏng', 'Bầu trời', 'Mô hình Hệ Mặt Trời', 'mo phong he mat troi hanh tinh trai dat orrery', 'Mở', () => ctx.orrery());
-    add('Nhà gỗ', 'Quanh trại', 'Vào nhà nghỉ, ghế bập bênh, lò sưởi', 'nha go cabin nghi ghe bap benh', 'Dẫn đường', guide('Hiên nhà gỗ', ctx.porch.x, ctx.porch.z));
+    add('Bản đồ', 'Quanh trại', 'Cả thung lũng, chọn điểm để dẫn đường', 'ban do map L huong di', 'Mở', () => ctx.map());
+    add('Album ảnh', 'Sổ tay', 'Những ảnh đã chụp, chú thích, yêu thích', 'album anh chup photo P', 'Mở', () => ctx.album());
+    add('Sổ viết', 'Sổ tay', 'Viết truyện, thư, ghi chép của riêng bạn', 'so viet truyen viet thu ghi chep writing', 'Mở', () => ctx.write());
+    add('Nhà gỗ', 'Quanh trại', 'Giường, bàn viết, ghế bập bênh, bếp lò, pha trà', 'nha go cabin giuong nam doc sach ban ghi chu ghe bap benh lo suoi tra nghi ngu', 'Dẫn đường', guide('Hiên nhà gỗ', ctx.porch.x, ctx.porch.z));
+    add('Lều', 'Quanh trại', 'Túi ngủ, đèn lều, cửa lều, nghỉ tới mốc giờ', 'leu tui ngu nam doc sach cua leu den nghi ngu tent', 'Dẫn đường', guide('Cửa lều', ctx.tentDoor.x, ctx.tentDoor.z));
     add('Pha trà', 'Quanh trại', 'Ghế đẩu bên lửa trại', 'tra pha lua', 'Dẫn đường', guide('Ghế đẩu pha trà', ctx.tea.x, ctx.tea.z + 0.8));
     add('Đọc sách', 'Quanh trại', 'Giá sách ở ghế dưới gốc anh đào', 'sach doc ghe anh dao', 'Dẫn đường', guide('Ghế dưới anh đào', ctx.bench.x, ctx.bench.z));
     add('Đèn lều', 'Quanh trại', 'Bật hoặc tắt đèn trong lều', 'den leu lamp', ctx.lampOn() ? 'Tắt' : 'Bật', () => ctx.lamp(), { stay: true });
@@ -144,7 +159,7 @@ export function menuContent(ctx) {
     add('Chụp ảnh', 'Ghi lại', 'Lưu khung hình thành tệp PNG', 'chup anh photo P', 'Chụp', () => ctx.photo());
     add('Lưu góc đang nhìn', 'Ghi lại', 'Giữ chỗ đứng và hướng nhìn', 'goc ngam luu view K', 'Lưu', () => ctx.saveView());
     add('Đi cùng bạn', 'Bạn bè', 'Mở phòng, gửi mã cho bạn', 'ban be di cung party', 'Mở', () => ctx.friends());
-    for (const [set, name, keys] of [['world', 'Giờ, mùa, sắc trời', 'gio mua sac troi thoi gian'], ['picture', 'Chất lượng hình ảnh', 'chat luong hinh anh xoa phong quang sang do hoa'], ['sound', 'Âm lượng', 'am thanh am luong tieng'], ['controls', 'Phím tắt và điều khiển', 'phim dieu khien'], ['help', 'Hỗ trợ', 'ho tro co chu chuyen dong ten ban nho'], ['data', 'Dữ liệu và đồng bộ', 'du lieu dong bo may telemetry']]) it.push({ name, group: 'Tuỳ chỉnh', desc: 'Mở nhóm này trong Tuỳ chỉnh', keys, label: 'Mở', sec: 'settings', set, open: true, run: () => {} });
+    for (const [set, name, keys] of [['world', 'Giờ, mùa, thời tiết, sắc trời', 'gio mua sac troi thoi gian thoi tiet mua tuyet suong may weather'], ['picture', 'Chất lượng hình ảnh', 'chat luong hinh anh xoa phong quang sang do hoa'], ['sound', 'Âm lượng và nhạc', 'am thanh am luong tieng nhac violin thien nhien music'], ['controls', 'Phím tắt và điều khiển', 'phim dieu khien'], ['help', 'Hỗ trợ', 'ho tro co chu chuyen dong ten ban nho'], ['data', 'Dữ liệu và đồng bộ', 'du lieu dong bo may telemetry']]) it.push({ name, group: 'Tuỳ chỉnh', desc: 'Mở nhóm này trong Tuỳ chỉnh', keys, label: 'Mở', sec: 'settings', set, open: true, run: () => {} });
     add('Toàn màn hình', 'Tiện ích', 'Bật hoặc tắt toàn màn hình', 'toan man hinh fullscreen F', 'Bật/tắt', () => ctx.fullscreen());
     add('Ẩn giao diện (Thiền)', 'Tiện ích', 'Ẩn mọi bảng, máy quay tự lia', 'an giao dien zen thien H', 'Bật', () => ctx.zen());
     return it;

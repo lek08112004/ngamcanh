@@ -1,3 +1,4 @@
+import { LINES as atlasLines } from './atlas/data.js';
 // Two story lines for the star game, from Greek myth. Each chapter weaves one constellation.
 // "Chuyện kể" (tale) is the myth, retold gently for a campfire, with the variant chosen named;
 // "Bầu trời thật" (sky) is astronomy and never mixed into the tale. Not every constellation of the
@@ -78,4 +79,11 @@ export const MYTH_LINES = [
     ending: 'Câu chuyện kết thúc bằng hai chòm sao ở hai phía bầu trời. Ở phương Bắc này, chỉ có một trong hai lên được trên trời.',
   },
 ];
+// the Orpheus line lives in Thiên đồ's data (atlas/data.js); the journal shows it from there
+{
+  const o = atlasLines.find((l) => l.id === 'orpheus');
+  if (o) MYTH_LINES.push({ id: o.id, vi: o.vi, lead: o.lead, variant: `${o.file.follows} ${o.file.variants.join(' ')}`, src: o.file.src,
+    chapters: o.chapters.map((c) => ({ cons: c.cons, title: c.title, emblem: c.art, lead: c.tale[0], tale: c.tale, sky: c.sky, skysrc: [['Wikipedia: Lyra', W('Lyra')], ['Wikipedia: Vega', W('Vega')]] })),
+    ending: 'Cây đàn lia nằm giữa Thiên Nga và Hercules; ở thung lũng này Vega lên gần đỉnh đầu vào những đêm cuối hè.' });
+}
 export const mythLine = (id) => MYTH_LINES.find((l) => l.id === id);

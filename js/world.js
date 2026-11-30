@@ -8,7 +8,7 @@ import { CABIN, CAMP } from './layout.js';
 export { CABIN, CAMP };
 import { flameVertex, flameFragment, emberVertex, emberFragment, smokeVertex, smokeFragment } from './shaders/fire.js';
 import { mountainVertex, mountainFragment } from './shaders/mountains.js';
-import { snowVertex, snowFragment, SNOW_R } from './shaders/weather.js';
+import { snowVertex, snowFragment, rainVertex, rainFragment, SNOW_R } from './shaders/weather.js';
 
 /* ---------- deterministic random ---------- */
 export function makeRng(seed) {
@@ -32,9 +32,12 @@ export function streamX(z) {
   return 4 + 9 * Math.sin(z * 0.028 + 0.4) + 3 * Math.sin(z * 0.071 + 2.0)
     + 70 * Math.exp(Math.min((z + 18) * 0.11, 6));
 }
+// half the river's width. It comes out of the hillside below the tulip beds (z -26) and opens within
+// a dozen metres into a river 9 to 15 m across, then the pond spreads it to some 30 m. (It was a
+// stream 3 to 7 m across; the owner asked for a wider, finer river.) Mirrored in shaders/terrain.js.
 export function streamW(z) {
-  const d = (z + 95) / 14;
-  return 2.6 + 1.1 * Math.sin(z * 0.05 + 1.0) + 5.0 * Math.exp(-d * d);
+  const d = (z + 95) / 18;
+  return (6.0 + 1.5 * Math.sin(z * 0.05 + 1.0)) * smooth((-z - 26) / 12) + 8.0 * Math.exp(-d * d);
 }
 
 export function terrainH(x, z) {
@@ -46,7 +49,7 @@ export function terrainH(x, z) {
   const far = 16 * smooth((-z - 170) / 220);
   const back = 12 * smooth((z - 45) / 110);       // hills behind the camp
   const dv = Math.abs(x - streamX(z));
-  const flat = smooth((dv - 2) / 14);
+  const flat = smooth((dv - Math.max(2, 0.75 * streamW(z))) / 14);   // a flat floor as wide as the river
   const inValley = 1 - smooth((z + 50) / 25);
   r *= 1 - inValley * (1 - flat);
   return r + hill + side + far + back - 0.6 * inValley * (1 - flat);
@@ -279,6 +282,7 @@ export function createMountains(shared, detail = 1, mapSize = 512, quality = 2, 
       uSunDir: shared.uSunDir,
       uAuroraTint: shared.uAuroraTint,
       uFogColor: shared.uFogColor,
+      uMist: shared.uMist,
       uMtnMap: { value: map.tex },
       uMtnDusk: { value: map.dusk },
       uDusk: shared.aurora.uDusk,
@@ -861,15 +865,17 @@ export function insideCabin(x, z, margin = 0.6) {
 }
 
 /* ---------- weathered fence ---------- */
+/** the split-rail fences: posts along each run (main.js walls you off them, segment by segment) */
+export const FENCE_RUNS = [
+  [[-19, -7.5], [-15.6, -5.6], [-12.2, -4.2], [-8.8, -3.6], [-5.6, -3.2], [-2.8, -2.2]],
+  [[5.2, -8.5], [8.3, -10.0], [11.6, -10.6]],
+  [[-24, -22], [-21, -19], [-19.5, -15.5]],
+];
 export function createFence(rng) {
   const g = new THREE.Group();
   const map = barkTexture(rng);
   const mat = new THREE.MeshStandardMaterial({ color: 0x9a8f80, map, roughness: 1 });
-  const runs = [
-    [[-19, -7.5], [-15.6, -5.6], [-12.2, -4.2], [-8.8, -3.6], [-5.6, -3.2], [-2.8, -2.2]],
-    [[5.2, -8.5], [8.3, -10.0], [11.6, -10.6]],
-    [[-24, -22], [-21, -19], [-19.5, -15.5]],
-  ];
+  const runs = FENCE_RUNS;
   const up = new THREE.Vector3(1, 0, 0);
   for (const run of runs) {
     const tops = [];
@@ -1119,7 +1125,7 @@ export function createSnow(shared, rng, count) {
     fragmentShader: snowFragment,
     uniforms: {
       uTime: shared.uTime, uPixelRatio: shared.uPixelRatio, uScale: shared.uPointScale, uPlayer: shared.uPlayer,
-      uAmount: { value: 0 }, uAmb: shared.uAmb, uSunCol: shared.uSunCol, uGlow: shared.uAuroraTint,
+      uAmount: { value: 0 }, uAmb: shared.uAmb, uSunCol: shared.uSunCol, uGlow: shared.uAuroraTint, uShelter: shared.uShelter, uShelterY: shared.uShelterY,
     },
     transparent: true,
     depthWrite: false,
@@ -1128,6 +1134,36 @@ export function createSnow(shared, rng, count) {
   pts.renderOrder = 6;
   pts.visible = false;
   return pts;
+}
+
+/** rain: count drops as short streaks round the walker (weather.js decides how hard; hidden when 0) */
+export function createRain(shared, rng, count) {
+  const R = SNOW_R * 0.8;
+  const pos = new Float32Array(count * 6), seed = new Float32Array(count * 8), end = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const x = (rng() * 2 - 1) * R, y = (rng() * 2 - 1) * R, z = (rng() * 2 - 1) * R;
+    const sd = [rng(), rng(), rng(), rng()];
+    for (let e = 0; e < 2; e++) {
+      pos.set([x, y, z], (i * 2 + e) * 3);
+      seed.set(sd, (i * 2 + e) * 4);
+      end[i * 2 + e] = e;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+  geo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
+  const lines = new THREE.LineSegments(geo, new THREE.ShaderMaterial({
+    vertexShader: rainVertex,
+    fragmentShader: rainFragment,
+    uniforms: { uTime: shared.uTime, uPlayer: shared.uPlayer, uAmount: { value: 0 }, uAmb: shared.uAmb, uSunCol: shared.uSunCol, uShelter: shared.uShelter, uShelterY: shared.uShelterY },
+    transparent: true,
+    depthWrite: false,
+  }));
+  lines.frustumCulled = false;
+  lines.renderOrder = 6;
+  lines.visible = false;
+  return lines;
 }
 
 /* ---------- ambient fireflies ---------- */
@@ -1167,6 +1203,12 @@ export function createFireflies(shared, rng, count) {
 /** the two sitting logs by the fire: [x, z, yaw, length] (main.js keeps the cat off them) */
 export const CAMP_SEATS = [[3.0, -2.5, 0.5, 2.1], [6.4, -3.0, -0.7, 1.7]];
 
+/** under the tent's floor or its walls (a little margin): nothing may grow there (the beds are
+ *  filtered by this after they are laid out, so the rest of the planting stays exactly as it was) */
+export function underTent(x, z, m = 0.2) {
+  const c = Math.cos(CAMP.tent.yaw), s = Math.sin(CAMP.tent.yaw), dx = x - CAMP.tent.x, dz = z - CAMP.tent.z;
+  return Math.abs(c * dx - s * dz) < 1.62 + m && Math.abs(s * dx + c * dz) < 1.98 + m;
+}
 export function insideCamp(x, z) {
   const fx = x - CAMP.fire.x, fz = z - CAMP.fire.z;
   if (fx * fx + fz * fz < 1.9 * 1.9) return true;
@@ -1274,10 +1316,16 @@ export function createCamp(shared, rng) {
   tent.position.set(tx, terrainH(tx, tz) - 0.05, tz);
   tent.rotation.y = CAMP.tent.yaw;
   const HW = 1.55, HH = 1.9, HL = 1.9;
+  // The tent stands on the camp's slope: across its floor the ground runs from about 0.37 m below
+  // its level base to 0.40 m above. The ridge stays level; the hems, the end walls' feet, the ground
+  // sheet, the pegs and (dwelling.js) everything on the floor follow the ground, so nothing floats
+  // and no grass comes up through the floor. ground(x, z): the ground's height in the tent's frame.
+  const tBase = terrainH(tx, tz) - 0.05, tc = Math.cos(CAMP.tent.yaw), ts = Math.sin(CAMP.tent.yaw);
+  const tentGround = (lx, lz) => terrainH(tx + lx * tc + lz * ts, tz - lx * ts + lz * tc) - tBase;
   const cloth = canvasTexture(rng);
   const canvasMat = new THREE.MeshStandardMaterial({
     map: cloth, bumpMap: cloth.userData.bump, bumpScale: 0.5, roughness: 0.95, side: THREE.DoubleSide,
-    emissive: 0xff7a2a, emissiveIntensity: 0.05,
+    emissive: 0xff7a2a, emissiveIntensity: 0.05, emissiveMap: cloth,   // light through the cloth takes the weave's colour
   });
   // the fly sheet: a ridge that sags between its poles, panels that belly inward,
   // creases where the guy lines pull and slack cloth between the pegs
@@ -1294,7 +1342,7 @@ export function createCamp(shared, rng) {
       y += 0.011 * Math.sin(t * 13 + as * 5) * pull * (1 - t * t);
       y -= 0.034 * Math.pow(Math.sin(Math.PI * 1.5 * (t + 1)), 2) * as * (1 - as) * 2;
       const x = sN * (HW + 0.06) * (1 + 0.010 * Math.sin(t * 9 + as * 4) * pull);
-      cp.push(x, Math.max(y, 0.0), t * HL);
+      cp.push(x, Math.max(y, 0.0) + tentGround(x, t * HL) * as * as, t * HL);   // the hem on the ground, the ridge level
       cuv.push(i / NU, j / NV);
     }
   }
@@ -1312,28 +1360,51 @@ export function createCamp(shared, rng) {
   tent.add(new THREE.Mesh(sheet, canvasMat));
   const tri = new THREE.Shape();
   tri.moveTo(-HW, 0); tri.lineTo(HW, 0); tri.lineTo(0, HH); tri.closePath();
+  // the doorway in the front wall (+z): a real opening, so from inside the tent you look out
+  // through it at the valley itself (from outside the painted doorway below covers it)
+  const doorHole = new THREE.Path();
+  doorHole.moveTo(-HW * 0.62, 0.02); doorHole.lineTo(0, HH * 0.80); doorHole.lineTo(HW * 0.62, 0.02); doorHole.closePath();
+  const front = new THREE.Shape();
+  front.moveTo(-HW, 0); front.lineTo(HW, 0); front.lineTo(0, HH); front.closePath();
+  front.holes.push(doorHole);
   for (const sz of [-1, 1]) {                       // end walls, cut from a plain part of the cloth
-    const wg = new THREE.ShapeGeometry(tri);
+    const wg = new THREE.ShapeGeometry(sz > 0 ? front : tri);
+    const wp = wg.attributes.position;
+    for (let i = 0; i < wp.count; i++) wp.setY(i, wp.getY(i) + tentGround(wp.getX(i), sz * HL) * (1 - wp.getY(i) / HH));   // its foot on the ground
+    wg.computeBoundingSphere();
     const uv = wg.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.17 + 0.20 * (uv.getX(i) / HW * 0.5 + 0.5), 0.03 + 0.22 * (uv.getY(i) / HH));
     const wall = new THREE.Mesh(wg, canvasMat);
     wall.position.z = sz * HL;
     tent.add(wall);
   }
-  const groundSheet = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, HL * 2), new THREE.MeshStandardMaterial({ color: 0x2c2a26, roughness: 1 }));
-  groundSheet.rotation.x = -Math.PI / 2;
-  groundSheet.position.y = 0.03;
+  // the ground sheet: khaki waxed cotton (it was near black, and from inside it filled the lower half
+  // of the view like a hole)
+  const sheetTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8a8066'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 128; i += 2) { g.fillStyle = `rgba(60,52,36,${0.05 + 0.05 * ((i * 7) % 3)})`; g.fillRect(i, 0, 1, 128); g.fillRect(0, i, 128, 1); }
+    g.fillStyle = 'rgba(50,44,30,0.35)'; g.fillRect(63, 0, 2, 128);               // the seam down the middle
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2.4);
+    return t;
+  })();
+  const sheetGeo = new THREE.PlaneGeometry(HW * 2, HL * 2, 8, 10);
+  sheetGeo.rotateX(-Math.PI / 2);
+  { const sp = sheetGeo.attributes.position; for (let i = 0; i < sp.count; i++) sp.setY(i, tentGround(sp.getX(i), sp.getZ(i)) + 0.03); }
+  sheetGeo.computeVertexNormals(); sheetGeo.computeBoundingSphere();
+  const groundSheet = new THREE.Mesh(sheetGeo, new THREE.MeshStandardMaterial({ map: sheetTex, roughness: 0.92 }));
   tent.add(groundSheet);
   // guy ropes down to pegs
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0xcfc4a6, roughness: 1 });
   const rope = (ax, ay, az, bx, by, bz) => {
-    const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
+    const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by + tentGround(bx, bz), bz);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, a.distanceTo(b), 5), ropeMat);
     m.position.copy(a).add(b).multiplyScalar(0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     tent.add(m);
     const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.008, 0.22, 5), bark);
-    peg.position.set(bx, 0.07, bz);
+    peg.position.set(bx, 0.07 + tentGround(bx, bz), bz);
     peg.rotation.z = bx > 0 ? -0.5 : 0.5;
     tent.add(peg);
   };
@@ -1346,13 +1417,15 @@ export function createCamp(shared, rng) {
   const door = new THREE.Shape();
   door.moveTo(-HW * 0.62, 0.02); door.lineTo(HW * 0.62, 0.02); door.lineTo(0, HH * 0.80); door.closePath();
   const doorMat = new THREE.ShaderMaterial({
-    uniforms: { uLit: { value: 1 }, uDay: shared.uDay, uAmb: shared.uAmb, uSunCol: shared.uSunCol },
+    uniforms: { uLit: { value: 1 }, uOpen: { value: 1 }, uDay: shared.uDay, uAmb: shared.uAmb, uSunCol: shared.uSunCol },
     vertexShader: /* glsl */ `
+      attribute vec3 aP;
       varying vec2 vP;
-      void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      void main(){ vP = aP.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
     `,
     fragmentShader: /* glsl */ `
       uniform float uLit;
+      uniform float uOpen;
       uniform float uDay;
       uniform vec3 uAmb;
       uniform vec3 uSunCol;
@@ -1360,7 +1433,7 @@ export function createCamp(shared, rng) {
       void main(){
         float hgt = clamp(vP.y / 1.52, 0.0, 1.0);
         float halfW = (0.40 * (1.0 - hgt) + 0.02) * (0.72 + 0.40 * sin(hgt * 3.14159));
-        float open = 1.0 - smoothstep(halfW - 0.025, halfW + 0.025, abs(vP.x));
+        float open = (1.0 - smoothstep(halfW - 0.025, halfW + 0.025, abs(vP.x))) * uOpen;   // flaps let down: all cloth
         vec3 lamp = vec3(1.0, 0.50, 0.15);
         float d = distance(vP, vec2(0.0, 1.20));
         float glow = exp(-d * d * 1.6);
@@ -1376,7 +1449,14 @@ export function createCamp(shared, rng) {
       }
     `,
   });
-  const doorMesh = new THREE.Mesh(new THREE.ShapeGeometry(door), doorMat);
+  const doorGeo = new THREE.ShapeGeometry(door);
+  { // the painting is drawn in the door's own flat coordinates (aP); the cloth's foot follows the ground
+    const dp = doorGeo.attributes.position;
+    doorGeo.setAttribute('aP', new THREE.Float32BufferAttribute(Float32Array.from(dp.array), 3));
+    for (let i = 0; i < dp.count; i++) dp.setY(i, dp.getY(i) + tentGround(dp.getX(i), HL) * (1 - dp.getY(i) / HH));
+    doorGeo.computeBoundingSphere();
+  }
+  const doorMesh = new THREE.Mesh(doorGeo, doorMat);
   doorMesh.position.z = HL + 0.012;
   tent.add(doorMesh);
   for (const sz of [-1, 1]) {
@@ -1404,6 +1484,9 @@ export function createCamp(shared, rng) {
 
   return {
     group: g, flame, embers, light, tentLight, doorMat, canvasMat, charred,
+    // the tent itself, for the inside (dwelling.js): its group (door toward local +z), the painted
+    // doorway seen from outside, the sizes (half width, ridge height, half length) and the lantern
+    tent: { group: tent, door: doorMesh, lantern, HW, HH, HL, ground: tentGround },
     firePos: new THREE.Vector3(fx, fy + 0.9, fz),
     glows: [[lanternMat, 4.5, 2.6, 0.9]],
   };

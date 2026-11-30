@@ -7,7 +7,7 @@ import {
   tulipVertex, tulipFragment, cardVertex, cardFragment, flowerDepthFragment, butterflyVertex, butterflyFragment,
   petalVertex, petalFragment,
 } from './shaders/tulip.js';
-import { terrainH, insideCabin, insideCamp, streamX, streamW } from './world.js';
+import { terrainH, insideCabin, insideCamp, underTent, streamX, streamW } from './world.js';
 import { GARDEN, CAMP } from './layout.js';
 import { bedFlowerAt, bedMiddle, bedWarp, patchTone, driftNoise, BED_STRIPE } from './seasons.js';
 
@@ -818,6 +818,9 @@ export function createBeds(shared, rng, count, lod) {
   add('bedSnowdrop', plant(shared, snowdropGeo, P.snowdrop, false));
   add('bedHeather', plant(shared, heatherGeo, P.heather, false));
 
+  // nothing grows inside the tent: its corners reach a little past the round clearing round it
+  // (filtered here, after the beds are laid out, so every other plant stays where it was)
+  for (const k of Object.keys(P)) P[k] = P[k].filter((f) => !underTent(f.x, f.z));
   // clipped evergreens (box and juniper) standing in the middle of a bed now and then, and
   // mossy stones at the ends of runs: they break the long view down the slope
   const scale = Math.min(1, count / 20000);
@@ -845,6 +848,8 @@ export function createBeds(shared, rng, count, lod) {
   const evergreen = crownUniforms(1);
   evergreen.uColA.value.set(0.016, 0.050, 0.020);
   evergreen.uColB.value.set(0.050, 0.105, 0.040);
+  for (let i = shrubCards.length - 1; i >= 0; i--) if (underTent(shrubCards[i][0], shrubCards[i][2], 0.4)) shrubCards.splice(i, 1);
+  for (let i = stones.length - 1; i >= 0; i--) if (underTent(stones[i][0], stones[i][1], 0.4)) stones.splice(i, 1);
   if (shrubCards.length) {
     group.add(cards(shared, shrubCards, evergreen));
     group.userData.grow.bedShrub = { uGrow: evergreen.uScale, uTint: { value: new THREE.Vector4() } };

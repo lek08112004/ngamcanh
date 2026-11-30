@@ -70,6 +70,91 @@ export const TARGET_INFO = {
     src: [['Wikipedia: Ring Nebula', W('Ring_Nebula')]],
     draw: 'Kích thước theo Wikipedia; độ sáng là minh hoạ.',
   },
+  // ---- added with the observatory: figures from the Wikipedia infoboxes (read Nov 2026) ----
+  venus: {
+    eye: 'Một đĩa trắng chói không có chi tiết bề mặt (mây dày che kín), nhưng có pha như Mặt Trăng: tròn khi ở xa phía sau Mặt Trời, khuyết thành lưỡi liềm lớn khi tới gần Trái Đất.',
+    fact: 'Galileo quan sát các pha của Sao Kim năm 1610; pha đầy đủ của nó là một bằng chứng cho mô hình Mặt Trời ở giữa. Bán kính 6.051,8 km.',
+    src: [['Wikipedia: Phases of Venus', W('Phases_of_Venus')], ['NASA NSSDCA Planetary Fact Sheet', 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/']],
+    draw: 'Vị trí: Standish (JPL). Pha và phần được chiếu sáng tính từ hình học Mặt Trời–Sao Kim–Trái Đất; màu và độ sáng là minh hoạ.',
+  },
+  uranus: {
+    eye: 'Một chấm nhỏ màu xanh lục nhạt, đường kính biểu kiến chỉ khoảng 3–4″: ở 150× mới thấy là một đĩa chứ không phải một sao.',
+    fact: 'William Herschel tìm ra nó năm 1781, hành tinh đầu tiên được phát hiện bằng kính thiên văn. Trục quay nghiêng 97,8°.',
+    src: [['Wikipedia: Uranus', W('Uranus')], ['NASA NSSDCA Planetary Fact Sheet', 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/']],
+    draw: 'Vị trí và kích thước biểu kiến: Standish (JPL) và bán kính NSSDCA; màu là minh hoạ.',
+  },
+  vega: {
+    eye: 'Một điểm sáng trắng xanh, sáng nhất vùng trời quanh nó. Qua kính, một ngôi sao vẫn chỉ là một điểm: không kính nào ở đây cho thấy đĩa của nó.',
+    fact: 'Cấp sao +0,03, cách 25,04 ± 0,07 năm ánh sáng. Năm 1850 Vega là ngôi sao đầu tiên (sau Mặt Trời) được chụp ảnh.',
+    src: [['Wikipedia: Vega', W('Vega')]],
+    draw: 'Vị trí và độ sáng theo Wikipedia.',
+  },
+  polaris: {
+    eye: 'Sao Bắc Cực vàng nhạt, và cách 18″ là một sao bạn mờ cấp 8,7: kính 90 mm tách được dễ nếu trời yên.',
+    fact: 'Cách 446,5 ± 1,1 năm ánh sáng. Sao chính là một sao biến quang Cepheid. Nó cách cực trời chưa đến 1°, nên gần như đứng yên khi bầu trời quay.',
+    src: [['Wikipedia: Polaris', W('Polaris')]],
+    draw: 'Khoảng cách góc 18,2″ và góc vị trí 230,5° (năm 2005) theo Wikipedia.',
+  },
+  epslyr: {
+    eye: 'Mắt thường tinh có thể thấy hai sao cách nhau 208″. Ở 36× là hai chấm; ở 150×, trời yên, mỗi chấm lại tách thành hai: "sao đôi kép".',
+    fact: 'ε1 và ε2 cách Trái Đất khoảng 162 và 156 năm ánh sáng. Theo Wikipedia, mỗi cặp cách nhau khoảng 2,3–2,4″ (các phần trong trang ghi số hơi khác nhau).',
+    src: [['Wikipedia: Epsilon Lyrae', W('Epsilon_Lyrae')]],
+    draw: 'Vị trí hai cặp, khoảng cách 2,3″ (góc 347°) và 2,4″ (góc 79°) theo bảng quỹ đạo trên Wikipedia; độ sáng từng sao lấy theo phần mô tả.',
+  },
+  m44: {
+    eye: 'Một đám sao rộng khoảng 1,5°, lớn hơn thị trường kính; đẹp nhất trong ống nhòm hoặc kính tìm.',
+    fact: 'Cụm mở cách khoảng 610 năm ánh sáng, cấp 3,7: mắt thường thấy được như một vệt mờ ở trời tối.',
+    src: [['Wikipedia: Beehive Cluster', W('Beehive_Cluster')]],
+    draw: 'Tâm, cấp sao và kích thước 95′ theo Wikipedia; từng ngôi sao là minh hoạ.',
+  },
+  m13: {
+    eye: 'Một quả cầu sáng mờ. Kính 90 mm chỉ tách được vài sao ở rìa; kính 200 mm thấy rìa vỡ thành nhiều chấm.',
+    fact: 'Cụm sao cầu cách khoảng 24.100 năm ánh sáng, kích thước biểu kiến khoảng 20′, cấp 5,8.',
+    src: [['Wikipedia: Messier 13', W('Messier_13')]],
+    draw: 'Tâm, kích thước và cấp sao theo Wikipedia; các sao trong cụm là minh hoạ (một phân bố đậm dần vào tâm).',
+  },
+  m3: {
+    eye: 'Một đốm tròn sáng dần vào tâm; ở kính nhỏ gần như không tách được sao nào.',
+    fact: 'Cụm sao cầu cách khoảng 33.900 năm ánh sáng, kích thước khoảng 18′, cấp 6,39.',
+    src: [['Wikipedia: Messier 3', W('Messier_3')]],
+    draw: 'Tâm, kích thước và cấp sao theo Wikipedia; các sao trong cụm là minh hoạ.',
+  },
+  m27: {
+    eye: 'Một vệt xám hình "lõi táo" hay quả tạ, khá dễ thấy ở trời tối; không có màu khi nhìn bằng mắt.',
+    fact: 'Tinh vân hành tinh cách khoảng 389 parsec (chừng 1.270 năm ánh sáng), kích thước 8,0′ × 5,6′, cấp 7,4.',
+    src: [['Wikipedia: Dumbbell Nebula', W('Dumbbell_Nebula')]],
+    draw: 'Kích thước theo Wikipedia; hình dạng và hướng là minh hoạ (trang không cho góc vị trí).',
+  },
+  m1: {
+    eye: 'Một vệt mờ hình bầu dục, không cấu trúc ở kính nhỏ; các sợi khí trong ảnh chụp không thấy được bằng mắt qua kính 90 mm.',
+    fact: 'Tàn tích của vụ nổ siêu tân tinh được ghi lại năm 1054, cách khoảng 6.500 ± 1.600 năm ánh sáng; ở giữa là một sao xung.',
+    src: [['Wikipedia: Crab Nebula', W('Crab_Nebula')]],
+    draw: 'Kích thước 420″ × 290″ theo infobox (phần mô tả ghi khoảng 6′ × 4′); hình dạng là minh hoạ.',
+  },
+  m81: {
+    eye: 'Một vệt bầu dục với lõi sáng, cùng thị trường thấp với M82 cách khoảng 37′.',
+    fact: 'Thiên hà xoắn ốc cách 11,99 ± 0,16 triệu năm ánh sáng, kích thước 26,9′ × 14,1′, cấp 6,94.',
+    src: [['Wikipedia: Messier 81', W('Messier_81')]],
+    draw: 'Vị trí, kích thước và cấp sao theo Wikipedia; góc nghiêng vẽ gần đúng (trang không cho góc vị trí).',
+  },
+  m82: {
+    eye: 'Một vệt mảnh như điếu xì gà, có khi thấy một dải tối cắt ngang ở kính lớn.',
+    fact: 'Thiên hà bùng nổ hình thành sao, nhìn gần như nghiêng cạnh, cách khoảng 11,4–12,4 triệu năm ánh sáng; kích thước 11,2′ × 4,3′.',
+    src: [['Wikipedia: Messier 82', W('Messier_82')]],
+    draw: 'Vị trí, kích thước và cấp sao theo Wikipedia; hướng vẽ gần đúng.',
+  },
+  m51: {
+    eye: 'Hai lõi mờ cạnh nhau (thiên hà chính và bạn đồng hành). Cánh tay xoắn chỉ thấy được bằng kính lớn ở trời rất tối.',
+    fact: 'Thiên hà xoắn ốc cách khoảng 23,5 ± 7 triệu năm ánh sáng, kích thước 11,2′ × 6,9′, cấp 8,4. Cánh tay xoắn của nó được vẽ lần đầu năm 1845.',
+    src: [['Wikipedia: Whirlpool Galaxy', W('Whirlpool_Galaxy')]],
+    draw: 'Vị trí, kích thước và cấp sao theo Wikipedia; cánh tay xoắn chỉ vẽ ở "Minh hoạ tăng cường".',
+  },
+  m33: {
+    eye: 'Rất khó dù khá sáng (cấp 5,7): ánh sáng trải trên một vùng rộng hơn cả Mặt Trăng nên độ sáng mặt rất thấp; trời có trăng hay chạng vạng là không thấy.',
+    fact: 'Thiên hà xoắn ốc cách khoảng 2,88 triệu năm ánh sáng, kích thước 70,8′ × 41,7′.',
+    src: [['Wikipedia: Triangulum Galaxy', W('Triangulum_Galaxy')]],
+    draw: 'Vị trí, kích thước và cấp sao theo Wikipedia; độ sáng mặt thấp được mô phỏng bằng độ tương phản theo nền trời.',
+  },
 };
 // The Pleiades' nine brightest (Wikipedia infoboxes, J2000): ra hours, dec degrees, V
 export const PLEIADES = [

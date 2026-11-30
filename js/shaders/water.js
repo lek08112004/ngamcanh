@@ -61,8 +61,16 @@ vec3 waterColor(vec3 wp, vec3 viewDir, float t, float depth, vec3 bed, float vis
   // sun glitter on the wave faces, starlight glints at night
   float sunSpec = pow(max(dot(r, uSunDir), 0.0), mix(420.0, 70.0, rough)) * mix(26.0, 3.0, rough) + pow(max(dot(r, uSunDir), 0.0), 40.0) * 0.35;
   col += uSunCol * sunSpec * vis * 0.35;
-  float glint = pow(vnoise(uv * 15.0 + vec2(t * 0.9, -t * 0.6)), 24.0) * (0.4 + 0.6 * fres) * (1.0 - smoothstep(0.28, 0.56, wpx * 15.0));
-  col += glint * vec3(0.7, 0.9, 1.0) * 1.6 * (1.0 - uDay);
+  // (value noise to the 24th power drew them as square blocks: noise on a square lattice. Now a
+  // round soft point in some cells, each twinkling in its own time, faded out before a cell is
+  // smaller than a couple of pixels.)
+  vec2 gc = uv * 7.0 + vec2(t * 0.45, -t * 0.30);
+  vec2 ci = floor(gc), cf = fract(gc);
+  vec2 gp = 0.2 + 0.6 * vec2(hash21(ci), hash21(ci + 17.3));
+  float twinkle = 0.5 + 0.5 * sin(t * 2.6 + hash21(ci + 5.1) * 40.0);
+  float glint = smoothstep(0.10, 0.0, length(cf - gp)) * step(0.80, hash21(ci + 9.7)) * twinkle * twinkle;
+  glint *= (0.4 + 0.6 * fres) * (1.0 - smoothstep(0.35, 0.70, wpx * 7.0));
+  col += glint * vec3(0.7, 0.9, 1.0) * 1.1 * (1.0 - uDay);
   // a thin line of foam and wet shine where water meets the bank
   float foam = smoothstep(0.16, 0.0, depth) * smoothstep(0.35, 0.75, mix(0.5, vnoise(uv * 5.0 + vec2(0.0, t * 0.5)), 1.0 - smoothstep(0.28, 0.56, wpx * 5.0)));
   col = mix(col, vec3(0.75, 0.80, 0.82) * (uAmb + uSunCol * 0.5 * vis), foam * 0.55);

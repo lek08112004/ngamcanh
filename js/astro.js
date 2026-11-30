@@ -162,8 +162,127 @@ export const TARGETS = [
   { id: 'double', vi: 'Cụm sao đôi Perseus (NGC 869 và 884)', kind: 'cluster', group: 'Cụm sao', ra: 2.32, dec: 57.13, mag: 4.3, size: 60 },
   { id: 'm31', vi: 'Thiên hà Andromeda (M31)', kind: 'galaxy', group: 'Thiên hà', ra: 0.712, dec: 41.27, mag: 3.4, size: 178 },
   { id: 'm42', vi: 'Tinh vân Lạp Hộ (M42)', kind: 'nebula', group: 'Tinh vân', ra: 5.588, dec: -5.39, mag: 4.0, size: 65 },
-  { id: 'm57', vi: 'Tinh vân Chiếc Nhẫn (M57)', kind: 'nebula', group: 'Tinh vân', ra: 18.893, dec: 33.03, mag: 8.8, size: 1.4 },
+  { id: 'm57', vi: 'Tinh vân Chiếc Nhẫn (M57)', kind: 'nebula', group: 'Tinh vân', ra: 18.893, dec: 33.03, mag: 8.8, size: 1.4, shape: 'ring' },
+  // added with the observatory (positions, magnitudes and sizes from the Wikipedia infoboxes, read Nov 2026)
+  { id: 'venus', vi: 'Sao Kim', kind: 'planet', group: 'Hành tinh', planet: 'venus' },
+  { id: 'uranus', vi: 'Sao Thiên Vương', kind: 'planet', group: 'Hành tinh', planet: 'uranus' },
+  { id: 'vega', vi: 'Vega (α Thiên Cầm)', kind: 'star', group: 'Sao', ra: 18.61565, dec: 38.78369, mag: 0.03, col: '#dfe8ff' },
+  { id: 'polaris', vi: 'Sao Bắc Cực và sao bạn', kind: 'double', group: 'Sao đôi', ra: 2.53030, dec: 89.26411, mag: 1.98, sep: 18.2, pa: 230.5, comp: { mag: 8.7, col: '#e8eeff' }, col: '#fff1d6' },
+  { id: 'epslyr', vi: 'Sao đôi kép ε Thiên Cầm', kind: 'quad', group: 'Sao đôi', ra: 18.73898, dec: 39.67012, mag: 4.7,
+    pairs: [{ ra: 18.73898, dec: 39.67012, a: 4.7, b: 6.2, sep: 2.3, pa: 347 }, { ra: 18.73966, dec: 39.61272, a: 5.1, b: 5.5, sep: 2.4, pa: 79 }] },
+  { id: 'm44', vi: 'Cụm Tổ Ong (M44)', kind: 'cluster', group: 'Cụm sao', ra: 8.67333, dec: 19.98333, mag: 3.7, size: 95 },
+  { id: 'm13', vi: 'Cụm cầu Hercules (M13)', kind: 'globular', group: 'Cụm sao', ra: 16.69479, dec: 36.45986, mag: 5.8, size: 20 },
+  { id: 'm3', vi: 'Cụm cầu M3', kind: 'globular', group: 'Cụm sao', ra: 13.70323, dec: 28.37728, mag: 6.39, size: 18 },
+  { id: 'm27', vi: 'Tinh vân Quả Tạ (M27)', kind: 'nebula', group: 'Tinh vân', ra: 19.99342, dec: 22.72120, mag: 7.4, size: 8.0, size2: 5.6, shape: 'dumbbell' },
+  { id: 'm1', vi: 'Tinh vân Con Cua (M1)', kind: 'nebula', group: 'Tinh vân', ra: 5.57550, dec: 22.01750, mag: 8.4, size: 7.0, size2: 4.8, shape: 'snr' },
+  { id: 'm81', vi: 'Thiên hà Bode (M81)', kind: 'galaxy', group: 'Thiên hà', ra: 9.92588, dec: 69.06530, mag: 6.94, size: 26.9, size2: 14.1 },
+  { id: 'm82', vi: 'Thiên hà Điếu Xì Gà (M82)', kind: 'galaxy', group: 'Thiên hà', ra: 9.93137, dec: 69.67948, mag: 8.41, size: 11.2, size2: 4.3 },
+  { id: 'm51', vi: 'Thiên hà Xoáy Nước (M51)', kind: 'galaxy', group: 'Thiên hà', ra: 13.49797, dec: 47.19528, mag: 8.4, size: 11.2, size2: 6.9 },
+  { id: 'm33', vi: 'Thiên hà Tam Giác (M33)', kind: 'galaxy', group: 'Thiên hà', ra: 1.56389, dec: 30.66019, mag: 5.72, size: 70.8, size2: 41.7 },
 ];
+export const targetById = (id) => TARGETS.find((t) => t.id === id);
+
+/* ---------- the observatory's sky: any place, any date in 1950-2050 ---------- */
+// The range is the narrower of the methods' own: the Almanac's low-precision Sun and Moon are given
+// for 1950-2050, Standish's table 1 for 1800-2050. Dates outside are refused, not extrapolated.
+export const DATE_MIN = julian(1950, 1, 1, 0), DATE_MAX = julian(2050, 12, 31, 23.99);
+export const PLACES = [
+  { id: 'vale', name: 'Thung lũng Aurora (gần Enontekiö, Phần Lan)', lat: 68.4, lon: 23.6, tz: 2 },
+  { id: 'tromso', name: 'Tromsø (Na Uy)', lat: 69.65, lon: 18.96, tz: 1 },
+  { id: 'svalbard', name: 'Longyearbyen (Svalbard)', lat: 78.22, lon: 15.65, tz: 1 },
+  { id: 'hanoi', name: 'Hà Nội', lat: 21.03, lon: 105.85, tz: 7 },
+  { id: 'hcm', name: 'TP. Hồ Chí Minh', lat: 10.78, lon: 106.70, tz: 7 },
+  { id: 'quito', name: 'Quito (Ecuador, gần xích đạo)', lat: -0.18, lon: -78.47, tz: -5 },
+  { id: 'sydney', name: 'Sydney (Úc)', lat: -33.87, lon: 151.21, tz: 10 },
+];
+/** J2000 equatorial to the mean equator and equinox of jd (Meeus, Astronomical Algorithms ch. 21, eq. 21.2-21.4) */
+export function precess(ra, dec, jd) {
+  const T = (jd - 2451545.0) / 36525;
+  const zeta = (2306.2181 * T + 0.30188 * T * T + 0.017998 * T * T * T) / 3600;
+  const z = (2306.2181 * T + 1.09468 * T * T + 0.018203 * T * T * T) / 3600;
+  const th = (2004.3109 * T - 0.42665 * T * T - 0.041833 * T * T * T) / 3600;
+  const a = ra * 15 + zeta;
+  const A = cos(dec) * sin(a), B = cos(th) * cos(dec) * cos(a) - sin(th) * sin(dec), C = sin(th) * cos(dec) * cos(a) + cos(th) * sin(dec);
+  return { ra: wrap360(Math.atan2(A, B) / DEG + z) / 15, dec: Math.asin(Math.max(-1, Math.min(1, C))) / DEG };
+}
+/** atmospheric refraction in degrees for a true altitude h (Saemundsson, Meeus eq. 16.4; 10 °C, 1010 hPa) */
+export function refraction(h) {
+  if (h < -1.9) return 0;
+  return 1.02 / Math.tan((h + 10.3 / (h + 5.11)) * DEG) / 60;
+}
+/**
+ * where (ra, dec) is for an observer: { alt (apparent, with refraction), altTrue, az }.
+ * j2000: the position is J2000 (stars, deep sky, Standish planets) and is precessed to the date first;
+ * the Sun and Moon formulae give the equinox of date already.
+ */
+export function horizon(ra, dec, jd, obs = OBSERVER, j2000 = true) {
+  const q = j2000 ? precess(ra, dec, jd) : { ra, dec };
+  const h = toHorizon(q.ra, q.dec, jd, obs);
+  return { alt: h.alt + refraction(h.alt), altTrue: h.alt, az: h.az };
+}
+/** a target for an observer at jd: alt (apparent), az, and the body's details; the Moon topocentric in altitude */
+export function locateAt(t, jd, obs = OBSERVER) {
+  if (t.kind === 'moon') {
+    const m = moonPos(jd), h = toHorizon(m.ra, m.dec, jd, obs);
+    const par = Math.asin(6378.14 / m.dist) / DEG;                 // horizontal parallax
+    const altT = h.alt - par * cos(h.alt);                           // seen from the surface, not the centre
+    return { alt: altT + refraction(altT), altTrue: altT, az: h.az, ra: m.ra, dec: m.dec, moon: m };
+  }
+  if (t.kind === 'planet') { const p = planetGeo(t.planet, jd); return { ...horizon(p.ra, p.dec, jd, obs), ra: p.ra, dec: p.dec, planet: p }; }
+  return { ...horizon(t.ra, t.dec, jd, obs), ra: t.ra, dec: t.dec };
+}
+/** the Sun's apparent altitude for an observer */
+export function sunAltAt(jd, obs = OBSERVER) { const s = sunPos(jd); const a = toHorizon(s.ra, s.dec, jd, obs).alt; return a + refraction(a); }
+/**
+ * one night for an observer: samples every `step` minutes from local noon of the date to the next
+ * noon (jd0 is the Julian date of that noon): the target's apparent altitude and the Sun's.
+ * Returns { samples, rise, set, transit, status, best, needSun, darkMin }: status 'up' (rises or
+ * sets within the window), 'always' (above the horizon throughout), 'never' (below throughout);
+ * best: the highest it is while the sky is dark enough for this kind (the Moon, planets and bright
+ * stars: Sun below -6°; the rest: below -12°), or null when that never happens.
+ */
+export function nightOf(t, jd0, obs = OBSERVER, step = 10) {
+  const n = Math.round(24 * 60 / step), samples = [];
+  const needSun = t.kind === 'moon' || t.kind === 'planet' || t.kind === 'star' ? -6 : -12;
+  let best = null, top = null;
+  for (let i = 0; i <= n; i++) {
+    const jd = jd0 + i * step / 1440;
+    const L = locateAt(t, jd, obs), sa = sunAltAt(jd, obs);
+    samples.push({ jd, alt: L.alt, az: L.az, sun: sa });
+    if (!top || L.alt > top.alt) top = { jd, alt: L.alt, az: L.az };
+    if (sa < needSun && L.alt > 0 && (!best || L.alt > best.alt)) best = { jd, alt: L.alt, az: L.az };
+  }
+  let rise = null, set = null;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], b = samples[i];
+    if (a.alt <= 0 && b.alt > 0 && !rise) rise = a.jd + (b.jd - a.jd) * (-a.alt / (b.alt - a.alt));
+    if (a.alt > 0 && b.alt <= 0 && !set) set = a.jd + (b.jd - a.jd) * (a.alt / (a.alt - b.alt));
+  }
+  const up = samples.filter((x) => x.alt > 0).length;
+  const status = up === 0 ? 'never' : up === samples.length ? 'always' : 'up';
+  const darkMin = Math.min(...samples.map((x) => x.sun));
+  return { samples, rise, set, transit: top, status, best, needSun, darkMin };
+}
+/** the Julian date of local noon on a civil date at a place (tz hours east of UTC) */
+export function localNoon(y, m, d, tz) { return julian(y, m, d, 12 - tz); }
+/** a calendar date (UTC) from a Julian date (Meeus ch. 7) */
+export function calendar(jd) {
+  const z = Math.floor(jd + 0.5), f = jd + 0.5 - z;
+  let A = z;
+  if (z >= 2299161) { const al = Math.floor((z - 1867216.25) / 36524.25); A = z + 1 + al - Math.floor(al / 4); }
+  const B = A + 1524, C = Math.floor((B - 122.1) / 365.25), D = Math.floor(365.25 * C), E = Math.floor((B - D) / 30.6001);
+  const day = B - D - Math.floor(30.6001 * E) + f;
+  const m = E < 14 ? E - 1 : E - 13, y = m > 2 ? C - 4716 : C - 4715;
+  const d = Math.floor(day), h = (day - d) * 24;
+  return { y, m, d, h };
+}
+/** the illuminated fraction of a planet's disc and its phase angle (degrees), from the heliocentric geometry */
+export function planetPhase(id, jd) {
+  const p = helio(id, jd), E = helio('earth', jd);
+  const r = Math.hypot(p.x, p.y, p.z), R = Math.hypot(E.x, E.y, E.z), d = Math.hypot(p.x - E.x, p.y - E.y, p.z - E.z);
+  const i = Math.acos(Math.max(-1, Math.min(1, (r * r + d * d - R * R) / (2 * r * d)))) / DEG;
+  return { i, k: (1 + cos(i)) / 2 };
+}
 
 /** where a target is in the sky of this season's night at this hour */
 export function locate(t, jd) {

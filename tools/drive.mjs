@@ -89,6 +89,12 @@ export async function launch({ port = 9333, size = [1280, 720], gpu = false, hea
         windowsVirtualKeyCode: KEYS[k], nativeVirtualKeyCode: KEYS[k],
       });
     },
+    /** press and release a letter key the way a keyboard does when typing (it makes the character) */
+    async typeKey(k) {
+      const base = { key: k, code: `Key${k.toUpperCase()}`, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0), nativeVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) };
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', text: k, unmodifiedText: k, ...base });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+    },
     /** hold one or more keys down for a while, in real time */
     async hold(keys, ms) {
       const list = Array.isArray(keys) ? keys : [keys];

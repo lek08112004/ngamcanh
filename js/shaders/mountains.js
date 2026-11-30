@@ -27,6 +27,7 @@ uniform vec3 uSunCol;
 uniform vec3 uSunDir;
 uniform vec3 uAuroraTint;
 uniform vec3 uFogColor;
+uniform float uMist;        // extra fog density from the weather (0 in clear air), as on the ground
 uniform sampler2D uMtnMap;  // rg: normal.xz, b: occlusion, a: baked sun visibility (morning)
 uniform sampler2D uMtnDusk; // r: baked sun visibility for the sunset sun, g: for the sunrise sun
 uniform float uDusk;
@@ -199,6 +200,8 @@ void main(){
   float toSun = pow(max(dot(-V, uSunDir), 0.0), 4.0);
   vec3 haze = mix(uFogColor, uFogColor * 1.08 + vec3(0.30, 0.19, 0.06) * toSun, uDay);
   col = mix(col, haze, air);
+  float mist = 1.0 - exp(-dist * dist * uMist * uMist);
+  col = mix(col, uFogColor, mist);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

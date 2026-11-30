@@ -3,6 +3,7 @@
 // meadow is endless; the ground height and the clearings are evaluated on the GPU.
 import { curvesGLSL } from './terrain.js';
 import { CABIN, CAMP, GARDEN } from '../layout.js';
+import { SPOTS } from '../fishdata.js';
 import { lightGLSL } from './light.js';
 const windGLSL = /* glsl */ `
 vec2 windBend(vec2 wp, float seed, float t){
@@ -47,10 +48,15 @@ float grassFactor(vec2 w){
   float dF = distance(w, vec2(${CAMP.fire.x.toFixed(2)}, ${CAMP.fire.z.toFixed(2)}));
   float dT = distance(w, vec2(${CAMP.tent.x.toFixed(2)}, ${CAMP.tent.z.toFixed(2)}));
   if (dF < 1.9 || dT < 2.3) return 0.0;
+  // and the whole floor of the tent, corners too (its rectangle, turned with it)
+  vec2 dt = w - vec2(${CAMP.tent.x.toFixed(2)}, ${CAMP.tent.z.toFixed(2)});
+  if (abs(${Math.cos(CAMP.tent.yaw).toFixed(5)} * dt.x - ${Math.sin(CAMP.tent.yaw).toFixed(5)} * dt.y) < 1.8 && abs(${Math.sin(CAMP.tent.yaw).toFixed(5)} * dt.x + ${Math.cos(CAMP.tent.yaw).toFixed(5)} * dt.y) < 2.15) return 0.0;
   if (w.y < -30.0) {
     // nothing grows in the water or on the pebbles beside it
     float sd = abs(w.x - streamX(w.y)) - streamW(w.y);
     if (sd < 0.5) return 0.0;
+    // the fishing landings (fishcamp.js): trodden bare from the water back past the stool and the box
+    if (sd < 2.9 && (w.x - streamX(w.y)) * 1.0 > 0.0 && (${SPOTS.map((sp) => `abs(w.y - (${sp.z.toFixed(1)})) < 1.4`).join(' || ')})) return 0.0;
   }
   float f = 0.28 + 0.72 * min(smoothstep(2.2, 7.7, dF), smoothstep(2.6, 6.1, dT));
   f *= 0.46 + 0.54 * smoothstep(58.0, 72.0, distance(w, vec2(0.0, 8.0)));

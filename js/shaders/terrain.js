@@ -10,8 +10,8 @@ float streamX(float z){
   return 4.0 + 9.0 * sin(z * 0.028 + 0.4) + 3.0 * sin(z * 0.071 + 2.0) + 70.0 * exp(min((z + 18.0) * 0.11, 6.0));
 }
 float streamW(float z){
-  float d = (z + 95.0) / 14.0;
-  return 2.6 + 1.1 * sin(z * 0.05 + 1.0) + 5.0 * exp(-d * d);
+  float d = (z + 95.0) / 18.0;
+  return (6.0 + 1.5 * sin(z * 0.05 + 1.0)) * smoothstep(0.0, 1.0, (-z - 26.0) / 12.0) + 8.0 * exp(-d * d);
 }
 float pathX(float z){
   return 24.0 + 12.0 * sin(z * 0.024 + 2.2) + 4.0 * sin(z * 0.063 + 0.5);
@@ -28,7 +28,7 @@ float terrainH(vec2 p){
   float far = 16.0 * sat01((-z - 170.0) / 220.0);
   float back = 12.0 * sat01((z - 45.0) / 110.0);
   float dv = abs(x - streamX(z));
-  float level = sat01((dv - 2.0) / 14.0);
+  float level = sat01((dv - max(2.0, 0.75 * streamW(z))) / 14.0);
   float inValley = 1.0 - sat01((z + 50.0) / 25.0);
   r *= 1.0 - inValley * (1.0 - level);
   return r + hill + side + far + back - 0.6 * inValley * (1.0 - level);

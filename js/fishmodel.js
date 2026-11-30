@@ -175,8 +175,10 @@ const css = (c, k = 1, a = 1) => { const col = hex(c).multiplyScalar(k); return 
 function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const seedOf = (id) => [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
 
+// scale size by family, as a fraction of the fish's length (0: naked or scales too small to see)
+const SCALE = { salmonid: 0.0085, coregonid: 0.017, pike: 0.011, perch: 0.014, cyprinid: 0.022, smelt: 0.015, burbot: 0, stickle: 0, cottid: 0, eel: 0 };
 function coatTexture(fish, f) {
-  const W = 512, H = 256, s = fish.shape, L = fish.look;
+  const W = 1024, H = 512, s = fish.shape, L = fish.look;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
   const rnd = mulberry(seedOf(fish.id));
@@ -249,36 +251,102 @@ function coatTexture(fish, f) {
   if (p === 'stickle') both((m) => { g.strokeStyle = 'rgba(210,214,200,0.45)'; g.lineWidth = 2; for (let i = 0; i < 26; i++) { const x = 0.24 + i * 0.019; const [px, py] = at(x, -0.35, m), [, py2] = at(x, 0.45, m); g.beginPath(); g.moveTo(px, py); g.lineTo(px - 3, py2); g.stroke(); } });
   if (p === 'smelt') both((m) => { const [, py] = at(0, 0.02, m); g.fillStyle = 'rgba(236,244,246,0.85)'; g.fillRect(0.12 * W, py - 4, 0.8 * W, 8); });
   if (p === 'tench' || p === 'eel') { const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(0,0,0,0.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-  // scales: rows of faint crescents, except on the naked or tiny-scaled fish
-  const scaled = !['cottid', 'burbot', 'eel'].includes(s.fam) && p !== 'tench' && p !== 'stickle' && p !== 'stickle9';
-  if (scaled) {
-    const step = s.fam === 'pike' || s.fam === 'salmonid' || p === 'minnow' ? 6 : 9;
-    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 1;
-    for (let y = step; y < H; y += step) for (let x = W * 0.2 + ((y / step) % 2) * step * 0.5; x < W * 0.98; x += step * 1.2) {
-      g.beginPath(); g.arc(x, y, step * 0.62, -1.1, 1.1); g.stroke();
+  // countershading and a living skin: darker along the spine, a pale belly, a faint sheen along the
+  // flank of the silvery fish, and a fine mottle so no area is a flat fill
+  { const gb = g.createLinearGradient(0, 0, 0, H);
+    gb.addColorStop(0, 'rgba(0,0,0,0.22)'); gb.addColorStop(0.12, 'rgba(0,0,0,0)'); gb.addColorStop(0.88, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,0.22)');
+    g.fillStyle = gb; g.fillRect(0, 0, W, H);
+    if (['coregonid', 'cyprinid', 'smelt'].includes(s.fam) || p === 'silver') {
+      both((m) => { const [, y0] = at(0, -0.15, m), [, y1] = at(0, 0.25, m); const gs = g.createLinearGradient(0, Math.min(y0, y1), 0, Math.max(y0, y1)); gs.addColorStop(0, 'rgba(255,255,255,0)'); gs.addColorStop(0.5, 'rgba(235,240,245,0.16)'); gs.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gs; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); });
     }
+    const rm = mulberry(seedOf(fish.id) + 51);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = rm() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.04)'; g.fillRect(rm() * W, rm() * H, 1 + rm() * 2.5, 1 + rm() * 2.5); }
   }
+  // scales: overlapping rows, each one's free edge toward the tail. On the coat only their margins
+  // (a dark line and a light rim inside it); the relief goes into the bump map below, drawn tail
+  // first so each scale nearer the head lies over the one behind it. The head has none.
+  const headX = (f.head * 1.02 / f.tb) * W;
+  const bump = document.createElement('canvas'); bump.width = W; bump.height = H;
+  const bg = bump.getContext('2d');
+  bg.fillStyle = 'rgb(128,128,128)'; bg.fillRect(0, 0, W, H);
+  const sz = (SCALE[s.fam] || 0) * (p === 'tench' ? 0.5 : p === 'minnow' ? 0.6 : 1);
+  if (sz > 0) {
+    const sw = sz * kx, sh = sz * ky;                         // one scale on the canvas, in pixels
+    const dx = sw * 0.72, dy = sh * 0.86;                  // a scallop lattice: each column half a scale down from the next
+    const rows = Math.ceil(H / dy) + 1;
+    for (let x = W + dx; x > headX; x -= dx) {
+      for (let r = 0; r < rows; r++) {
+        const cy = r * dy + ((Math.round((W - x) / dx) % 2) ? dy * 0.5 : 0);
+        const shrink = 0.75 + 0.25 * Math.min(1, (x - headX) / (sw * 3));   // smaller toward the head
+        const rx = sw * 0.55 * shrink, ry = sh * 0.62 * shrink;
+        // a dome rising toward its free edge, round (a straight ramp drew vertical ridges along the back)
+        const gr = bg.createRadialGradient(x - rx * 0.7, cy, 0, x - rx * 0.7, cy, rx * 1.75);
+        gr.addColorStop(0, 'rgb(104,104,104)'); gr.addColorStop(0.8, 'rgb(170,170,170)'); gr.addColorStop(1, 'rgb(150,150,150)');
+        bg.fillStyle = gr; bg.beginPath(); bg.ellipse(x, cy, rx, ry, 0, 0, TAU); bg.fill();
+        // its free margin on the coat
+        g.strokeStyle = 'rgba(0,0,0,0.09)'; g.lineWidth = Math.max(1, sw * 0.05);
+        g.beginPath(); g.ellipse(x, cy, rx, ry, 0, -1.25, 1.25); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = Math.max(1, sw * 0.05);
+        g.beginPath(); g.ellipse(x - sw * 0.06, cy, rx * 0.9, ry * 0.9, 0, -1.1, 1.1); g.stroke();
+      }
+    }
+  } else {
+    // naked skin (burbot, eel, sculpins, sticklebacks): a soft, slightly wrinkled surface
+    const rk = mulberry(seedOf(fish.id) + 77);
+    for (let i = 0; i < 1400; i++) { const v = rk() < 0.5 ? 90 : 170; bg.fillStyle = `rgba(${v},${v},${v},0.18)`; bg.beginPath(); bg.ellipse(rk() * W, rk() * H, 2 + rk() * 6, 1 + rk() * 3, rk() * 3, 0, TAU); bg.fill(); }
+  }
+  // the head: smooth, a gill cover with a raised edge, a little lighter on the cheek
+  bg.fillStyle = 'rgb(136,136,136)'; bg.fillRect(0, 0, headX - 1, H);
+  both((m) => {
+    const [gx, gy] = at(f.head / f.tb, -0.55, m), [, gy2] = at(f.head / f.tb, 0.95, m);
+    bg.strokeStyle = 'rgb(205,205,205)'; bg.lineWidth = 5; bg.beginPath(); bg.moveTo(gx - 10, gy); bg.quadraticCurveTo(gx + 12, (gy + gy2) / 2, gx - 16, gy2); bg.stroke();
+    bg.strokeStyle = 'rgb(80,80,80)'; bg.lineWidth = 3; bg.beginPath(); bg.moveTo(gx - 4, gy); bg.quadraticCurveTo(gx + 18, (gy + gy2) / 2, gx - 10, gy2); bg.stroke();
+    const [cx0, cy0] = at(f.head * 0.55 / f.tb, 0.15, m);
+    const gc = g.createRadialGradient(cx0, cy0, 2, cx0, cy0, f.head * 0.5 * kx);
+    gc.addColorStop(0, 'rgba(255,250,240,0.05)'); gc.addColorStop(1, 'rgba(255,250,240,0)');
+    g.fillStyle = gc; g.fillRect(0, 0, headX + 20, H);
+  });
   // the lateral line, the gill cover, the mouth
   both((m) => {
     if (s.fam !== 'eel') { const [x0, y0] = at(f.head * 1.05 / f.tb, -0.25, m), [x1, y1] = at(0.98, 0.02, m); g.strokeStyle = 'rgba(30,30,30,0.28)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, y0 - (m ? -6 : 6), x1, y1); g.stroke(); }
-    const [gx, gy] = at(f.head / f.tb, -0.2, m), [, gy2] = at(f.head / f.tb, 0.9, m);
-    g.strokeStyle = 'rgba(20,18,14,0.38)'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx - 6, gy); g.quadraticCurveTo(gx + 6, (gy + gy2) / 2, gx - 8, gy2); g.stroke();
+    const [gx, gy] = at(f.head / f.tb, -0.55, m), [, gy2] = at(f.head / f.tb, 0.95, m);
+    g.strokeStyle = 'rgba(20,18,14,0.42)'; g.lineWidth = 3; g.beginPath(); g.moveTo(gx - 10, gy); g.quadraticCurveTo(gx + 12, (gy + gy2) / 2, gx - 16, gy2); g.stroke();
+    g.strokeStyle = 'rgba(150,60,50,0.18)'; g.lineWidth = 4; g.beginPath(); g.moveTo(gx - 6, gy + 6); g.quadraticCurveTo(gx + 16, (gy + gy2) / 2, gx - 12, gy2 - 4); g.stroke();   // the gills' red at the edge
     const [mx, my] = at(0, s.upjaw ? 0.05 : 0.25, m);
-    g.strokeStyle = 'rgba(30,20,16,0.6)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + (s.fam === 'pike' ? 0.16 : s.fam === 'cottid' ? 0.1 : 0.07) * W, my + (m ? -3 : 3)); g.stroke();
+    g.strokeStyle = 'rgba(30,20,16,0.6)'; g.lineWidth = 4; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + (s.fam === 'pike' ? 0.16 : s.fam === 'cottid' ? 0.1 : 0.07) * W, my + (m ? -5 : 5)); g.stroke();
+    const [nx, ny] = at(0.035 / f.tb, -0.25, m);                         // a nostril
+    g.fillStyle = 'rgba(20,16,12,0.55)'; g.beginPath(); g.ellipse(nx, ny, 3, 2.2, 0, 0, TAU); g.fill();
   });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+  t.anisotropy = 8;
+  bg.filter = 'blur(0.7px)'; bg.drawImage(bump, 0, 0);
+  const bt = new THREE.CanvasTexture(bump);
+  bt.anisotropy = 8;
+  return { map: t, bump: bt, scaled: sz > 0 };
 }
 function finTexture(fish) {
-  const W = 128, H = 64, L = fish.look, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const W = 256, H = 128, L = fish.look, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
+  // (the canvas's top is the fin's edge, its bottom the base on the body.) A translucent membrane,
+  // thinner toward the edge, between darker rays that split in two near it; colours a little less
+  // loud than the painted ones; a frayed edge.
+  const col = hex(L.fin).lerp(hex(L.side), 0.22);
+  const cs = (k, a) => { const q = col.clone().multiplyScalar(k); return `rgba(${Math.round(Math.min(1, q.r) * 255)},${Math.round(Math.min(1, q.g) * 255)},${Math.round(Math.min(1, q.b) * 255)},${a})`; };
   const gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, css(L.fin, 0.85)); gr.addColorStop(1, css(L.fin, 1.25, 0.55));
+  gr.addColorStop(0, cs(0.9, 0.30)); gr.addColorStop(0.35, cs(0.95, 0.55)); gr.addColorStop(1, cs(1.1, 0.85));
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(30,24,18,0.45)'; g.lineWidth = 1.2;
-  for (let x = 3; x < W; x += 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 2, H); g.stroke(); }
+  const rr = mulberry(seedOf(fish.id) + 23);
+  for (let x = 4; x < W; x += 9) {
+    const j = (rr() - 0.5) * 3;
+    g.strokeStyle = cs(0.6, 0.85); g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x + j, H); g.lineTo(x + j + 2, H * 0.32); g.stroke();
+    g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(x + j + 2, H * 0.32); g.lineTo(x + j, 0); g.moveTo(x + j + 2, H * 0.32); g.lineTo(x + j + 5, 0); g.stroke();
+  }
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 60; i++) { g.beginPath(); g.ellipse(rr() * W, rr() * 5, 2 + rr() * 5, 2 + rr() * 4, 0, 0, TAU); g.fill(); }
+  g.globalCompositeOperation = 'source-over';
   const rnd = mulberry(seedOf(fish.id) + 99);
   if (['pike', 'grayling', 'zander', 'ruffe', 'laketr', 'sculpin', 'sculpin2', 'trout'].includes(L.pat)) {
     g.fillStyle = L.pat === 'grayling' ? 'rgba(160,40,90,0.7)' : 'rgba(30,22,14,0.55)';
@@ -291,24 +359,29 @@ function finTexture(fish) {
   return t;
 }
 function perchDorsalTexture(base) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const W = base.image.width, H = base.image.height, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); g.drawImage(base.image, 0, 0);
-  g.fillStyle = 'rgba(10,10,12,0.9)'; g.beginPath(); g.ellipse(112, 34, 14, 18, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(10,10,12,0.9)'; g.beginPath(); g.ellipse(W * 0.875, H * 0.53, W * 0.11, H * 0.28, 0, 0, TAU); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function edgeTexture(base, color) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const W = base.image.width, H = base.image.height, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); g.drawImage(base.image, 0, 0);
-  g.fillStyle = color; g.fillRect(0, 0, 12, 64);
+  g.fillStyle = color; g.fillRect(0, 0, W * 0.094, H);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function eyeTexture(iris) {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = iris; g.fillRect(0, 0, 64, 64);
-  const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0.35, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.35)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#050505'; g.beginPath(); g.arc(32, 32, 15, 0, TAU); g.fill();
+  const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d'), m = S / 2;
+  // a dark rim, a golden iris with fine radial fibres, a large round pupil, the glint of a wet cornea
+  g.fillStyle = '#141210'; g.fillRect(0, 0, S, S);
+  const ir = g.createRadialGradient(m, m, 14, m, m, 52);
+  ir.addColorStop(0, css(iris, 1.25)); ir.addColorStop(0.6, css(iris, 1.0)); ir.addColorStop(1, css(iris, 0.45));
+  g.fillStyle = ir; g.beginPath(); g.arc(m, m, 52, 0, TAU); g.fill();
+  for (let i = 0; i < 90; i++) { const a = i * 0.0698; g.strokeStyle = i % 2 ? 'rgba(255,240,200,0.12)' : 'rgba(40,30,10,0.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(m + Math.cos(a) * 26, m + Math.sin(a) * 26); g.lineTo(m + Math.cos(a) * 50, m + Math.sin(a) * 50); g.stroke(); }
+  g.fillStyle = '#030303'; g.beginPath(); g.ellipse(m + 2, m, 27, 25, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.ellipse(m - 10, m - 12, 7, 5, -0.6, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(m + 12, m + 10, 3, 0, TAU); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -350,9 +423,18 @@ function parts(fish) {
   const s = fish.shape, f = { ...FAM[s.fam] };
   if (s.head) f.head *= s.head;
   const silver = ['silver', 'smelt'].includes(fish.look.pat) || s.fam === 'coregonid';
-  const bodyMat = new THREE.MeshStandardMaterial({ map: coatTexture(fish, f), roughness: s.fam === 'cottid' || s.fam === 'burbot' || s.fam === 'eel' ? 0.42 : 0.3, metalness: silver ? 0.35 : 0.12 });
+  const coat = coatTexture(fish, f);
+  const slimy = s.fam === 'cottid' || s.fam === 'burbot' || s.fam === 'eel';
+  // a wet skin: a clear coat over it (the slime), the scales in relief, and on the silvery fish
+  // (whitefish, vendace, smelt, the cyprinids' flanks) the thin-film shimmer of guanine in the scales
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    map: coat.map, bumpMap: coat.bump, bumpScale: coat.scaled ? 1.2 : 0.8,
+    roughness: slimy ? 0.5 : 0.42, metalness: silver ? 0.45 : s.fam === 'cyprinid' ? 0.22 : 0.1,
+    clearcoat: slimy ? 0.9 : 0.6, clearcoatRoughness: slimy ? 0.12 : 0.2,
+    iridescence: silver ? 0.55 : s.fam === 'cyprinid' || s.fam === 'salmonid' ? 0.25 : 0, iridescenceIOR: 1.33, iridescenceThicknessRange: [180, 480],
+  });
   const finTex = finTexture(fish);
-  const finMat = new THREE.MeshStandardMaterial({ map: finTex, roughness: 0.55, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false });
+  const finMat = new THREE.MeshStandardMaterial({ map: finTex, roughness: 0.5, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false });
   const geos = [];
   const add = (geo, mat) => geos.push([geo, mat]);
   add(bodyGeometry(f, s), bodyMat);
@@ -382,7 +464,7 @@ function parts(fish) {
   }
   // eyes
   const eyeR = 0.017 * f.eye * (s.eye || 1) * (s.fam === 'stickle' ? 1.3 : 1);
-  const eyeMat = new THREE.MeshStandardMaterial({ map: eyeTexture(fish.look.eye || (s.fam === 'pike' ? '#c8b44a' : s.fam === 'perch' ? '#c89a3a' : '#c9c2a2')), roughness: 0.08, metalness: 0.2 });
+  const eyeMat = new THREE.MeshPhysicalMaterial({ map: eyeTexture(fish.look.eye || (s.fam === 'pike' ? '#c8b44a' : s.fam === 'perch' ? '#c89a3a' : '#c9c2a2')), roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 });
   const eu = f.head * (s.fam === 'pike' ? 0.72 : s.fam === 'cottid' ? 0.5 : 0.45);
   const [et, , ew] = section(f, s, eu);
   const eyeGeo = new THREE.SphereGeometry(eyeR, 16, 12);
