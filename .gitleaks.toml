@@ -1,0 +1,14 @@
+# Secret scan (gitleaks, run by .github/workflows/ci.yml over the whole history).
+# All of gitleaks' default rules apply. Allowed, and only these:
+#   - the Supabase *publishable* key: it is meant to ship to every browser (row level security protects
+#     the data), so the site carries it in js/cloud.js. A service_role / sb_secret_ key is never allowed.
+#   - tools/guard.mjs, which holds the patterns it searches for, not real keys.
+title = "aurora-vale"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "public keys by design, and the guard's own patterns"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
+paths = ['''^tools/guard\.mjs$''']
