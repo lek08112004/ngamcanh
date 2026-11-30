@@ -20,13 +20,12 @@
 // atlas.cur (the chapter in progress, JSON), atlas.works (workshop); chapters played go into
 // sky.myth ('line:n', as before), chapters read into sky.read.
 import { WEAVES, LINES, lineById, consById, starsOf, EXTRA, LYRA_LETTERS } from './data.js';
-import { drawPlate, meander, BRONZE } from './art.js';
+import { drawPlate, meander } from './art.js';
 import { createWorkshop } from './workshop.js';
 
 const DEG = Math.PI / 180;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const btn = (text, cls = 'at-btn', title) => { const b = el('button', cls, text); b.type = 'button'; if (title) b.title = title; return b; };
-const hash = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function rng(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 /** angular distance in degrees between two (ra hours, dec degrees) */
 export function sep(a, b) {

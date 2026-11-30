@@ -10,5 +10,11 @@
     "check:party": "node tools/check.mjs party",
     "fps": "node tools/check.mjs fps"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "globals": "17.14.0"
+  }
 }
