@@ -14,7 +14,7 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "eslint": "9.39.5",
-    "globals": "17.14.0"
+    "eslint": "10.16.0",
+    "globals": "17.15.0"
   }
 }
