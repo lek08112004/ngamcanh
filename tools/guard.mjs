@@ -33,6 +33,7 @@ const FORBIDDEN_PATH = [
 ];
 const DEPLOY_ONLY = [
   [/^tools\//, 'developer tools are not part of the site'],
+  [/^tests\//, 'tests are not part of the site'],
   [/^node_modules\//, 'node_modules'],
   [/^\.github\//, 'workflows are not part of the site'],
   [/^(package(-lock)?\.json|eslint\.config\.js)$/, 'developer files are not part of the site'],
@@ -47,7 +48,7 @@ const SECRET = [
   [/eyJhbGciOi[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]*cm9sZSI6InNlcnZpY2Vfcm9sZS/, 'JWT with role service_role'],
 ];
 // files allowed to *talk about* service_role (docs and SQL that explain why it is never used)
-const MAY_MENTION = /^(docs\/|supabase\/|SECURITY\.md|CONTRIBUTING\.md|README\.md|\.gitleaks\.toml|tools\/guard\.mjs|js\/cloud\.js|js\/account\.js)/;
+const MAY_MENTION = /^(docs\/|supabase\/|SECURITY\.md|CONTRIBUTING\.md|README\.md|\.gitleaks\.toml|tools\/guard\.mjs|js\/core\/cloud\.js|js\/ui\/account\.js)/;
 
 for (const f of files) {
   for (const [re, why] of FORBIDDEN_PATH) if (re.test(f)) bad(f, why);

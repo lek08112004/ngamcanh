@@ -11,10 +11,10 @@ import { Pass } from 'three/addons/postprocessing/Pass.js';
 import {
   makeRng, terrainH, mountainRise, createTerrain, createMountains, createCabin, createFence,
   createRocks, createGrass, createFireflies, createCamp, createSnow, createRain, streamX, streamW, ROCK_SPOTS, CAMP_SEATS, FENCE_RUNS,
-} from './world.js';
+} from './world/world.js';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-import { createGarden, createBeds, createSignposts, GARDEN_TREES, GARDEN_ARCH, GARDEN_BENCH, BENCH_LANTERN, walkFlowerAt, nearBench, LOD_NEAR } from './flora.js';
-import { CABIN, CAMP, GARDEN, BOUNDS } from './layout.js';
+import { createGarden, createBeds, createSignposts, GARDEN_TREES, GARDEN_ARCH, GARDEN_BENCH, BENCH_LANTERN, walkFlowerAt, nearBench, LOD_NEAR } from './world/flora.js';
+import { CABIN, CAMP, GARDEN, BOUNDS } from './core/layout.js';
 import { createParty } from './app/party.js';
 import { createCompass } from './app/compass.js';
 import { createSkyLabels } from './app/skylabels.js';
@@ -24,47 +24,48 @@ import { createNotes } from './app/notes.js';
 import { createSkyPlaces } from './app/skyplaces.js';
 import { tiersFor, detectTier, pixelRange, isCoarse, isLowPower } from './app/quality.js';
 import { createMeteors } from './app/meteors.js';
-import { Soundscape } from './audio.js';
-import { StardustGame, CONSTELLATIONS, WEAVE_ORDER } from './game.js';
-import { LORE, THREADS, SEASON_SKY, starOfFlower } from './lore.js';
-import { Story, CHAPTERS, FLOWERS } from './story.js';
-import { store } from './store.js';
-import * as cloud from './cloud.js';
-import { SHELF, pagesOf } from './library.js';
-import { WorldClock, SEASONS, PHASES, SEASON_LIGHT, clockText, bedFlowerAt, sunAt } from './seasons.js';
-import { createCabinRoom, ROOM_LAYER } from './cabinroom.js';
-import { createDwelling, TEAS, HOME_DECOR } from './dwelling.js';
-import { createAccount } from './account.js';
-import { MUSIC_MODES } from './music.js';
-import { createMap } from './map.js';
-import { createAlbum } from './album.js';
-import { createShelfUI } from './shelfui.js';
-import { memoriesFrom } from './memories.js';
-import { Weather, KINDS as WEATHER } from './weather.js';
-import { createWriting } from './writing.js';
-import { ACTIONS, translate, keyOf, keyName, bind, resetKeys, label as actionLabel, look, withKeys } from './controls.js';
-import { createCorgi } from './corgi.js';
-import { createCat } from './cat.js';
-import { createMind, MARKS, HABITS, bondLevel } from './catmind.js';
-import { createCatProps, createToy } from './catprops.js';
-import { createNameTag } from './nametag.js';
-import { createSnowman } from './snowman.js';
-import { MoverShadow } from './movers.js';
-import { createPastimes, TEA_SEAT, DECOR } from './pastimes.js';
-import { createFishing } from './fishing.js';
-import { createFishUI } from './fishui.js';
-import { fishById } from './fishdata.js';
-import { createFishBook } from './fishbook.js';
-import { createJournalNav } from './journalnav.js';
-import { createTelescope, SCOPE } from './telescope.js';
-import { TARGETS } from './astro.js';
-import { createSkyBook } from './skybook.js';
-import { createOrrery } from './orrery.js';
-import { createMenu, popover, icon as menuIcon } from './menu.js';
-import { menuContent } from './menucontent.js';
-import { createTrail } from './trail.js';
-import { createFishCamps } from './fishcamp.js';
-import { createRiver } from './river.js';
+import { Soundscape } from './audio/audio.js';
+import { StardustGame, CONSTELLATIONS, WEAVE_ORDER } from './sky/game.js';
+import { LORE, THREADS, SEASON_SKY, starOfFlower } from './sky/lore.js';
+import { Story, CHAPTERS, FLOWERS } from './home/story.js';
+import { store } from './core/store.js';
+import * as cloud from './core/cloud.js';
+import { SHELF, pagesOf } from './home/library.js';
+import { WorldClock, SEASONS, PHASES, SEASON_LIGHT, clockText, bedFlowerAt, sunAt } from './core/seasons.js';
+import { createCabinRoom, ROOM_LAYER } from './home/cabinroom.js';
+import { createDwelling, TEAS, HOME_DECOR } from './home/dwelling.js';
+import { createAccount } from './ui/account.js';
+import { MUSIC_MODES } from './audio/music.js';
+import { createMap } from './ui/map.js';
+import { createAlbum } from './ui/album.js';
+import { createShelfUI } from './ui/shelfui.js';
+import { memoriesFrom } from './home/memories.js';
+import { Weather, KINDS as WEATHER } from './world/weather.js';
+import { createWriting } from './ui/writing.js';
+import { translate, keyOf, keyName, look, withKeys } from './core/controls.js';
+import { createControlsUI } from './ui/controlsui.js';
+import { createCorgi } from './animals/corgi.js';
+import { createCat } from './animals/cat.js';
+import { createMind, MARKS, HABITS, bondLevel } from './animals/catmind.js';
+import { createCatProps, createToy } from './animals/catprops.js';
+import { createNameTag } from './animals/nametag.js';
+import { createSnowman } from './animals/snowman.js';
+import { MoverShadow } from './world/movers.js';
+import { createPastimes, TEA_SEAT, DECOR } from './home/pastimes.js';
+import { createFishing } from './fishing/fishing.js';
+import { createFishUI } from './fishing/fishui.js';
+import { fishById } from './fishing/fishdata.js';
+import { createFishBook } from './fishing/fishbook.js';
+import { createJournalNav } from './ui/journalnav.js';
+import { createTelescope, SCOPE } from './sky/telescope.js';
+import { TARGETS } from './sky/astro.js';
+import { createSkyBook } from './sky/skybook.js';
+import { createOrrery } from './sky/orrery.js';
+import { createMenu, popover, icon as menuIcon } from './ui/menu.js';
+import { menuContent } from './ui/menucontent.js';
+import { createTrail } from './world/trail.js';
+import { createFishCamps } from './world/fishcamp.js';
+import { createRiver } from './world/river.js';
 import { lineById as atlasLine } from './atlas/data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -173,6 +174,7 @@ const shared = {
     uMoverMatrix: { value: new THREE.Matrix4() },
     uMoverOn: { value: 0 },
     uMoverTexel: { value: 1 / 1024 },
+    uWeather: { value: new THREE.Vector4(0, 0.15, 0, 0) },   // wet, wind, cloud, rain (weather.js; set in applyDay)
   },
   aurora: {
     uDay,
@@ -430,7 +432,9 @@ life.tent.setOpen(store.get('home.flap', true));
 // Winter lays snow on the tops of things: every built thing outdoors (cabin, tent, fence, rocks,
 // bench, signposts, tree limbs) whitens where its surface faces the sky, in a ragged edge. One
 // small addition to each material's own shader; it costs nothing while uSnowCover is 0.
-const uSnowCover = { value: 0 };
+// Rain does the same with water (uWetCover = weather.wet outside winter): wood, stone and canvas
+// darken where the rain reaches them (everything but the undersides) and take on a wet sheen.
+const uSnowCover = { value: 0 }, uWetCover = { value: 0 };
 function snowy(mat) {
   if (!mat || !mat.isMeshStandardMaterial || mat.userData.snowy) return;
   mat.userData.snowy = true;
@@ -438,12 +442,14 @@ function snowy(mat) {
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
     sh.uniforms.uSnowCover = uSnowCover;
+    sh.uniforms.uWetCover = uWetCover;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSnowW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvSnowW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uSnowCover;
+uniform float uWetCover;
 varying vec3 vSnowW;
 float snHash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float snNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -456,9 +462,16 @@ if (uSnowCover > 0.001) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.59, 0.65) * (0.92 + 0.16 * sn), cover);
   roughnessFactor = mix(roughnessFactor, 0.72, cover);
   metalnessFactor = mix(metalnessFactor, 0.0, cover);
+}
+if (uWetCover > 0.001) {
+  float upW = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  float wn = snNoise(vSnowW.xz * 3.0 + vSnowW.y * 5.0);
+  float wet = uWetCover * smoothstep(-0.45, 0.15, upW + (wn - 0.5) * 0.3);   // the undersides stay dry
+  diffuseColor.rgb *= 1.0 - 0.34 * wet;
+  roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.30), 0.8 * wet);
 }`);
   };
-  mat.customProgramCacheKey = () => `snow|${prevKey}`;
+  mat.customProgramCacheKey = () => `snow2|${prevKey}`;
   mat.needsUpdate = true;
 }
 for (const root of [cabin.group, camp.group, fence, rocks, garden, signposts]) {
@@ -554,7 +567,6 @@ const SPOTS = [
   { id: 'bench', name: 'Ghế dưới anh đào', x: GARDEN_BENCH.x + Math.sin(GARDEN_BENCH.yaw) * 0.05, z: GARDEN_BENCH.z + Math.cos(GARDEN_BENCH.yaw) * 0.05, eye: 1.12, yaw: Math.atan2(Math.sin(GARDEN_BENCH.yaw), -Math.cos(GARDEN_BENCH.yaw)) / DEG, pitch: -2, fov: 1.15 },
 ];
 const camTarget = camBase.clone();
-let spotIndex = 0;
 
 /* ----------------------------------------------------------------- walking */
 // W A S D / arrows (or the on-screen stick) to walk, Shift to run. 1 unit = 1 metre.
@@ -749,7 +761,6 @@ function goSpot(i, pose = true) {
   if (indoor.on) leaveRoom();                  // a place outside: you step out of the cabin first
   if (tentIn.on) { if (pastime.kind) endPastime('now'); else leaveTent(true); }   // (or out of the tent)
   setStroll(false);
-  spotIndex = i;
   walker.on = false;
   const sp = SPOTS[i];
   camTarget.set(sp.x, terrainH(sp.x, sp.z) + sp.eye, sp.z);
@@ -813,7 +824,6 @@ resize();
 const pointer = { x: 0, y: 0.2, sx: 0, sy: 0.2, touch: false };
 const pointers = new Map();
 let pinchDist = 0;
-let lookSpeed = look.speed, lookInvert = look.invert;
 let dragMoved = 0;
 let lastMove = performance.now();
 
@@ -849,9 +859,9 @@ canvas.addEventListener('pointermove', (e) => {
   dragMoved += Math.abs(dx) + Math.abs(dy);
   if (pointers.size === 1) {
     if (dragMoved > 4) { setTour(false); setStroll(false); aim.userAt = performance.now(); aim.soft = 0; }
-    const degPerPx = view.fov / innerHeight * lookSpeed;          // (Tuỳ chỉnh → Điều khiển: độ nhạy, đảo trục)
+    const degPerPx = view.fov / innerHeight * look.speed;          // (Tuỳ chỉnh → Điều khiển: độ nhạy, đảo trục)
     view.yawT -= dx * degPerPx;
-    view.pitchT = clamp(view.pitchT + dy * degPerPx * (lookInvert ? -1 : 1), Math.min(LIMIT.pitchMin, view.pitchT), LIMIT.pitchMax);
+    view.pitchT = clamp(view.pitchT + dy * degPerPx * (look.invert ? -1 : 1), Math.min(LIMIT.pitchMin, view.pitchT), LIMIT.pitchMax);
   } else if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -1052,6 +1062,9 @@ function applyDay(dt) {
     eyeAdapt += (want - eyeAdapt) * (frames < 4 || REDUCED ? 1 : 1 - Math.exp(-dt / 1.6)); }
   renderer.toneMappingExposure = lerp(1.12, 1.04) * (1 - 0.10 * w[3] * d) * eyeAdapt;       // snow is bright: hold the highlights
   audio.setRain(weather.rain * (1 - w[3]));
+  // wet ground, wind, cloud, rain for the shaders (light.js uWeather) and the built things (wetWood)
+  shared.light.uWeather.value.set(weather.wet * (1 - w[3]), weather.wind, cl, weather.rain * (1 - w[3]));
+  uWetCover.value = weather.wet * (1 - w[3]);
   fishCamps.update(Math.min(1, Math.max(0, 1 - d * 1.4)), camBase.x, camBase.z);
   river.update(shared.uTime.value, w[3] > 0.5);
   applySeason(w);
@@ -1059,7 +1072,7 @@ function applyDay(dt) {
   // The shadow map is drawn and reused. It goes stale when the sun has moved a twentieth of a
   // degree or the plantings change height (a new season); then it is redrawn, at most every
   // other frame, until things settle. (It used to wait for a third of a degree: with the clock
-  // running every shadow then jumped a hand's breadth twice a second, which the owner saw as
+  // running every shadow then jumped a hand's breadth twice a second, which read as
   // juddering. Measured on the 780M, a redraw does not lengthen the frame it happens in.)
   if (Q.shadow) {
     const moved = _sunWas.distanceToSquared(shared.uSunDir.value) > 8e-7 || !_seasonWas.equals(shared.uSeason.value);
@@ -1888,7 +1901,7 @@ const TEA_LINES = [
 ];
 
 /** its sounds: near you only, in the same place as you, never piled up */
-let purrUntil = 0, meowAt = -1e9;
+let meowAt = -1e9;
 function catSound(kind, arg) {
   if (!started || cat.inside !== indoor.on) return;
   const d = cat.distanceTo(camBase.x, camBase.z);
@@ -1896,14 +1909,13 @@ function catSound(kind, arg) {
   const rel = wrapYaw(Math.atan2(cat.x - camBase.x, -(cat.z - camBase.z)) / DEG - view.yaw);
   const pan = clamp(rel / 60, -1, 1), near = clamp(1.6 - d * 0.5, 0, 1);
   const now = performance.now();
-  if (kind === 'purr') { audio.purr(pan, near, arg || 3); purrUntil = now + (arg || 3) * 1000; }
+  if (kind === 'purr') { audio.purr(pan, near, arg || 3); }
   else if (kind === 'meow') { if (now - meowAt < 30000) return; meowAt = now; audio.meow(pan, near, arg !== false); }
   else if (kind === 'tap') audio.tap(pan, near);
 }
 /** you and it are no longer in the same place (a door): the purr fades, the wool is put away */
 function catLeftSpace() {
   audio.purrStop();
-  purrUntil = 0;
   if (toy.active) { toy.active = false; toy.mesh.visible = false; }
   setSeat(false, true);
   openCatMenu(false);
@@ -2018,7 +2030,7 @@ function greetSnowman() {
   toast(who.greet());
   story.note(`${who === snowman ? 's' : 'n'}:${clock.seasonIndex}`);
 }
-/* the shelf on the garden bench (js/library.js, plus the owner's own books when private/ is there); where you left each one is saved */
+/* the shelf on the garden bench (js/home/library.js, plus the private books when private/ is there); where you left each one is saved */
 const bookEl = $('book');
 function shelfCtx() {
   const si = clock.seasonIndex;
@@ -2032,7 +2044,7 @@ function shelfCtx() {
 // the shelf and the page (shelfui.js): drawing, turning, bookmarks; opening and closing stay here
 const shelf = createShelfUI({ $, store, audio, note: (id) => story.note(id), shelfCtx });
 const { book, bookOf, renderShelf, showShelf, openVolume, turnPage, paintPaper } = shelf;
-// The owner's own full books live in private/ (git-ignored: never committed or deployed). When
+// Private full books live in private/ (git-ignored: never committed or deployed). When
 // the folder is there, its book joins the shelf; when it is not (any public copy), nothing happens.
 import('../private/money/book.js').then(({ default: b }) => {
   if (!b || !Array.isArray(b.pages) || SHELF.some((x) => x.id === b.id)) return;
@@ -3154,94 +3166,13 @@ const dockRows = (secId) => [...$(secId).closest('.dock-sec').querySelectorAll('
 const timeRow = $('timeSlider').closest('.dock-row'), seasonRow = $('seasonChips').closest('.dock-row');
 const weatherRow = $('weatherChips').closest('.dock-row');   // (held: while the menu has it, it is out of the document)
 const soundRows = dockRows('dockSound');
-// "Điều khiển": the keys (they cannot be changed yet) and the hints card
-// "Điều khiển": how dragging turns the view, and every key, changeable (controls.js). The guide's
-// key list (#guideKeys) is drawn from the same table, so both always show the real keys.
-const controlsBox = document.createElement('div');
-controlsBox.className = 'm-keys';
-controlsBox.id = 'controlsBox';
-let rebinding = '';
-function renderControls() {
-  controlsBox.textContent = '';
-  const lookRow = document.createElement('div');
-  lookRow.className = 'dock-row';
-  const lab = document.createElement('label'); lab.className = 'label'; lab.htmlFor = 'lookSpeed'; lab.textContent = 'Độ nhạy khi kéo';
-  const r = document.createElement('input'); r.type = 'range'; r.id = 'lookSpeed'; r.min = '40'; r.max = '250'; r.value = String(Math.round(lookSpeed * 100));
-  r.setAttribute('aria-valuetext', `${Math.round(lookSpeed * 100)} %`);
-  r.addEventListener('input', () => { look.speed = Number(r.value) / 100; lookSpeed = look.speed; r.setAttribute('aria-valuetext', `${r.value} %`); });
-  const inv = document.createElement('button'); inv.type = 'button'; inv.className = 'chip'; inv.id = 'lookInvert';
-  const syncInv = () => { inv.setAttribute('aria-pressed', String(lookInvert)); inv.textContent = lookInvert ? 'Đảo trục dọc: bật' : 'Đảo trục dọc: tắt'; };
-  inv.addEventListener('click', () => { look.invert = !lookInvert; lookInvert = look.invert; syncInv(); });
-  syncInv();
-  lookRow.append(lab, r, inv);
-  const msg = document.createElement('p'); msg.className = 'fineprint'; msg.id = 'keysMsg'; msg.setAttribute('aria-live', 'polite');
-  const table = document.createElement('dl');
-  table.className = 'keys-table';
-  for (const [a] of ACTIONS) {
-    const dt = document.createElement('dt');
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip key-chip'; b.dataset.action = a;
-    b.textContent = rebinding === a ? 'Bấm phím mới…' : keyName(keyOf(a));
-    b.setAttribute('aria-label', `${actionLabel(a)}: phím ${keyName(keyOf(a))}. Bấm để đổi`);
-    if (rebinding === a) { b.classList.add('listening'); b.setAttribute('aria-live', 'polite'); }
-    b.addEventListener('click', () => { rebinding = rebinding === a ? '' : a; renderControls(); const again = controlsBox.querySelector(`[data-action="${a}"]`); if (again) again.focus(); });
-    dt.append(b);
-    const dd = document.createElement('dd'); dd.textContent = actionLabel(a);
-    table.append(dt, dd);
-  }
-  const fixed = document.createElement('p');
-  fixed.className = 'fineprint';
-  fixed.textContent = 'Cố định: Esc đóng lớp trên cùng (bảng, sách, đứng dậy); phím mũi tên đi bộ và lật trang; 1–6 sáu việc với Choco (lúc khác 1–5 đổi sắc trời); ? mở Hướng dẫn. Kéo chuột hoặc vuốt để nhìn quanh, cuộn hoặc chụm hai ngón để phóng to. Trong kính thiên văn và Đài mô phỏng, phím của chúng là cố định.';
-  const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'chip'; reset.id = 'keysReset'; reset.textContent = '↺ Khôi phục phím và độ nhạy mặc định';
-  reset.addEventListener('click', () => { resetKeys(); look.speed = 1; look.invert = false; lookSpeed = 1; lookInvert = false; rebinding = ''; renderControls(); renderGuideKeys(); syncKbd(); $('keysMsg').textContent = 'Đã về mặc định'; });
-  controlsBox.append(lookRow, msg, table, fixed, reset);
-}
-// while a key is being chosen, the next key press is taken here and nowhere else (Esc cancels)
-addEventListener('keydown', (e) => {
-  if (!rebinding) return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  const a = rebinding;
-  rebinding = '';
-  const key = e.key.toLowerCase();
-  const r = key === 'escape' ? { ok: false, text: 'Đã thôi, phím giữ nguyên' } : bind(a, key);
-  actKind = '#'; poseSig = null;                        // the buttons' key hints are redrawn with the new keys
-  renderControls();
-  renderGuideKeys();
-  syncKbd();
-  $('keysMsg').textContent = r.text;
-  const b = controlsBox.querySelector(`[data-action="${a}"]`);
-  if (b) b.focus();
-}, { capture: true });
-/** the guide's list of keys (Sổ tay → Hướng dẫn), from the same table */
-function renderGuideKeys() {
-  const dl = $('guideKeys');
-  if (!dl) return;
-  dl.textContent = '';
-  const row = (k, text) => { const dt = document.createElement('dt'); for (const part of k) { const kb = document.createElement('kbd'); kb.textContent = part; dt.append(kb, ' '); } const dd = document.createElement('dd'); dd.textContent = text; dl.append(dt, dd); };
-  row([keyName(keyOf('forward')), keyName(keyOf('left')), keyName(keyOf('back')), keyName(keyOf('right'))], `đi bộ (hoặc phím mũi tên); giữ ${keyName(keyOf('run'))} để chạy`);
-  for (const [a, text] of ACTIONS) if (!['forward', 'back', 'left', 'right', 'run'].includes(a)) row([keyName(keyOf(a))], text);
-  row(['Esc'], 'đóng lớp trên cùng: bảng, sách, đứng dậy, ra khỏi nhà hay lều');
-  row(['1', '6'], 'sáu việc với Choco khi menu của nó đang mở (lúc khác 1–5 đổi sắc trời)');
-  row(['?'], 'mở hướng dẫn này');
-}
-/** every key named in the guide and the cards (index.html marks them data-act) shows the key in use */
-const guideWords = new Map();     // each sentence of the guide as written (with the default keys)
-function syncKbd() {
-  for (const kb of document.querySelectorAll('kbd[data-act]')) kb.textContent = keyName(keyOf(kb.dataset.act));
-  // the guide's sentences ("Vào nhà · E", "bấm E"...) are re-said from what was written, with the keys in use
-  for (const root of document.querySelectorAll('.howto, #homeTip')) {
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let n = w.nextNode(); n; n = w.nextNode()) {
-      if (n.parentElement && n.parentElement.closest('kbd, #guideKeys')) continue;
-      if (!guideWords.has(n)) guideWords.set(n, n.nodeValue);
-      const t = withKeys(guideWords.get(n));
-      if (n.nodeValue !== t) n.nodeValue = t;
-    }
-  }
-  if (typeof renderStory === 'function') renderStory(false);
-}
-renderControls();
-renderGuideKeys();
-syncKbd();
+// "Điều khiển": how dragging turns the view, and every key, changeable (ui/controlsui.js); the
+// guide's key list and every key named in the guide follow it
+const controlsUi = createControlsUI({
+  onKeysChanged: () => { actKind = '#'; poseSig = null; },     // the buttons' key hints are redrawn with the new keys
+  afterSync: () => renderStory(false),
+});
+const controlsBox = controlsUi.box;
 const storyRow = document.createElement('div');
 storyRow.className = 'dock-row';
 storyRow.innerHTML = '<span class="label">Thẻ gợi ý</span>';
@@ -3703,7 +3634,7 @@ function savePhoto() {
   f.classList.add('go');
 }
 
-// ?debug=1 hands the page's state to the developer tools (tools/check.mjs reads it).
+// ?debug=1 hands the page's state to the developer tools (the suites in tests/ read it).
 if (query.has('debug')) {
   window.__av = {
     camBase, view, walker, trek, party, friends, fire, tier, story, game, stroll, clock, store, rest, beds, garden, scene, rocks: ROCK_SPOTS,
@@ -3723,14 +3654,14 @@ if (query.has('debug')) {
     applyShed, setPriority, adapt: () => adapt,
     mergeOutput,
     pastime, pastimes, startTea, startChair, endPastime, TEA_SEAT, saveView, goView, setDecor,
-    // the parts of the picture, so tools/costs.mjs can switch each off and time the frame
+    // the parts of the picture, so tools/perf/costs.mjs can switch each off and time the frame
     parts: () => ({ composer, lensPass, bloom, grass, beds, garden, sky, starPoints, mountainsMesh, terrainMesh, finalPass, movers }),
   };
 }
 
 /* --------------------------------------------------------- shader warm-up */
 // three.js builds a material's shader program the first time it is drawn. Measured on the 780M
-// (tools/hitch.mjs): the first step into the cabin stalled the page 3.3 s (15 programs built on
+// (tools/perf/hitch.mjs): the first step into the cabin stalled the page 3.3 s (15 programs built on
 // the spot), the first step back out 0.5 s, the first winter 0.08 s. So shortly after the first
 // frame, while the intro or the valley is on screen, those programs are built in the background
 // with compileAsync (KHR_parallel_shader_compile: the browser compiles off the main thread and

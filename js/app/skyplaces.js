@@ -4,7 +4,7 @@
 //   - while either is open main.js's frame returns early (nothing of the valley runs or is drawn);
 //   - closing reads the frame clock again (frameClock.getDelta()), so the valley does not catch up;
 //   - keys go only to the open place; the valley's music is ducked.
-// Neither place may change the valley's clock, season, weather, fire or sky (check.mjs sky).
+// Neither place may change the valley's clock, season, weather, fire or sky (tests/e2e/sky.mjs).
 import { createAtlas } from '../atlas/atlas.js';
 import { createObservatory } from '../observatory/observatory.js';
 

@@ -3,7 +3,7 @@
 // and what a companion's message does in the valley (a wave, a log on the fire, the host's world).
 // Split out of main.js: everything it needs from the valley comes in through ctx.
 import * as THREE from 'three';
-import { Party, cleanName, cleanCode } from '../net.js';
+import { Party, cleanName, cleanCode } from '../core/net.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

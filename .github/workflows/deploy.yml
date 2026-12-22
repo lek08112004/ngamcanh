@@ -5,7 +5,7 @@
 # Never on pull requests: code from a pull request never runs with the deploy token.
 #
 # What is uploaded is a clean export of the commit (git archive), so only tracked files can go out:
-# private/ is git-ignored and is never on the runner. tools/, .github/, package files and the lint
+# private/ is git-ignored and is never on the runner. tools/, tests/, .github/, package files and the lint
 # config are left out (.gitattributes export-ignore), and tools/guard.mjs checks the package again
 # before anything is uploaded.
 #
@@ -42,7 +42,7 @@ jobs:
       - run: node tools/guard.mjs
       - run: node tools/syntax.mjs
       - run: npx eslint .
-      - run: node tools/netsim.mjs
+      - run: node tests/net/protocol.mjs
 
   deploy:
     needs: checks

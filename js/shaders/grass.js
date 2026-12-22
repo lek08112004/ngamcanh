@@ -2,15 +2,19 @@
 // The grass is one square tile of blades that wraps around the walker, so the
 // meadow is endless; the ground height and the clearings are evaluated on the GPU.
 import { curvesGLSL } from './terrain.js';
-import { CABIN, CAMP, GARDEN } from '../layout.js';
-import { SPOTS } from '../fishdata.js';
+import { CABIN, CAMP, GARDEN } from '../core/layout.js';
+import { SPOTS } from '../fishing/fishdata.js';
 import { lightGLSL } from './light.js';
 const windGLSL = /* glsl */ `
-vec2 windBend(vec2 wp, float seed, float t){
+// wind: 0 calm .. 1 blustery (weather.js). In a wind the sway is wider and gust fronts roll across
+// the meadow: bands a few metres deep that flatten the grass as they pass and let it spring back.
+vec2 windBend(vec2 wp, float seed, float t, float wind){
   float gust = sin(wp.x * 0.12 + t * 0.9 + sin(wp.y * 0.10 + t * 0.3) * 2.0) * 0.5 + 0.5;
   float swell = sin(wp.x * 0.031 - wp.y * 0.045 + t * 0.35) * 0.5 + 0.5;
-  float flutter = sin(t * 3.1 + seed * 40.0 + wp.x * 1.7) * 0.07;
-  float amt = 0.10 + 0.42 * gust * (0.4 + 0.6 * swell) + flutter;
+  float flutter = sin(t * 3.1 + seed * 40.0 + wp.x * 1.7) * (0.07 + 0.06 * wind);
+  float along = dot(wp, vec2(0.86, 0.38)) + sin(dot(wp, vec2(-0.38, 0.86)) * 0.07) * 6.0;
+  float front = pow(sin(along * 0.055 - t * 1.25) * 0.5 + 0.5, 8.0) * smoothstep(0.15, 0.6, wind);
+  float amt = (0.10 + 0.42 * gust * (0.4 + 0.6 * swell)) * (1.0 + 0.9 * wind) + 0.55 * front + flutter;
   return vec2(0.86, 0.38) * amt;
 }
 `;
@@ -130,7 +134,7 @@ void main(){
   float k = h * h * hs;
   vec3 p = vec3(across.x * px, h * hs, across.y * px);
   p.xz += facing * arc * k;
-  vec2 wind = windBend(base.xz, aParams.z, uTime) + clumpLean * 0.35;
+  vec2 wind = windBend(base.xz, aParams.z, uTime, uWeather.y) + clumpLean * 0.35;
   p.xz += wind * k * (1.0 + 0.5 * head);
   float bent = arc + dot(wind, facing);
   p.y -= (0.10 + 0.30 * abs(bent)) * k * h;

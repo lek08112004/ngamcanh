@@ -1,5 +1,5 @@
 -- Aurora Vale: check that one user cannot read or write another user's save.
--- Run in the Supabase SQL Editor after migrations 001 (schema.sql) and 002. It changes nothing:
+-- Run in the Supabase SQL Editor after both migrations in supabase/migrations/. It changes nothing:
 -- everything happens inside one transaction that is rolled back at the end. Each check prints a
 -- row 'ok' or 'FAIL' into a temporary table, shown at the end. (Two made-up users are created inside the transaction and vanish with it.)
 begin;

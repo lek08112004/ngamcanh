@@ -1,0 +1,36 @@
+/* 10-small-screens.css: phones and small screens. Loaded by index.html in file-number order; the order is the cascade. */
+/* ---------- phones and small screens ---------- */
+body.fishing #stick { display: none !important; }
+body:not(.dock-min) #stick, body.exploring #stick { display: none !important; }
+body:not(.dock-min) #actBtn, body:not(.dock-min) #upBtn, body:not(.dock-min) .pet-tag { visibility: hidden; }
+.dock-row .chips.tight { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  body.fishing .story { display: none; }
+  .fish-hud { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 196px); }
+}
+@media (max-width: 440px) {
+  .quick { flex-wrap: wrap; justify-content: center; row-gap: 6px; width: calc(100vw - 20px); }
+  .quick .chip { padding: 0 11px; font-size: 12.5px; }
+}
+.scope-more, .orr-fold { display: none; }
+@media (max-width: 700px) {
+  .scope-more { display: inline-flex; }
+  .scope-side { grid-template-columns: 1fr 1fr; max-height: none; overflow: visible; bottom: max(40px, env(safe-area-inset-bottom)); }
+  .scope-side > :not(.keep) { display: none; }
+  .scope-side.open > :not(.keep) { display: revert; }
+  .scope-side.open > .scope-label { display: block; grid-column: 1 / -1; }
+  .scope-side.open > .scope-row { display: flex; grid-column: 1 / -1; }
+  .scope-side.open { max-height: 60vh; overflow: auto; }
+  .scope-bottom { bottom: auto; top: calc(env(safe-area-inset-top) + 96px); font-size: 13px; }
+  .orr-fold { display: inline-flex; }
+  .orr-side .orr-info { display: none; }
+  .orr-side.open .orr-info { display: block; }
+  .orr-head { background: rgba(3, 5, 9, 0.72); padding: 6px 8px; border-radius: 10px; }
+}
+@media (max-width: 440px) {
+  #actBtn { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 160px); }
+  #upBtn { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 120px); }
+  .fish-hud { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 208px); }
+  .cat-menu { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 206px); }
+}
+

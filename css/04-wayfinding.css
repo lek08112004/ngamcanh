@@ -1,0 +1,155 @@
+/* 04-wayfinding.css: the quick bar, walking together, the compass, the touch walking stick, the trek log and the guide. Loaded by index.html in file-number order; the order is the cascade. */
+/* ---------- quick bar and folding tray ---------- */
+.quick {
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 7px;
+  padding: 8px;
+  border-radius: 999px;
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.quick::-webkit-scrollbar { display: none; }
+.quick .chip { height: 36px; padding: 0 15px; font-size: 12.5px; }
+#qTime { border-color: rgba(255, 208, 138, 0.5); color: var(--ink); }
+.dock { padding-top: 12px; }
+.dock-toggle { position: absolute; right: 12px; top: -40px; height: 30px; background: rgba(10, 22, 34, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+body.dock-min .dock, body:not(.dock-min) .quick, body.play .quick { opacity: 0; pointer-events: none; transform: translate(-50%, 12px); }
+body.play .dock-toggle { pointer-events: none; }
+
+/* ---------- walking together ---------- */
+#party { position: fixed; inset: 0; z-index: 26; display: grid; place-items: center; padding: 16px; background: rgba(2, 6, 12, 0.45); animation: fadeIn 0.4s var(--ease); }
+.party-card { width: min(560px, 100%); }
+.field { display: grid; gap: 6px; margin: 4px 0 14px; }
+#party input[type="text"], .name-input {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(200, 235, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font: 500 15px/1 var(--sans);
+  user-select: text;
+  -webkit-user-select: text;
+}
+#party input[type="text"]::placeholder, .name-input::placeholder { color: var(--ink-faint); }
+.name-input:focus-visible { outline: 2px solid rgba(160, 230, 255, 0.7); outline-offset: 2px; }
+#partyCode { width: 132px; text-align: center; letter-spacing: 0.24em; text-transform: uppercase; }
+.party-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.party-row .or { font-size: 12px; color: var(--ink-faint); }
+.party-row .code { font: 600 24px/1 var(--sans); letter-spacing: 0.22em; color: var(--amber); user-select: all; -webkit-user-select: all; }
+.party-status { margin: 12px 0 0; min-height: 18px; font-size: 13px; color: var(--ink-dim); }
+.fineprint.left { text-align: left; line-height: 1.6; }
+.friend-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9;
+  pointer-events: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(6, 16, 28, 0.55);
+  border: 1px solid rgba(255, 208, 138, 0.4);
+  color: #fff3dc;
+  font: 600 12px/1 var(--sans);
+  white-space: nowrap;
+  will-change: transform;
+}
+
+/* ---------- compass ---------- */
+.compass {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  padding: 7px 12px 6px;
+  border-radius: 16px;
+  text-align: center;
+  transition: opacity 0.7s var(--ease);
+}
+.compass-window {
+  position: relative;
+  height: 20px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+}
+#compassStrip { position: absolute; left: 50%; top: 0; height: 100%; will-change: transform; }
+#compassStrip span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font: 600 11px/20px var(--sans);
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+#compassStrip .card { color: var(--ink); font-size: 12.5px; }
+#compassStrip .tick { top: 8px; width: 1px; height: 6px; background: rgba(226, 240, 255, 0.28); }
+.compass .needle { position: absolute; left: 50%; bottom: 0; width: 1px; height: 6px; background: var(--aurora); box-shadow: 0 0 6px var(--aurora); }
+.guide { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 3px; font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; }
+#guideArrow { display: inline-block; color: var(--amber); font-size: 13px; line-height: 1; transition: transform 0.25s linear; }
+#toast { top: calc(max(14px, env(safe-area-inset-top)) + 78px); }
+
+/* ---------- walking stick (touch) ---------- */
+#stick {
+  position: fixed;
+  z-index: 11;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 190px);
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  border: 1px solid rgba(200, 235, 255, 0.22);
+  background: rgba(10, 22, 34, 0.30);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  touch-action: none;
+  display: none;
+}
+#stickKnob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: rgba(141, 245, 200, 0.55);
+  box-shadow: 0 0 18px rgba(94, 240, 174, 0.5);
+}
+@media (pointer: coarse) { body.view:not(.zen) #stick { display: block; } }
+
+/* ---------- journal: trek log ---------- */
+/* the guide: collapsible groups of short lines */
+.howto { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 8px 0 4px; }
+.howto details { border-radius: 12px; border: 1px solid rgba(200, 235, 255, 0.10); background: rgba(255, 255, 255, 0.03); }
+.howto summary { cursor: pointer; padding: 10px 14px; font: 400 15px/1.25 var(--serif); color: var(--ink); list-style: none; }
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary::before { content: "\25B8"; display: inline-block; width: 1.1em; color: var(--amber); transition: transform 0.2s; }
+.howto details[open] > summary::before { transform: rotate(90deg); }
+.howto summary:hover { background: rgba(255, 255, 255, 0.04); border-radius: 12px; }
+.howto summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 12px; }
+.howto ul, .howto ol { margin: 0; padding: 2px 16px 12px 34px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 13px; line-height: 1.55; color: var(--ink-dim); }
+.howto b { color: var(--ink); font-weight: 600; }
+.howto kbd, .fineprint kbd, .journal-sum kbd {
+  font: 600 11px/1 var(--sans); padding: 2px 6px; border-radius: 5px;
+  border: 1px solid rgba(255, 226, 184, 0.35); color: #fff1d6; background: rgba(255, 255, 255, 0.05);
+}
+.howto .keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; padding: 2px 16px 14px 18px; font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+.howto .keys dt { text-align: right; white-space: nowrap; }
+.howto .keys dd { margin: 0; }
+@media (max-width: 520px) { .howto .keys { grid-template-columns: 1fr; } .howto .keys dt { text-align: left; } }
+@media (prefers-reduced-motion: reduce) { .howto summary::before { transition: none; } }
+.jsec { margin: 18px 0 0; font: 600 11px/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); }
+#trekList { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 7px; }
+#trekList li { padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(200, 235, 255, 0.10); background: rgba(255, 255, 255, 0.03); display: grid; gap: 3px; }
+#trekList li b { font: 400 15px/1.2 var(--serif); color: var(--ink-dim); }
+#trekList li span { font-size: 12px; line-height: 1.45; color: var(--ink-faint); }
+#trekList li.found { border-color: rgba(255, 208, 138, 0.35); }
+#trekList li.found b { color: var(--ink); }
+#trekList li.found span { color: var(--ink-dim); }
+

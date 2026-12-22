@@ -9,12 +9,12 @@ reporting) của repo này, mô tả cách tái hiện và ảnh hưởng. Chủ
 
 - Trang tĩnh trên Cloudflare Pages; máy chủ duy nhất là một dự án Supabase.
 - Trình duyệt chỉ có **publishable/anon key** của Supabase (được thiết kế để công khai). Mọi bảng đều
-  bật Row Level Security: mỗi người chỉ đọc/ghi được dòng của mình (`supabase/schema.sql`,
-  `supabase/migrations/`). Khoá `service_role` **không bao giờ** nằm trong repo, trong trang hay trong CI.
+  bật Row Level Security: mỗi người chỉ đọc/ghi được dòng của mình (`supabase/migrations/`,
+  kiểm tra bằng `supabase/tests/rls_two_users.sql`). Khoá `service_role` **không bao giờ** nằm trong repo, trong trang hay trong CI.
 - Tiến trình chơi nằm ở localStorage và, nếu người chơi bật, một bản trên Supabase. Sổ viết, album ảnh
   và bản sao lưu chỉ nằm trong IndexedDB của trình duyệt, không gửi đi đâu.
 - Dữ liệu từ người khác trong phòng "Đi cùng bạn" (WebRTC) được kiểm tra kiểu, kích thước, giới hạn
-  tốc độ (`js/net.js`); không có gì của bản lưu, ghi chú, ảnh hay tài khoản đi qua phòng.
+  tốc độ (`js/core/net.js`); không có gì của bản lưu, ghi chú, ảnh hay tài khoản đi qua phòng.
 - Chữ người dùng nhập (tên, ghi chú, tác phẩm trong Xưởng thiên đồ, tệp nhập) chỉ được đặt bằng
   `textContent`, không bao giờ như HTML; tệp nhập được kiểm tra cấu trúc và giới hạn.
 

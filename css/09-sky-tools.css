@@ -1,0 +1,123 @@
+/* 09-sky-tools.css: the telescope, the sky tab, the solar-system model, Tuỳ chỉnh groups. Loaded by index.html in file-number order; the order is the cascade. */
+/* ---------- the telescope: a full-screen eyepiece with its controls ---------- */
+.scope { position: fixed; inset: 0; z-index: 30; background: #000; color: #e9e2d0; font: 13px/1.45 var(--sans); }
+.scope-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.scope-top { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); max-width: min(520px, calc(100vw - 300px)); }
+.scope-title { font: 600 16px/1.3 var(--serif); color: #f3e6c4; }
+.scope-spec, .scope-sky { margin: 4px 0 0; font-size: 12px; color: rgba(233, 226, 208, 0.65); }
+.scope-side {
+  position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top));
+  width: 250px; display: grid; gap: 6px; padding: 12px; border-radius: 14px;
+  background: rgba(20, 18, 14, 0.82); border: 1px solid rgba(233, 214, 170, 0.18);
+}
+.scope-label { font: 600 10.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #c9a866; margin-top: 4px; }
+.scope-select { width: 100%; padding: 7px 8px; border-radius: 9px; background: #1c1a16; color: #f3ead6; border: 1px solid rgba(233, 214, 170, 0.3); font: 13px var(--sans); }
+.scope-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.scope .chip { height: 30px; font-size: 12px; }
+.scope .chip:disabled { opacity: 0.45; }
+.scope-bottom { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(46px, env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); text-align: center; font-size: 14px; color: #f3e6c4; text-shadow: 0 1px 3px #000; }
+.scope-keys { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); margin: 0; font-size: 11px; color: rgba(233, 226, 208, 0.5); white-space: nowrap; }
+.scope-card { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: 90px; width: min(360px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 14px; background: #f3ead6; color: #2b2418; }
+.scope-card h3 { margin: 0 0 6px; font: 600 18px/1.25 var(--serif); color: #24331f; }
+.scope-card .eyebrow { color: #7a5a2e; margin: 0 0 2px; }
+.scope-card p { margin: 0 0 6px; font-size: 13px; line-height: 1.5; }
+.scope-card .chip { color: #2b2418; border-color: rgba(107, 74, 46, 0.4); }
+.scope-small { font-size: 11.5px !important; color: #6b5a3e; }
+body.scoping #hud, body.scoping #actBtn, body.scoping #upBtn, body.scoping .pet-tag, body.scoping #fireBtn { visibility: hidden; }
+@media (max-width: 700px) {
+  .scope-side { top: auto; bottom: 64px; right: 8px; left: 8px; width: auto; grid-template-columns: 1fr 1fr; max-height: 44vh; overflow: auto; }
+  .scope-side .scope-label { grid-column: 1 / -1; }
+  .scope-top { max-width: calc(100vw - 32px); }
+  .scope-spec { display: none; }
+  .scope-keys { display: none; }
+  .scope-card { bottom: auto; top: 90px; }
+}
+
+/* ---------- the sky tab: observing log, myth lines; the chapter cards in the star game ---------- */
+.obs-list, .myth-chapters { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.obs-list li, .myth-chapters li { border-radius: 12px; border: 1px solid rgba(200, 235, 255, 0.10); background: rgba(255, 255, 255, 0.03); padding: 2px 10px 6px; }
+.obs-list li.seen, .myth-chapters li.woven { border-color: rgba(255, 208, 138, 0.35); }
+.obs-list summary, .myth-chapters summary, .obs-methods summary { cursor: pointer; padding: 8px 0; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; color: var(--ink); }
+.obs-list summary small, .myth-chapters summary small { color: var(--ink-faint); font-size: 11.5px; }
+.obs-list p, .myth-chapters p, .myth-line > p { font-size: 13px; line-height: 1.6; color: var(--ink-dim); margin: 0 0 6px; }
+.myth-chapters h5 { margin: 8px 0 2px; font: 600 11px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
+.myth-line h4 { margin: 14px 0 4px; font: 600 17px/1.25 var(--serif); color: var(--ink); }
+.myth-chapters .chip { margin: 2px 0 6px; }
+.obs-methods { margin-top: 10px; }
+.myth-lead {
+  position: fixed; z-index: 14; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 20px);
+  width: min(340px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 14px;
+  background: rgba(14, 20, 32, 0.8); border: 1px solid rgba(233, 214, 170, 0.25); color: #f3ead6; font-size: 13px; line-height: 1.5;
+  animation: actIn 0.5s var(--ease);
+}
+.myth-lead .eyebrow { margin: 0 0 2px; color: #e9c98a; }
+.myth-lead b { font: 600 16px/1.3 var(--serif); }
+.myth-lead p { margin: 4px 0 8px; }
+.myth-done {
+  position: fixed; z-index: 26; inset: 0; margin: auto; width: min(560px, calc(100vw - 24px)); height: fit-content; max-height: calc(100vh - 32px); overflow: auto;
+  border-radius: 18px; background: #f3ead6; color: #2b2418; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); animation: actIn 0.5s var(--ease);
+}
+.myth-fig { display: block; width: 100%; height: auto; border-radius: 18px 18px 0 0; }
+.myth-body { padding: 14px 18px 18px; }
+.myth-body .eyebrow { color: #7a5a2e; margin: 0 0 2px; }
+.myth-body h3 { margin: 0 0 4px; font: 600 22px/1.2 var(--serif); color: #24331f; }
+.myth-body h4 { margin: 12px 0 2px; font: 600 11px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #7a5a2e; }
+.myth-body p { margin: 4px 0; font-size: 14px; line-height: 1.6; }
+.myth-end { font-style: italic; color: #4a3d2a; }
+.myth-body .chip { color: #2b2418; border-color: rgba(107, 74, 46, 0.4); }
+.myth-body .btn.primary { background: #2f4a3a; color: #f6eedb; border-color: #2f4a3a; }
+
+/* ---------- the solar-system model ---------- */
+.orrery { position: fixed; inset: 0; z-index: 29; pointer-events: none; color: #e9e2d0; font: 13px/1.45 var(--sans); }
+.orrery > * { pointer-events: auto; }
+.orr-labels { position: absolute; inset: 0; pointer-events: none; }
+.orr-label { position: absolute; left: 0; top: 0; pointer-events: auto; margin: 10px 0 0 10px; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(233, 214, 170, 0.35); background: rgba(12, 14, 20, 0.6); color: #f3e6c4; font: 11.5px/1.3 var(--sans); cursor: pointer; white-space: nowrap; }
+.orr-label.real::before { content: ""; position: absolute; left: -12px; top: -8px; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(233, 214, 170, 0.7); }
+.orr-head { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); max-width: min(560px, calc(100vw - 340px)); }
+.orr-tag { margin: 0 0 4px; font: 600 11px/1 var(--sans); letter-spacing: 0.18em; color: #e9a94a; }
+.orr-date { font: 600 17px/1.3 var(--serif); color: #f3e6c4; }
+.orr-note { margin: 4px 0 0; font-size: 12px; color: rgba(233, 226, 208, 0.7); }
+.orr-side { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); width: 300px; max-height: calc(100vh - 28px); overflow: auto; display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(20, 18, 14, 0.85); border: 1px solid rgba(233, 214, 170, 0.18); }
+.orr-ctrl, .orr-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+.orr-ctrl .scope-select { width: auto; flex: 1 1 120px; }
+.orrery .chip { height: 28px; font-size: 11.5px; }
+.orr-info h3 { margin: 4px 0; font: 600 18px/1.25 var(--serif); color: #f3e6c4; }
+.orr-info p, .orr-info li { font-size: 12.5px; line-height: 1.55; color: rgba(233, 226, 208, 0.85); margin: 0 0 4px; }
+.orr-info ul { margin: 4px 0; padding-left: 18px; }
+.orr-live { color: #f6dca0 !important; }
+.orr-src { font-size: 11px !important; color: rgba(233, 226, 208, 0.55) !important; }
+.orr-src a { color: #e9c98a; }
+body.orrery-on #hud, body.orrery-on #actBtn, body.orrery-on #upBtn, body.orrery-on .pet-tag, body.orrery-on #fireBtn, body.orrery-on #toast { visibility: hidden; }
+@media (max-width: 700px) {
+  .orr-side { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 46vh; }
+  .orr-head { max-width: calc(100vw - 32px); }
+}
+.journal-card header.fb-head { display: block; }
+body.exploring #actBtn, body.exploring #fireBtn, body.exploring #upBtn, body.exploring .pet-tag { visibility: hidden; }
+.fb-tools { display: flex; gap: 6px; padding: 6px 10px 0; background: rgba(255, 255, 255, 0.35); }
+.fb-tools .chip { height: 30px; font-size: 12px; color: #2b2418; border-color: rgba(107, 74, 46, 0.4); background: rgba(255, 255, 255, 0.5); }
+.fb-tools .chip[aria-pressed="true"] { background: #2f4a3a; color: #f3ead6; }
+.fb-empty p { color: var(--ink-dim); font-style: italic; margin: 6px 0; }
+
+.myth-tabs { display: flex; gap: 4px; margin: 10px 0 4px; border-bottom: 1px solid rgba(107, 74, 46, 0.25); }
+.myth-tab { appearance: none; border: 0; background: transparent; padding: 8px 12px; font: 600 12.5px/1 var(--sans); color: #7a5a2e; cursor: pointer; border-bottom: 2px solid transparent; }
+.myth-tab[aria-selected="true"] { color: #24331f; border-bottom-color: #2f4a3a; }
+.myth-tab:focus-visible { outline: 2px solid #b8862e; outline-offset: 2px; }
+.myth-variant { font-size: 12px !important; color: #6b5a3e; font-style: italic; }
+.myth-continue { margin: 6px 0 4px; }
+.orr-label.sel { background: #e9c98a; color: #1a1408; border-color: #e9c98a; font-weight: 600; }
+.orr-label { min-height: 26px; padding: 4px 9px; }
+@media (pointer: coarse) { .orr-label { min-height: 34px; padding: 7px 11px; } }
+
+/* ---------- Tuỳ chỉnh: five groups ---------- */
+.dock { max-height: min(72vh, 640px); overflow-y: auto; overscroll-behavior: contain; }
+.dock-sec { padding: 2px 0 8px; border-bottom: 1px solid rgba(190, 235, 255, 0.10); }
+.dock-sec:last-of-type { border-bottom: 0; }
+.dock-h { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 6px; font: 600 11px/1 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); }
+.dock-reset { appearance: none; border: 1px solid rgba(255, 208, 138, 0.35); background: transparent; color: var(--ink-dim); border-radius: 999px; padding: 4px 10px; font: 500 11px/1 var(--sans); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.dock-reset:hover { color: var(--ink); }
+.dock-reset:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.dock-note { font-size: 11px; color: var(--ink-faint); }
+.dock .chip:focus-visible, .dock input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (pointer: coarse) { .dock .chip, .dock-reset { min-height: 40px; } .dock input[type="range"] { min-height: 32px; } }
+

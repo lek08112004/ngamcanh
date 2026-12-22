@@ -9,15 +9,20 @@ const windGLSL = /* glsl */ `
 // tall thin one is late and swings far, a stiff short one hardly moves. Each stem has its
 // own stiffness (how late and how much) and its own natural sway, so the bed ripples
 // instead of nodding all together.
-vec2 windBend(vec2 wp, float seed, float t){
+// wind (weather.js, 0 calm .. 1 blustery) widens the sway and sends the same gust fronts across the
+// beds as across the meadow (grass.js), each stem late by its own lag.
+vec2 windBend(vec2 wp, float seed, float t, float wind){
   float lag = fract(seed * 17.31) * 1.1;
   float stiff = 0.65 + 0.70 * fract(seed * 5.77);
   float gust = sin(wp.x * 0.12 + (t - lag) * 0.9 + sin(wp.y * 0.10 + t * 0.3) * 2.0) * 0.5 + 0.5;
   float swell = sin(wp.x * 0.031 - wp.y * 0.045 + t * 0.35) * 0.5 + 0.5;
   float own = 1.7 + 1.5 * fract(seed * 9.13);
-  float flutter = sin(t * own + seed * 40.0 + wp.x * 1.7) * (0.035 + 0.05 * gust);
+  float flutter = sin(t * own + seed * 40.0 + wp.x * 1.7) * (0.035 + 0.05 * gust) * (1.0 + 0.8 * wind);
+  float along = dot(wp, vec2(0.86, 0.38)) + sin(dot(wp, vec2(-0.38, 0.86)) * 0.07) * 6.0;
+  float front = pow(sin(along * 0.055 - (t - lag) * 1.25) * 0.5 + 0.5, 8.0) * smoothstep(0.15, 0.6, wind);
   vec2 dir = normalize(vec2(0.86, 0.38) + vec2(0.0, (fract(seed * 3.3) - 0.5) * 0.5));
-  return dir * (0.06 + 0.26 * gust * (0.4 + 0.6 * swell)) / stiff + vec2(-0.38, 0.86) * flutter * 0.6 + vec2(0.86, 0.38) * flutter;
+  float amt = (0.06 + 0.26 * gust * (0.4 + 0.6 * swell)) * (1.0 + 0.7 * wind) + 0.30 * front;
+  return dir * amt / stiff + vec2(-0.38, 0.86) * flutter * 0.6 + vec2(0.86, 0.38) * flutter;
 }
 `;
 
@@ -67,7 +72,12 @@ void main(){
   float la = aParams.z * 37.0;
   vec2 lean = vec2(cos(la), sin(la));
   float much = fract(aParams.z * 13.7);
-  vec2 bend = windBend(aOffset.xz, aParams.z, uTime)
+#ifdef DEPTH_ONLY
+  const float windNow = 0.0;          // the shadow caster holds still (see the frozen uTime)
+#else
+  float windNow = uWeather.y;
+#endif
+  vec2 bend = windBend(aOffset.xz, aParams.z, uTime, windNow)
     + lean * (0.05 + 0.34 * much * much)
     + lean.yx * vec2(1.0, -1.0) * (sin(uTime * (0.6 + fract(aParams.z * 7.0)) + aParams.z * 30.0) * 0.024 + (fract(aParams.z * 5.3) - 0.5) * 0.16);
   // The stem is a curve, and whatever grows on it turns with it: a point out to one side of

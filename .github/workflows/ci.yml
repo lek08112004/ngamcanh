@@ -38,7 +38,7 @@ jobs:
       - name: Lint (undefined names, unreachable code, eval)
         run: npx eslint .
       - name: The room protocol against a PeerJS stand-in
-        run: node tools/netsim.mjs
+        run: node tests/net/protocol.mjs
 
   secrets:
     name: secret scan (whole history)

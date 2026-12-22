@@ -1,0 +1,66 @@
+/* 15-observatory.css: Đài thiên văn (js/observatory/). Loaded by index.html in file-number order; the order is the cascade. */
+/* ======================================================================= Đài thiên văn (observatory/) */
+/* readable first: plain dark slate, data in tables and charts, no ornament on the science */
+.obsv { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #0b111d; color: #e3e9f3; font: 14px/1.5 var(--sans, system-ui); }
+.obsv.hidden { display: none; }
+.ob-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #22304a; }
+.ob-title b { font-size: 19px; margin-right: 10px; }
+.ob-mode { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #1b2a44; color: #9fd0ff; }
+.ob-ctx { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; padding: 8px 16px; background: #0f1828; border-bottom: 1px solid #22304a; }
+.ob-field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #9fb0c8; }
+.ob-field input[type="checkbox"] { width: 22px; height: 22px; }
+.ob-select, .ob-num, .ob-date, .ob-time, .ob-noteinput { min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid #33456a; background: #121d31; color: #e3e9f3; font: inherit; }
+.ob-num { width: 92px; }
+.ob-ctxline { flex: 1 1 100%; margin: 2px 0 0; font-size: 12px; color: #9fb0c8; }
+.ob-btn, .ob-chip, .ob-tab, .ob-name { min-height: 38px; padding: 6px 12px; border-radius: 8px; border: 1px solid #33456a; background: #15223a; color: #e3e9f3; font: inherit; cursor: pointer; }
+.ob-btn.primary { background: #2c6fbf; border-color: #2c6fbf; color: #fff; font-weight: 600; }
+.ob-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ob-btn:focus-visible, .ob-chip:focus-visible, .ob-tab:focus-visible, .ob-name:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+.ob-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 16px; border-bottom: 1px solid #22304a; }
+.ob-tab[aria-selected="true"] { background: #e3e9f3; color: #0b111d; border-color: #e3e9f3; }
+.ob-body { flex: 1; overflow: auto; padding: 14px 16px 40px; min-height: 0; }
+.ob-note { color: #b8c5d8; max-width: 90ch; }
+.ob-small { font-size: 12px; color: #9fb0c8; }
+.ob-skywrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.ob-allsky { width: 360px; max-width: 100%; height: auto; border-radius: 50%; }
+.ob-skywrap .ob-note { flex: 1 1 260px; }
+.ob-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 12px 0; }
+.ob-list { display: flex; flex-direction: column; gap: 6px; }
+.ob-row { padding: 6px 10px; border-radius: 8px; background: #111b2e; }
+.ob-rowtop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ob-rowtop input { width: 22px; height: 22px; }
+.ob-name { background: none; border: 0; text-align: left; font-weight: 600; padding: 4px 2px; text-decoration: underline; text-decoration-color: #33456a; }
+.ob-kind { font-size: 12px; color: #9fb0c8; }
+.ob-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid #33456a; }
+.ob-badge.b-up::before { content: "▲ "; } .ob-badge.b-down::before { content: "▼ "; } .ob-badge.b-never::before { content: "✕ "; }
+.ob-now, .ob-best { font-variant-numeric: tabular-nums; font-size: 13px; }
+.ob-seen { font-size: 12px; color: #a8e0a0; }
+.ob-why { margin: 2px 0 0 34px; font-size: 12px; color: #ffcf8a; }
+.ob-detail { margin: 6px 0 4px 34px; }
+.ob-chart { width: 100%; max-width: 640px; height: auto; border-radius: 8px; }
+.ob-row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ob-detail a, .ob-small a { color: #9fd0ff; }
+.ob-plan { margin-top: 18px; padding: 10px 14px; border-radius: 10px; background: #111b2e; }
+.ob-plan h3 { margin: 0 0 4px; }
+.ob-insts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0; }
+.ob-inst { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: #111b2e; border: 1px solid #22304a; cursor: pointer; }
+.ob-inst input { width: 20px; height: 20px; }
+.ob-loglist { display: flex; flex-direction: column; gap: 12px; }
+.ob-logitem { padding: 8px 12px; border-radius: 10px; background: #111b2e; }
+.ob-logitem h3 { margin: 0; font-size: 16px; }
+.ob-logrow { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 4px 0; border-top: 1px solid #1c2a42; font-size: 13px; }
+.ob-noteinput { flex: 1 1 220px; }
+.ob-live { position: absolute; left: 16px; right: 16px; bottom: 6px; margin: 0; padding: 6px 12px; border-radius: 8px; background: rgba(11,17,29,0.94); border: 1px solid #22304a; font-size: 13px; pointer-events: none; }
+.ob-live:empty { display: none; }
+.sp3-canvas, .lsn-canvas { width: 100%; max-width: 900px; height: auto; border-radius: 10px; touch-action: none; display: block; }
+.sp3-table { border-collapse: collapse; margin-top: 8px; font-size: 12px; max-width: 900px; }
+.sp3-table th, .sp3-table td { border-bottom: 1px solid #22304a; padding: 4px 8px; text-align: left; vertical-align: top; }
+.lsn-result { font-weight: 600; color: #ffd98a; min-height: 1.5em; }
+.lsn-why summary { cursor: pointer; min-height: 32px; }
+@media (max-width: 760px) {
+  .ob-ctx { padding: 6px 10px; } .ob-body { padding: 10px 10px 40px; }
+  .ob-detail, .ob-why { margin-left: 0; }
+  .ob-allsky { width: 100%; }
+}
+@media (max-height: 520px) { .ob-ctxline { display: none; } }
+@media (prefers-reduced-motion: reduce) { .atlas *, .obsv * { transition: none !important; animation: none !important; } }

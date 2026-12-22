@@ -1,10 +1,11 @@
 // Stream surface. Ripples drift downstream; the surface mirrors the sky (gradient,
 // aurora, sun glitter) by fresnel, and where you look down into it you see the pebbled
 // bed, tinted by depth and, on a sunny morning, crossed by caustics.
-// Requires commonGLSL + auroraGLSL, and the includer's uSunDir / uSunCol uniforms.
+// Requires commonGLSL + auroraGLSL + lightGLSL (uWeather), and the includer's uSunDir / uSunCol /
+// uFogColor uniforms.
 export const waterGLSL = /* glsl */ `
 uniform float uMorn;       // the low sun is the rising one: rose and pale gold, not orange
-vec3 skyReflect(vec3 r){
+vec3 skyReflectClear(vec3 r){
   float el = max(r.y, 0.0);
   vec3 c = mix(vec3(0.020, 0.055, 0.080), vec3(0.006, 0.012, 0.034), pow(el, 0.55));
   c += aurora(r, uAurTime, 8, 0.5) * 1.15;
@@ -18,6 +19,8 @@ vec3 skyReflect(vec3 r){
   dayc = mix(dayc, duskc, uDusk);
   return mix(c, dayc, uDay);
 }
+// under cloud the water mirrors the grey of the cloud, not a blue sky (and at night no aurora)
+vec3 skyReflect(vec3 r){ return mix(skyReflectClear(r), uFogColor * 0.95, uWeather.z * 0.75); }
 // k: how much of the middle and the fine waves is still bigger than a pixel (1 = all of it)
 float waterH(vec2 p, float t, vec2 k){
   // the stream runs roughly north (-z); small waves ride on a slow swell
