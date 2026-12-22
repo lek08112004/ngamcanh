@@ -10,6 +10,7 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
   Ở `js/` chỉ còn `boot.js` và `main.js`.
 - `css/style.css` (2106 dòng) được tách thành 15 file nạp theo thứ tự, cascade không đổi.
 - Bảng phím và điều khiển tách khỏi `main.js` sang `js/ui/controlsui.js`.
+- CodeQL chỉ quét mã của site, bỏ qua `tests/` và `tools/` (chỉ chạy trên máy dev, không nằm trong gói deploy).
 - Kiểm thử chuyển sang `tests/`:
   - `tests/run.mjs` chạy từng bộ;
   - `tests/e2e/` mỗi bộ một file;

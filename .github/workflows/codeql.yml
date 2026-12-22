@@ -29,4 +29,10 @@ jobs:
         with:
           languages: javascript-typescript
           queries: security-and-quality
+          # the site's own code; tests/ and tools/ run only on a developer's machine with fixed inputs
+          # and are not part of the deploy package
+          config: |
+            paths-ignore:
+              - tests
+              - tools
       - uses: github/codeql-action/analyze@51f77329afa6477de8c49fc9c7046c15b9a4e79d # v3.29.5
