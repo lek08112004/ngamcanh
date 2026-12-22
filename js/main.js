@@ -3170,7 +3170,7 @@ const soundRows = dockRows('dockSound');
 // guide's key list and every key named in the guide follow it
 const controlsUi = createControlsUI({
   onKeysChanged: () => { actKind = '#'; poseSig = null; },     // the buttons' key hints are redrawn with the new keys
-  afterSync: () => { if (typeof renderStory === 'function') renderStory(false); },
+  afterSync: () => renderStory(false),
 });
 const controlsBox = controlsUi.box;
 const storyRow = document.createElement('div');
