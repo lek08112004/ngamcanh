@@ -1,110 +1,130 @@
-# Aurora Vale: how the code is laid out
+# Kiến trúc
 
-A static site: HTML, CSS and ES modules, no build step. Three outside libraries only (three.js,
-PeerJS on demand, supabase-js on demand). Everything seen and heard is made in code.
-For the long story of each part, see `docs/DEVELOPMENT.md`. This page is the map.
+Aurora Vale là một trang tĩnh: HTML, CSS và ES module, không có bước build. Mọi hình ảnh và âm thanh
+được tạo bằng mã. Trang chỉ dùng ba thư viện ngoài và một máy chủ (Supabase), và vẫn chạy đủ khi
+không có mạng.
 
-## Folders
+## Ràng buộc cứng
 
-| Folder | Holds | Rule |
+- **100% tĩnh**, không build, triển khai nguyên trạng. Máy chủ duy nhất là dự án Supabase của chủ trang.
+  Không có nó trang vẫn chạy đầy đủ (lưu trên máy trước).
+- **Không có file ảnh hay âm thanh.** Hình là GLSL, hình học thủ tục, vân vẽ trên canvas hoặc
+  `DataTexture` tạo lúc tải trang. Âm thanh là Web Audio.
+- **Thư viện ngoài** chỉ có ba thứ, đều đã được chủ dự án duyệt:
+  - three.js 0.160.0, bản minified qua import map từ unpkg;
+  - PeerJS từ esm.sh, chỉ tải khi người chơi bật "Đi cùng bạn";
+  - supabase-js 2.45.4 từ esm.sh, chỉ tải khi cần đồng bộ hoặc gửi dòng hiệu năng.
+
+  Muốn thêm thư viện nào khác: hỏi trước.
+- **Chạy được trên máy yếu.** Mọi thứ mới phải hợp với ba mức `low / medium / high`
+  (xem [`performance.md`](performance.md)) và có đường lui ở `low`.
+
+## Định hướng sản phẩm
+
+- Trải nghiệm chính là cắm trại và ngắm sao. Trò chơi sao (Thiên đồ) là phần phụ.
+- Ưu tiên độ chân thực của hoa, núi, nhà gỗ, lều và ánh sáng. Những thứ chủ dự án không chấp nhận:
+  khối đa giác lộ mặt, màu phẳng, nhiễu hạt ("vỡ ảnh"). Hoa là chỗ bị soi kỹ nhất: dựng theo cấu tạo
+  của cây thật và kiểm tra cận cảnh, không chỉ toàn cảnh.
+- Có mạch truyện và việc để làm, giao diện đẹp. Không có thua, không có gì bị phạt hay mất đi.
+- Nội dung thiên văn, cá, thần thoại phải có nguồn. Phần do trò chơi sáng tạo phải nói là sáng tạo.
+
+## Thư mục
+
+| Thư mục | Chứa | Quy tắc |
 |---|---|---|
-| `js/` (top) | `boot.js` (entry), `main.js` (wires the rest, the frame loop) | nothing else goes here |
-| `js/core/` | the save, the cloud copy, IndexedDB, coordinates, the clock, keys, rooms | draws nothing, touches no DOM outside what it owns |
-| `js/world/` | terrain, plants, river, fishing places, weather state, moving shadows, the hill walk | the valley itself |
-| `js/home/` | the cabin room, settling and resting, tea and decorations, the shelf's books, the story, memories | living at camp |
-| `js/animals/` | Bơ, Choco (body, mind, things, name card), the snowmen | |
-| `js/fishing/` | fish data, models, the rod, the catch card, the fish book | |
-| `js/sky/` | the computed sky, targets, telescope, orrery, constellation figures, myths, the old star game | the astronomy engine; the two places below use it |
-| `js/atlas/`, `js/observatory/` | Thiên đồ, Đài thiên văn | places of their own (see docs/SKY.md) |
-| `js/ui/` | menu, journal tabs, shelf UI, account, album, writing, map | dialogs and panels |
-| `js/audio/` | the synthesiser and the violin | |
-| `js/app/` | parts moved out of `main.js`, each `createX(ctx)` | only `main.js` imports these |
-| `js/shaders/` | GLSL as template strings | |
-| `css/` | one stylesheet per area, loaded in number order | see `css/README.md` |
+| `index.html` | Khung trang, import map, HUD, các hộp thoại | |
+| `css/` | Mỗi phần giao diện một file, nạp theo số thứ tự | xem [`../css/README.md`](../css/README.md) |
+| `js/boot.js` | Điểm vào: xem nhanh bản trên mây rồi nạp `main.js` | |
+| `js/main.js` | Nối mọi phần, renderer, camera và đi bộ, sáng/đêm, vòng lặp khung hình | không thêm file nào khác vào `js/` |
+| `js/core/` | Bản lưu, bản trên mây, IndexedDB, toạ độ, đồng hồ, phím, phòng chơi chung | không vẽ gì, không đụng DOM ngoài phần của mình |
+| `js/world/` | Địa hình, cây cỏ, sông và cầu, bến câu, thời tiết, bóng vật di chuyển, lối lên đồi | chính thung lũng |
+| `js/home/` | Trong nhà gỗ, ngồi/nằm/nghỉ, pha trà và trang trí, sách trên kệ, mạch truyện, kỷ niệm | đời sống ở trại |
+| `js/animals/` | Bơ, Choco (thân, đầu óc, đồ dùng, bảng tên), người tuyết | |
+| `js/fishing/` | Dữ liệu cá, mô hình, cần câu, thẻ câu, Bách thư cá | |
+| `js/sky/` | Bầu trời tính toán, mục tiêu, kính, mô hình Hệ Mặt Trời, hình chòm sao, thần thoại, trò dệt sao cũ | động cơ thiên văn |
+| `js/atlas/` | Thiên đồ | nơi riêng, xem [`systems/sky.md`](systems/sky.md) |
+| `js/observatory/` | Đài thiên văn | nơi riêng |
+| `js/ui/` | Menu, tab sổ tay, kệ sách, tài khoản, album, sổ viết, bản đồ, bảng phím | hộp thoại và bảng |
+| `js/audio/` | Bộ tổng hợp âm thanh và vĩ cầm | |
+| `js/app/` | Các phần tách khỏi `main.js`, mỗi file một hàm `createX(ctx)` | chỉ `main.js` import các file này |
+| `js/shaders/` | GLSL viết dưới dạng template string | |
+| `supabase/` | Migration SQL, kiểm thử RLS, hướng dẫn cấu hình | xem [`../supabase/README.md`](../supabase/README.md) |
+| `tests/` | Bộ kiểm thử trình duyệt, kiểm thử giao thức phòng, giả lập Supabase | không triển khai |
+| `tools/` | Chụp ảnh, đo hiệu năng, kiểm tra cú pháp và bảo mật, trang thử nghiệm | không triển khai |
+| `docs/` | Tài liệu | |
 
-`node tools/syntax.mjs` fails if an import points at a missing file or asks for a name the file does
-not export, so a move that misses an import is caught before the page is loaded.
+`node tools/syntax.mjs` báo lỗi nếu một import trỏ tới file không có hoặc xin một tên mà file đó không
+export. Nhờ vậy, chuyển file mà sót import thì biết ngay, chưa cần mở trang.
 
-## Who does what
+## Ai làm gì
 
-| Concern | Modules |
+| Mảng | Module |
 |---|---|
-| Start and lifecycle | `boot.js` (a short look at the cloud copy, then `main.js`), `main.js` (wires everything, the frame loop) |
-| Parts split from main.js | `app/` — `party.js` (walking together), `compass.js`, `skylabels.js`, `collision.js`, `stroll.js`, `notes.js`, `skyplaces.js` (how the valley steps aside for Thiên đồ and Đài thiên văn), `quality.js` (tiers), `meteors.js`. Each is `createX(ctx)`: what it needs from the valley comes in through `ctx`, read lazily where it is defined later in main.js |
-| World state and clock | `core/seasons.js` (WorldClock: the hour, the season, resting until an hour), `world/weather.js` (the weather state), `core/layout.js` (coordinates), `world/world.js` (terrain, stream, camp, tent) |
-| Picture | `main.js` (renderer, quality tiers, post chain), `shaders/*`, `world/flora.js`, `world/world.js`, `home/cabinroom.js`, `world/movers.js` |
-| Camera and moving | `main.js` (walking, seats, poses, autofocus), `core/controls.js` (keys, drag speed, inversion) |
-| Things to do | `home/dwelling.js` (cabin and tent), `home/pastimes.js` (tea by the fire), `fishing/fishing.js` + `fishing/fishui.js` + `fishing/fishbook.js` + `world/fishcamp.js`, `sky/telescope.js`, `sky/orrery.js`, `sky/game.js` + `sky/myths.js`, `home/library.js` + `ui/shelfui.js` (the shelf), `world/trail.js` (the walk to the east hill) |
-| Characters | `animals/corgi.js`, `animals/cat.js` + `animals/catmind.js` + `animals/catprops.js` + `animals/nametag.js`, `animals/snowman.js` |
-| Interface | `ui/menu.js` + `ui/menucontent.js`, `ui/journalnav.js`, `sky/skybook.js`, `ui/map.js`, `ui/album.js`, `ui/writing.js`, `ui/account.js`, `home/memories.js` |
-| Sound | `audio/audio.js` (the mix: master, nature bus, music bus), `audio/music.js` (synthesised violin, phrase scheduler) |
-| Keeping things | `core/store.js` (the save), `core/idb.js` (IndexedDB: backups, photos, writing), `core/cloud.js` (copy on Supabase, accounts) |
-| Together | `core/net.js` (rooms over WebRTC, protocol v1) |
-| Places of their own | `atlas/` (Thiên đồ: the star game, its chart, chapters, workshop), `observatory/` (Đài thiên văn: planner, log, 3D constellations, lessons). While one is open the valley's frame returns early. See docs/SKY.md |
-| Checking | `tools/check.mjs` (browser suites), `tools/netsim.mjs` (net in Node), `tools/cloudmock.js` (Supabase stand-in), `tools/perf.mjs`, `tools/hitch.mjs`, `tools/syntax.mjs`, `tools/guard.mjs` (nothing private, secret or media; actions pinned), `eslint.config.js`. CI/CD: `.github/workflows/` (ci, codeql, deploy) |
+| Khởi động | `boot.js` (xem nhanh bản trên mây), `main.js` (nối mọi phần, vòng lặp khung hình) |
+| Tách từ `main.js` | `app/party.js` (đi cùng bạn), `compass.js`, `skylabels.js`, `collision.js`, `stroll.js` (dạo vườn), `notes.js`, `skyplaces.js` (thung lũng nhường chỗ cho Thiên đồ và Đài thiên văn), `quality.js` (mức chất lượng), `meteors.js` |
+| Đồng hồ và thế giới | `core/seasons.js` (`WorldClock`), `world/weather.js`, `core/layout.js` (toạ độ), `world/world.js` (địa hình, suối, trại, lều) |
+| Hình | `main.js` (renderer, chuỗi hậu kỳ), `shaders/*`, `world/flora.js`, `world/world.js`, `home/cabinroom.js`, `world/movers.js` |
+| Camera và di chuyển | `main.js` (đi bộ, chỗ ngồi, tư thế, lấy nét), `core/controls.js` (phím, tốc độ kéo, đảo trục) |
+| Việc để làm | `home/dwelling.js`, `home/pastimes.js`, `fishing/*`, `world/fishcamp.js`, `sky/telescope.js`, `sky/orrery.js`, `home/library.js` + `ui/shelfui.js`, `world/trail.js` |
+| Nhân vật | `animals/corgi.js`, `animals/cat.js` + `catmind.js` + `catprops.js` + `nametag.js`, `animals/snowman.js` |
+| Giao diện | `ui/menu.js` + `ui/menucontent.js`, `ui/journalnav.js`, `sky/skybook.js`, `ui/map.js`, `ui/album.js`, `ui/writing.js`, `ui/account.js`, `ui/controlsui.js`, `home/memories.js` |
+| Âm thanh | `audio/audio.js` (master, bus thiên nhiên, bus nhạc), `audio/music.js` (vĩ cầm, bộ xếp câu nhạc) |
+| Lưu giữ | `core/store.js` (bản lưu), `core/idb.js` (IndexedDB), `core/cloud.js` (bản trên Supabase, tài khoản) |
+| Chơi chung | `core/net.js` (phòng WebRTC, giao thức v1) |
+| Nơi riêng | `atlas/` (Thiên đồ), `observatory/` (Đài thiên văn). Khi một nơi đang mở, vòng khung hình của thung lũng dừng ngay đầu |
 
-`main.js` is still the largest file (about 4250 lines). New features since the cabin round live in
-their own modules and are wired from `main.js` with a small context object; moving the older parts
-out (camera, walking, seats, the party UI) is planned but not done: each move needs its own round
-of checks, and it was not mixed with the feature work.
+`main.js` vẫn là file lớn nhất (khoảng 4200 dòng). Phần mới đều nằm trong module riêng và được nối
+từ `main.js` qua một object ngữ cảnh nhỏ. Các phần cũ (camera, đi bộ, chỗ ngồi, giao diện đi cùng bạn)
+đang được tách dần, mỗi lần tách chạy lại toàn bộ kiểm thử.
 
-## Where data lives
+## Dữ liệu nằm ở đâu
 
-| What | Where | Leaves the device? |
+| Dữ liệu | Nơi lưu | Có rời khỏi máy không |
 |---|---|---|
-| Progress (flowers, fish, sky, Choco's bond, notes at the table, diary) | `core/store.js` → localStorage, one JSON document, schema-cleaned | the cloud copy (Supabase, own row, RLS) if online; backup files |
-| This device's settings (quality, keys, look speed, music, volumes, text size, weather mode) | `core/store.js`, the `DISPLAY` fields | never |
-| Login session | `core/store.js` `cloud.*` | never exported, never uploaded |
-| Copies of a save kept before it was replaced | IndexedDB `backups` (five) | only if you download one |
-| Photos | IndexedDB `photos` | only if you download one, or export them all (a JSON file) |
-| Your writing | IndexedDB `writings` | only if you download it, or export them all (a JSON file) |
+| Tiến trình (hoa, cá, bầu trời, độ thân với Choco, ghi chú, nhật ký) | `core/store.js` → localStorage, một tài liệu JSON có lược đồ | bản trên mây (Supabase, dòng của mình, RLS) nếu bật; file sao lưu |
+| Cài đặt của máy (chất lượng, phím, âm lượng, cỡ chữ, thời tiết) | `core/store.js`, các trường `DISPLAY` | không bao giờ |
+| Phiên đăng nhập | `core/store.js`, `cloud.*` | không bao giờ xuất hay tải lên |
+| Bản lưu cũ trước khi bị thay | IndexedDB `backups` (giữ năm bản) | chỉ khi tải về |
+| Ảnh | IndexedDB `photos` | chỉ khi tải về hoặc xuất |
+| Sổ viết | IndexedDB `writings` | chỉ khi tải về hoặc xuất |
 
-The private books in `private/` are never committed or deployed and have no protected reader yet.
+Chi tiết: [`systems/data.md`](systems/data.md). Thư mục `private/` không bao giờ được commit hay triển khai.
 
-## Conventions
+## Quy ước
 
-- One source of truth per state: the clock (`WorldClock`), the save (`store`), keys (`controls`),
-  where you are settled (`pastime.kind`), the cloud's revision (`cloud.rev`).
-- Plain text from people (names, captions, notes, writing) is only ever set with `textContent` or
-  into form fields. Nothing a person typed is read as HTML.
-- Everything from the network is checked: version, size, shape, finite numbers, ranges, rate.
-- Errors are reported in plain Vietnamese where the visitor can act on them; nothing is swallowed
-  silently where it would lose data (a failed save says so and keeps the text on screen).
-- Dialogs (`map`, `album`, `writing`, the save conflict) keep Tab inside, close on Esc, give the
-  focus back; while one is open the world takes no keys.
-- New things inside the cabin go on `ROOM_LAYER`; new casters must be inside `SHADOW_BOXES`; new
-  materials should exist at load so the shader warm-up reaches them.
-- Comments say what and why, in English; the interface is Vietnamese.
+- Mỗi trạng thái có một nguồn duy nhất: đồng hồ (`WorldClock`), bản lưu (`store`), phím (`controls`),
+  chỗ đang ngồi (`pastime.kind`), phiên bản trên máy chủ (`cloud.rev`).
+- Chữ người dùng nhập (tên, chú thích, ghi chú, bài viết) chỉ được đặt bằng `textContent` hoặc vào ô
+  nhập. Không bao giờ đọc như HTML.
+- Mọi dữ liệu từ mạng đều được kiểm tra: phiên bản, kích thước, cấu trúc, số hữu hạn, khoảng giá trị, tốc độ.
+- Lỗi được báo bằng tiếng Việt ở chỗ người chơi xử lý được. Không nuốt lỗi khi việc đó làm mất dữ liệu
+  (lưu thất bại thì nói rõ và giữ nguyên chữ trên màn hình).
+- Hộp thoại (bản đồ, album, sổ viết, xung đột bản lưu) giữ Tab bên trong, đóng bằng Esc, trả focus về
+  chỗ cũ. Khi hộp thoại mở, thế giới không nhận phím.
+- Vật mới trong nhà gỗ phải ở `ROOM_LAYER`. Vật mới đổ bóng phải nằm trong `SHADOW_BOXES`. Vật liệu mới
+  nên có mặt trong cảnh ngay lúc tải để bước dựng sẵn shader với tới.
+- Comment nói *làm gì* và *vì sao*, bằng tiếng Anh. Giao diện bằng tiếng Việt.
+- Module mới tách từ `main.js` là một hàm `createX(ctx)`. Những gì nó cần từ thung lũng đi vào qua `ctx`,
+  đọc lười (getter) nếu thứ đó được định nghĩa sau trong `main.js`.
 
-## Adding a thing to do
+## Thêm một việc để làm
 
-1. A module for its state and its objects (`createX(ctx)`), no DOM queries outside its own nodes.
-2. If you sit or lie for it: a pose in `home/dwelling.js` (eye, look, limits, stand point) and a case in
-   `homeDo`; the action button and `#poseBar` pick it up.
-3. If it is saved: a field in `core/store.js`'s schema (or IndexedDB if it is large or private to the device).
-4. A menu entry (`ui/menucontent.js`: a card and a search item) and a line in the guide.
-5. A suite in `tools/check.mjs` that does it the way a visitor would, cancels it at each step, and
-   checks the console.
+1. Một module cho trạng thái và đồ vật của nó (`createX(ctx)`), không truy vấn DOM ngoài phần của mình.
+2. Nếu phải ngồi hay nằm: một tư thế trong `home/dwelling.js` (mắt, hướng nhìn, giới hạn, chỗ đứng dậy)
+   và một nhánh trong `homeDo`. Nút hành động và `#poseBar` tự nhận.
+3. Nếu cần lưu: một trường trong lược đồ của `core/store.js`, hoặc IndexedDB nếu dữ liệu lớn hay chỉ thuộc máy này.
+4. Một mục trong menu (`ui/menucontent.js`: thẻ và mục tìm kiếm) và một dòng trong hướng dẫn chơi.
+5. Một bộ kiểm thử trong `tests/e2e/` làm việc đó như người chơi, huỷ ở từng bước và kiểm tra console.
 
-## Decisions worth knowing
+## Những quyết định nên biết
 
-- **Accounts by emailed code, not link** (`signInWithOtp` + `verifyOtp({ type: 'email' })`): the
-  visitor stays on the page, no redirect URL to get wrong. Guests stay anonymous Supabase users.
-  The guest's progress carries over because it is on the device; linking the anonymous user to the
-  email was not used because the docs do not state its verification type.
-- **Server revisions, not clocks**: `put_save(doc, rev)` writes only on the revision last seen; a
-  conflict is shown to the visitor with both copies' contents; the copy not kept goes to backups.
-- **The violin is synthesised** and labelled so. It is not on by default; nobody has listened to it.
-- **Rooms are a star around the host**, at most eight people; the host decides the time and the
-  sky; there is no host migration (when the host leaves, the room ends and says so).
-- **Weather** is one state (`world/weather.js`) read by the light, fog, sky, rain, snow and sound; only the
-  kind travels in a room (the host's). It never harms anything and "Luôn quang đãng" switches it off.
-
-## Running and checking
-
-```
-python -m http.server 8765 --bind 127.0.0.1
-node tools/syntax.mjs
-node tools/check.mjs <suite>     # walk story cat world acts menu home account music map album controls writing net
-node tools/perf.mjs 2            # before/after, with a copy of the old tree on :8766
-```
+- **Đăng nhập bằng mã gửi qua email, không bằng đường link** (`signInWithOtp` + `verifyOtp({ type: 'email' })`):
+  người chơi ở yên trên trang, không có URL chuyển hướng để cấu hình sai. Khách vẫn là người dùng ẩn danh.
+- **Phiên bản trên máy chủ, không dựa vào đồng hồ máy**: `put_save(doc, rev)` chỉ ghi khi đúng phiên bản
+  thấy lần cuối. Xung đột được đưa cho người chơi chọn, bản không giữ được cất vào bản sao lưu.
+- **Vĩ cầm là âm tổng hợp**, ghi rõ như vậy, không bật mặc định.
+- **Phòng là hình sao quanh chủ phòng**, tối đa tám người. Chủ phòng quyết giờ, sắc trời và thời tiết.
+  Không chuyển chủ phòng: chủ rời đi thì phòng đóng và trang nói rõ.
+- **Thời tiết là một trạng thái** (`world/weather.js`) được ánh sáng, sương, trời, mưa, tuyết, âm thanh và
+  shader đọc. Trong phòng chỉ có kiểu thời tiết của chủ phòng được gửi đi. Thời tiết không bao giờ gây hại,
+  và "Luôn quang đãng" tắt nó đi.

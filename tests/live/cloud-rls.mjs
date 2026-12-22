@@ -1,8 +1,8 @@
 // Developer tool: check the real Supabase project's rules with two real (anonymous) identities,
 // using only the publishable key, the way a visitor's browser would. Run only on purpose:
-//   node tools/cloud-live.mjs
+//   node tests/live/cloud-rls.mjs
 // It leaves behind two anonymous users and two tiny rows in `saves` marked {"test":"rls-check"}
-// (before migration 002 nobody may delete their own row; after it, this script deletes them).
+// (before migration 2 (revisions_and_accounts) nobody may delete their own row; after it, this script deletes them).
 // It never touches the telemetry table, never sends an email, never changes any setting.
 const URL_ = 'https://koycwvchywvfstxtuujs.supabase.co';
 const KEY = 'sb_publishable_YZGsEC4x3Q2K0ybeJikmig_teuxDySx';
@@ -52,19 +52,19 @@ r = await rest('saves?select=user_id,doc', A.token);
 list = await rows(r);
 check(Array.isArray(list) && list.length === 1, 'and A, too, sees only its own');
 
-// migration 002: is put_save there? (the site falls back to the older rule when it is not)
+// migration 2 (revisions_and_accounts): is put_save there? (the site falls back to the older rule when it is not)
 r = await fetch(`${URL_}/rest/v1/rpc/put_save`, { method: 'POST', headers: H(A.token), body: JSON.stringify({ p_doc: doc('A'), p_rev: 0 }) });
 const j = await r.json().catch(() => ({}));
-const has002 = r.ok;
-console.log(`      put_save: ${r.status} ${j.code || ''} → migration 002 ${has002 ? 'IS' : 'is NOT'} on the project`);
-if (has002) {
-  check(Number(j) === -1, 'with 002: a second "first copy" is refused (-1), the revision rule holds');
+const hasRevisions = r.ok;
+console.log(`      put_save: ${r.status} ${j.code || ''} → migration 2 (revisions_and_accounts) ${hasRevisions ? 'IS' : 'is NOT'} on the project`);
+if (hasRevisions) {
+  check(Number(j) === -1, 'with migration 2: a second "first copy" is refused (-1), the revision rule holds');
   r = await rest(`saves?user_id=eq.${A.id}`, A.token, { method: 'DELETE' }); list = await rows(r);
-  check(Array.isArray(list) && list.length === 1, 'with 002: A may delete its own row (test rows removed)');
+  check(Array.isArray(list) && list.length === 1, 'with migration 2: A may delete its own row (test rows removed)');
   await rest(`saves?user_id=eq.${B.id}`, B.token, { method: 'DELETE' });
 } else {
-  check(r.status === 404 && /PGRST202/.test(j.code || ''), 'without 002 the call fails with PGRST202, which is what cloud.js takes as "use the older rule"');
-  console.log(`      left on the project: 2 anonymous users and 2 rows marked {"test":"rls-check"} (no delete policy before 002)`);
+  check(r.status === 404 && /PGRST202/.test(j.code || ''), 'without migration 2 the call fails with PGRST202, which is what cloud.js takes as "use the older rule"');
+  console.log(`      left on the project: 2 anonymous users and 2 rows marked {"test":"rls-check"} (no delete policy before migration 2)`);
 }
 console.log(fails.length ? `\n${fails.length} check(s) failed` : '\nall live checks passed');
 process.exitCode = fails.length ? 1 : 0;

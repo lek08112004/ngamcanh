@@ -1,6 +1,6 @@
 // A stand-in for supabase-js, for the test tools only (?debug=1&cloud=mock on localhost; this file
 // is not deployed). It copies the parts of the API cloud.js uses and the rules of the real project
-// (supabase/schema.sql + migrations/002): each user sees and writes only its own row; put_save
+// (supabase/migrations/: saves_and_telemetry + revisions_and_accounts): each user sees and writes only its own row; put_save
 // writes only on the revision the caller last saw. The "server" lives in window.name, so it
 // survives a reload of the same tab (the way a real server survives one). Tests reach it as
 // window.__cloudMock: { state, save(), codeFor(email), otherDeviceWrites(uid, doc) }.

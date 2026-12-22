@@ -1072,7 +1072,7 @@ function applyDay(dt) {
   // The shadow map is drawn and reused. It goes stale when the sun has moved a twentieth of a
   // degree or the plantings change height (a new season); then it is redrawn, at most every
   // other frame, until things settle. (It used to wait for a third of a degree: with the clock
-  // running every shadow then jumped a hand's breadth twice a second, which the owner saw as
+  // running every shadow then jumped a hand's breadth twice a second, which read as
   // juddering. Measured on the 780M, a redraw does not lengthen the frame it happens in.)
   if (Q.shadow) {
     const moved = _sunWas.distanceToSquared(shared.uSunDir.value) > 8e-7 || !_seasonWas.equals(shared.uSeason.value);
@@ -2030,7 +2030,7 @@ function greetSnowman() {
   toast(who.greet());
   story.note(`${who === snowman ? 's' : 'n'}:${clock.seasonIndex}`);
 }
-/* the shelf on the garden bench (js/library.js, plus the owner's own books when private/ is there); where you left each one is saved */
+/* the shelf on the garden bench (js/home/library.js, plus the private books when private/ is there); where you left each one is saved */
 const bookEl = $('book');
 function shelfCtx() {
   const si = clock.seasonIndex;
@@ -2044,7 +2044,7 @@ function shelfCtx() {
 // the shelf and the page (shelfui.js): drawing, turning, bookmarks; opening and closing stay here
 const shelf = createShelfUI({ $, store, audio, note: (id) => story.note(id), shelfCtx });
 const { book, bookOf, renderShelf, showShelf, openVolume, turnPage, paintPaper } = shelf;
-// The owner's own full books live in private/ (git-ignored: never committed or deployed). When
+// Private full books live in private/ (git-ignored: never committed or deployed). When
 // the folder is there, its book joins the shelf; when it is not (any public copy), nothing happens.
 import('../private/money/book.js').then(({ default: b }) => {
   if (!b || !Array.isArray(b.pages) || SHELF.some((x) => x.id === b.id)) return;
@@ -3634,7 +3634,7 @@ function savePhoto() {
   f.classList.add('go');
 }
 
-// ?debug=1 hands the page's state to the developer tools (tools/check.mjs reads it).
+// ?debug=1 hands the page's state to the developer tools (the suites in tests/ read it).
 if (query.has('debug')) {
   window.__av = {
     camBase, view, walker, trek, party, friends, fire, tier, story, game, stroll, clock, store, rest, beds, garden, scene, rocks: ROCK_SPOTS,
@@ -3654,14 +3654,14 @@ if (query.has('debug')) {
     applyShed, setPriority, adapt: () => adapt,
     mergeOutput,
     pastime, pastimes, startTea, startChair, endPastime, TEA_SEAT, saveView, goView, setDecor,
-    // the parts of the picture, so tools/costs.mjs can switch each off and time the frame
+    // the parts of the picture, so tools/perf/costs.mjs can switch each off and time the frame
     parts: () => ({ composer, lensPass, bloom, grass, beds, garden, sky, starPoints, mountainsMesh, terrainMesh, finalPass, movers }),
   };
 }
 
 /* --------------------------------------------------------- shader warm-up */
 // three.js builds a material's shader program the first time it is drawn. Measured on the 780M
-// (tools/hitch.mjs): the first step into the cabin stalled the page 3.3 s (15 programs built on
+// (tools/perf/hitch.mjs): the first step into the cabin stalled the page 3.3 s (15 programs built on
 // the spot), the first step back out 0.5 s, the first winter 0.08 s. So shortly after the first
 // frame, while the intro or the valley is on screen, those programs are built in the background
 // with compileAsync (KHR_parallel_shader_compile: the browser compiles off the main thread and

@@ -2,7 +2,7 @@
 // wet ground, puddles, gusts and cloud shadows. Serve the repo first (npm run serve).
 //   node tools/weathershots.mjs [outdir] [q=high]
 // Writes <outdir>/<view>-<weather>.png and prints any console error.
-import { launch, sleep } from './drive.mjs';
+import { launch, sleep } from './lib/browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8765';

@@ -64,7 +64,7 @@ export const WEAVES = ['cas', 'cyg', 'lyr', 'uma', 'sco', 'ori', 'leo', 'cep', '
  *   { kind: 'weave', cons }                               connect the figure's real lines
  *   { kind: 'route', from, to, reach, shroud, stars }     find a way star to star within reach
  *   { kind: 'memory', rounds, noReplay }                  answer a sequence on Lyra's five stars
- * The `done` of a chapter is saved as 'line:n' in sky.myth (the same ids as before this round),
+ * The `done` of a chapter is saved as 'line:n' in sky.myth (the ids the older star game used),
  * so chapters woven in the old star game stay done.
  *
  * Each line carries its dossier (`file`): what the tale follows, the sources read, the variant

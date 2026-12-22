@@ -1,7 +1,7 @@
 # Giao diện (CSS)
 
 Không có bước build: `index.html` nạp từng file theo **số thứ tự**, và thứ tự đó chính là thứ tự
-cascade. Các file được tách liền mạch từ `style.css` cũ, nên giao diện không đổi.
+cascade.
 
 | File | Phần giao diện |
 |---|---|

@@ -3,11 +3,11 @@
 // (its fur shells), a change of season, the first snowfall, the star game. Each of these can make
 // three.js build new shader programs on the spot, which shows as a stall.
 //
-//   node tools/hitch.mjs [url]       (default http://127.0.0.1:8765, tier from Q=, default high)
+//   node tools/perf/hitch.mjs [url]       (default http://127.0.0.1:8765, tier from Q=, default high)
 //
 // Prints, per event, the longest frame and the frames over 50 ms in the 3 s after it, and the
 // number of shader programs before and after (renderer.info.programs).
-import { launch, sleep } from './drive.mjs';
+import { launch, sleep } from '../lib/browser.mjs';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:8765';
 const TIER = process.env.Q || 'high';

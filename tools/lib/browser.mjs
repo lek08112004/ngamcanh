@@ -1,9 +1,9 @@
 // Developer tool: drive the locally served site in headless Chrome over the DevTools
 // protocol, with nothing to install (Node 22+ has fetch and WebSocket built in).
-// Unlike tools/shot.sh this runs in real time, so it can hold keys down, click buttons,
+// Unlike tools/shot.sh, this runs in real time, so it can hold keys down, click buttons,
 // wait for things to happen and read state back.
 //
-//   import { launch } from './drive.mjs';
+//   import { launch } from './browser.mjs';
 //   const b = await launch();
 //   await b.goto('http://127.0.0.1:8765/?auto=view&q=low&debug=1');
 //   await b.hold('w', 2000);

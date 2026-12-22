@@ -33,6 +33,7 @@ const FORBIDDEN_PATH = [
 ];
 const DEPLOY_ONLY = [
   [/^tools\//, 'developer tools are not part of the site'],
+  [/^tests\//, 'tests are not part of the site'],
   [/^node_modules\//, 'node_modules'],
   [/^\.github\//, 'workflows are not part of the site'],
   [/^(package(-lock)?\.json|eslint\.config\.js)$/, 'developer files are not part of the site'],

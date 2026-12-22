@@ -3,12 +3,12 @@
 // real graphics card. The difference is roughly that part's cost in that view (parts overlap:
 // hiding the grass also saves the ground under it from being drawn twice, and so on).
 //
-//   node tools/costs.mjs [url]      (default http://127.0.0.1:8765; Q=medium for another tier)
+//   node tools/perf/costs.mjs [url]      (default http://127.0.0.1:8765; Q=medium for another tier)
 //
 // Parts: lens blur, bloom, the final grade pass, grass, flower beds + garden, the sky dome
 // (aurora and stars), the mountains, the terrain (ground and water), the movers' shadow map,
 // and half resolution (how much of the frame is pixel work at all).
-import { launch, sleep } from './drive.mjs';
+import { launch, sleep } from '../lib/browser.mjs';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:8765';
 const TIER = process.env.Q || 'high';

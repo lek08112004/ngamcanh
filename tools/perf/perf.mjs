@@ -2,7 +2,7 @@
 // interleaved between two copies of the site (A and B), so that a change can be judged
 // against what came before under the same conditions.
 //
-//   node tools/perf.mjs [rounds] [A url] [B url]
+//   node tools/perf/perf.mjs [rounds] [A url] [B url]
 //
 // Defaults: 3 rounds, A = http://127.0.0.1:8766 (a copy of the previous tree), B = :8765.
 // Env: ONLY=cabin-day,garden-walk  measures just those scenes
@@ -17,7 +17,7 @@
 // the time spent handing draws to WebGL,
 // draw calls, triangles and render passes per frame, frames over 100 ms during the 3.5 s warm-up,
 // and once per copy the GPU, viewport, pixel ratio and drawing-buffer size.
-import { launch, sleep } from './drive.mjs';
+import { launch, sleep } from '../lib/browser.mjs';
 
 const rounds = Number(process.argv[2]) || 3;
 const A = process.argv[3] || 'http://127.0.0.1:8766';

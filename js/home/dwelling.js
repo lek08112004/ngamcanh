@@ -1,4 +1,4 @@
-// Living in the cabin and the tent. The owner asked for places worth coming back to: real things
+// Living in the cabin and the tent: places worth coming back to, with real things
 // to do, unhurried movement, an air of their own, and no chores (nothing to feed, nothing that
 // spoils, nothing lost by staying away).
 //

@@ -22,7 +22,6 @@
 const TICK = 0.125;
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const wrap = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 
 /** 0: still getting to know you, 1: knows you, 2: trusts you */
 export const bondLevel = (b) => (b < 12 ? 0 : b < 45 ? 1 : 2);

@@ -155,7 +155,7 @@ function tailFin(f, s) {
 }
 /** a paired fin (pectoral or pelvic): side = ±1 */
 function pairFin(f, s, u, sDown, len, spread, side, droop, back = 0.75) {
-  const [top, bot, wid] = section(f, s, u);
+  const [, bot, wid] = section(f, s, u);
   const x = 0.5 - u, y = -bot * sDown, z = side * wid * 0.85;
   const n = 7, base = [], tip = [];
   for (let i = 0; i < n; i++) {
@@ -181,7 +181,6 @@ function coatTexture(fish, f) {
   const W = 1024, H = 512, s = fish.shape, L = fish.look;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  const rnd = mulberry(seedOf(fish.id));
   // the round-the-body scale: a circle on the fish is wider in y on the canvas than in x
   const perim = Math.PI * (s.depth * 0.5 + s.width * 0.5) * 1.05;
   const kx = W / f.tb, ky = H / perim;
@@ -514,8 +513,3 @@ export function buildFish(fish, lengthM = 1) {
   grp.userData.fish = fish;
   return grp;
 }
-/** bend the fish as if swimming: a travelling wave, larger toward the tail (cheap: whole-part offsets) */
-export function swimPose(grp, t, amp = 1) {
-  grp.rotation.y = Math.sin(t * 6) * 0.08 * amp;
-}
-export const FAMILIES = Object.keys(FAM);

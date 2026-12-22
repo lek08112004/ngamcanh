@@ -34,7 +34,7 @@ export function streamX(z) {
 }
 // half the river's width. It comes out of the hillside below the tulip beds (z -26) and opens within
 // a dozen metres into a river 9 to 15 m across, then the pond spreads it to some 30 m. (It was a
-// stream 3 to 7 m across; the owner asked for a wider, finer river.) Mirrored in shaders/terrain.js.
+// stream 3 to 7 m across, too narrow for the valley.) Mirrored in shaders/terrain.js.
 export function streamW(z) {
   const d = (z + 95) / 18;
   return (6.0 + 1.5 * Math.sin(z * 0.05 + 1.0)) * smooth((-z - 26) / 12) + 8.0 * Math.exp(-d * d);

@@ -290,7 +290,7 @@ export class Soundscape {
   _loopCrackle() {
     const next = () => {
       const wait = (0.05 + Math.random() * 0.42) / (0.35 + this.fire);
-      const id = setTimeout(() => {
+      setTimeout(() => {
         if (this.ctx && this.ctx.state === 'running' && !document.hidden) {
           const t = this.ctx.currentTime + 0.01;
           const n = Math.random() < 0.18 ? 3 : 1;

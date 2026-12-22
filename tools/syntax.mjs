@@ -32,7 +32,7 @@ function exportsOf(path) {
 }
 
 const files = [];
-// every module under js/ (any depth) and the tools
+// every module under js/ (any depth), the tools and the tests
 const walk = (dir) => {
   let list; try { list = readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
   for (const d of list) {
@@ -40,7 +40,7 @@ const walk = (dir) => {
     else if (/\.m?js$/.test(d.name)) files.push(join(dir, d.name));
   }
 };
-walk('js'); walk('tools');
+walk('js'); walk('tools'); walk('tests');
 let bad = 0;
 for (const file of files) {
   try {
@@ -59,7 +59,7 @@ for (const file of files) {
   // every relative import resolves, and asks only for names the target exports
   for (const m of text.matchAll(/import\s*(?:([\w$]+)\s*,?\s*)?(?:\{([^}]*)\}|\*\s+as\s+[\w$]+)?\s*from\s*['"](\.[^'"]+)['"]|import\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
     const spec = m[3] || m[4];
-    if (/private\//.test(spec)) continue;                        // the owner's books: optional, never in the repo
+    if (/private\//.test(spec)) continue;                        // private books: optional, never in the repo
     const target = resolve(dirname(file), spec);
     if (!existsSync(target)) { bad++; console.log(`FAIL ${file}: imports ${spec}, which does not exist`); continue; }
     const ex = exportsOf(target);

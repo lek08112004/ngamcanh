@@ -1,5 +1,5 @@
 // The shelf and the page, as drawn: the books on two boards (each spine's cloth painted once on a
-// canvas), the page with its running head, drop cap, quotations, pictures of the owner's own books,
+// canvas), the page with its running head, drop cap, quotations, pictures of the private books,
 // the contents list, turning (keys, buttons, a swipe), the paper's grain, and where each book was
 // left (read.at, read.book: one bookmark for every place you read). Moved out of main.js as one
 // piece; what opens and closes the book (and where you sit or lie to read) stays there (openBook).
@@ -32,7 +32,7 @@ export function createShelfUI({ $, store, audio, note, shelfCtx }) {
   const SPINE_TILT = { notes: -4, sky: 3 };
   /** a spine's cloth and ornament, drawn once on a canvas: a weave, gilt rules, and a device by kind
    *  (a lozenge for the classics, stitches and a label for the notebook, a picture of its own for
-   *  each book of the valley, a plain modern block for the owner's own books) */
+   *  each book of the valley, a plain modern block for the private books) */
   const spineArtCache = new Map();
   function spineArt(b) {
     if (spineArtCache.has(b.id)) return spineArtCache.get(b.id);

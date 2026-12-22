@@ -1,4 +1,4 @@
-// The river's own things (the owner asked for a wider river with more character):
+// The river's own things (a wide river with some character):
 //  - a timber footbridge where the walk to the east hill crosses (trail.js), arched a little over the
 //    water, planks across two stringers, posts and a handrail each side, log piles in the water.
 //    You walk on it: heightAt(x, z) is its deck, main.js stands you on the higher of the deck and

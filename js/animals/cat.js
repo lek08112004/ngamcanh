@@ -1,4 +1,4 @@
-// Choco, the camp cat: a plump grey-brown tabby (after the owner's own cat) who keeps Bơ company.
+// Choco, the camp cat: a plump grey-brown tabby who keeps Bơ company.
 //
 // Unlike the corgi (rigid capsules on pivots), the cat is ONE skinned mesh: the body, legs, head,
 // ears and tail are modelled as pieces, each hung on a bone, then merged; where two pieces meet
@@ -31,7 +31,7 @@ const wrap = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 const BODY_Y = 0.205;
 
 /* ---------- the coat ---------- */
-// A grey-brown mackerel tabby, after the owner's own cat: a taupe ground, brown-black stripes down
+// A grey-brown mackerel tabby, painted from a photo of a real cat: a taupe ground, brown-black stripes down
 // the flanks, a dark line along the spine, rings round the legs and tail, the lines of a tabby's
 // mask on the crown and cheeks, and a much paler chest, belly, muzzle and feet.
 const BASE = new THREE.Color('#5b4f42'), DARK = new THREE.Color('#15100c'), LIGHT = new THREE.Color('#a39480'), WARM = new THREE.Color('#6b563f');

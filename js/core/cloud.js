@@ -1,4 +1,4 @@
-// A copy of the save on the owner's Supabase project, accounts, and the opt-in performance line.
+// A copy of the save on the project's Supabase, accounts, and the opt-in performance line.
 //
 // Local first: store.js stays the one source of truth. Everything you do is written on this
 // device before anything goes over the network, and the game never waits on the network (except
@@ -11,7 +11,7 @@
 //    lasting anonymous user. Its identity lives in this browser only.
 //  - An account: signing in with a 6-digit code sent by email (signInWithOtp + verifyOtp, type
 //    'email'). The same account on another device reaches the same copy.
-//  Row Level Security (supabase/schema.sql + migrations/002) lets each user read and write only
+//  Row Level Security (supabase/migrations/: saves_and_telemetry + revisions_and_accounts) lets each user read and write only
 //  its own row in `saves`. The publishable key below is meant to ship to browsers; it protects
 //  nothing by itself, RLS does.
 //
@@ -19,7 +19,7 @@
 // only through put_save(doc, rev), which refuses if someone else wrote since the revision this
 // device last saw. Then the visitor is asked which copy to keep (`onConflict`), with what each
 // holds, and the one not kept is saved first as a backup in IndexedDB (idb.js). Until migration
-// 002 has been run on the project, the older rule (newer `doc.t` wins, uploads pause when the
+// migration 2 has been run on the project, the older rule (newer `doc.t` wins, uploads pause when the
 // cloud is ahead) is used, and the status line says so.
 //
 // Whose save is on this device: `cloud.owner` is the account the local save belongs to ('' =
@@ -41,7 +41,7 @@ const query = new URLSearchParams(location.search);
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 if (!LOCAL) query.delete('debug');
 // the test tools run with ?debug=1: they leave the project alone unless asked (?cloud=1), or use
-// an in-page stand-in for Supabase (?cloud=mock, tools/cloudmock.js, this machine only)
+// an in-page stand-in for Supabase (?cloud=mock, tests/mocks/supabase.js, this machine only)
 const MOCK = LOCAL && query.get('cloud') === 'mock';
 export const enabled = MOCK || (query.get('cloud') !== '0' && !(query.has('debug') && query.get('cloud') !== '1'));
 
@@ -58,7 +58,7 @@ let lastSent = 0;         // when the last upload went through (uploads are spac
 // ~20 s): a few hundred visitors at once stay a few writes a second for the project. The progress
 // is on the device at once anyway; a hidden or closing page sends what is waiting straight away.
 const GAP = MOCK ? 0 : 60000;
-let legacy = false;       // the project has no put_save yet (migration 002 not run): the older rule
+let legacy = false;       // the project has no put_save yet (migration 2 (revisions_and_accounts) not run): the older rule
 let conflict = null;      // { remote: { doc, rev, updated_at }, why } while the visitor has to choose
 const watchers = [], conflictWatchers = [], accountWatchers = [];
 let status = { state: enabled ? 'idle' : 'off', text: '' };
@@ -79,7 +79,7 @@ let account = { kind: 'none', email: '' };
 function setAccount(a) { account = a; for (const fn of accountWatchers) { try { fn(a); } catch (e) { console.warn('cloud account listener', e); } } }
 
 async function loadLib() {
-  if (!lib) lib = MOCK ? await import('../../tools/cloudmock.js') : await import('@supabase/supabase-js');
+  if (!lib) lib = MOCK ? await import('../../tests/mocks/supabase.js') : await import('@supabase/supabase-js');
   return lib;
 }
 // supabase-js's session store, kept inside the save (store.js, `cloud.auth`: never exported, never uploaded)
@@ -216,7 +216,7 @@ async function pushOnce() {
         return;
       }
     }
-    // the older rule, until migration 002 is run: newer progress time wins, never overwrite a newer copy
+    // the older rule, until migration 2 (revisions_and_accounts) is run: newer progress time wins, never overwrite a newer copy
     const r = await withTimeout(fetchRemote(uid, false), 10000);
     if (r && r.t > store.edited) { paused = true; setStatus('newer', 'Trên mây có tiến độ mới hơn · tải lại trang để dùng'); return; }
     const { error } = await withTimeout(c.from('saves').upsert({ user_id: uid, doc }, { onConflict: 'user_id' }), 15000);
@@ -224,7 +224,7 @@ async function pushOnce() {
     store.set('cloud.synced', doc.t);
     lastSent = Date.now();
     failures = 0;
-    setStatus('ok', `Đã lưu lên mây lúc ${clock()} (máy chủ chưa có bước nâng cấp 002)`);
+    setStatus('ok', `Đã lưu lên mây lúc ${clock()} (máy chủ chưa được nâng cấp)`);
   } catch (e) {
     if (String(e && e.message) === 'signed-out') return;
     // offline, the free project asleep, the CDN down: keep everything here and try again later
@@ -385,7 +385,7 @@ export async function deleteCloudCopy() {
     if (!u) return { ok: false, text: 'Chưa có bản nào trên mây' };
     const c = await getClient();
     const { error } = await withTimeout(c.from('saves').delete().eq('user_id', u.id), 15000);
-    if (error) return { ok: false, text: 'Máy chủ chưa cho xoá (cần chạy bước nâng cấp 002) · chưa xoá gì' };
+    if (error) return { ok: false, text: 'Máy chủ chưa cho xoá (máy chủ chưa được nâng cấp) · chưa xoá gì' };
     const r = await fetchRemote(u.id, false).catch(() => 'unknown');
     if (r) return { ok: false, text: 'Chưa chắc đã xoá được · thử lại sau' };
     store.set('cloud.rev', 0); store.set('cloud.synced', 0);

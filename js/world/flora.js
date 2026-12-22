@@ -718,7 +718,7 @@ function walkBed(x, z) {
     if (r <= 0.75) return 0;                                                  // the trunk
     if (r < (tx === GARDEN.x ? 2.05 : 2.6)) return 0.9;
   }
-  // The rest of the garden's open ground is planted too (the owner found the garden too bare,
+  // The rest of the garden's open ground is planted too (a bare garden read as unfinished,
   // a lawn with a few beds): low kinds under the roses of the ring bed, and wide drifts of the
   // same four-season mix everywhere outside the ring that is not a walk, the lavender block or
   // the sunflower field. Low kinds edge the walks there as well.
@@ -903,7 +903,7 @@ export function createGarden(shared, rng, scale, lod) {
     }
   };
   // two neat rings of bushes, evenly spaced, each quarter of the bed its own colour
-  // (planted closer than at first, bushes nearly touching: the owner wanted more flowers)
+  // (planted close, bushes nearly touching, for a fuller ring)
   for (const [r, n] of [[3.85, Math.round(50 * scale)], [4.75, Math.round(62 * scale)], [5.70, Math.round(75 * scale)]]) {
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.5) / n) * TAU;

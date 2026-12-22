@@ -1,4 +1,4 @@
-// The fishing places, fitted out (the owner asked for "a proper place to fish, with the gear"):
+// The fishing places, fitted out (a proper place to fish, with the gear):
 // at each of the three spots (fishdata.js SPOTS, worked out from the stream in fishing.js) a small
 // plank landing from the bank to the water's edge where you stand, a folding stool behind it, an
 // open tackle box with its lures, a tin bucket, a forked stick with a spare rod resting over the

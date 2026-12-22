@@ -1,6 +1,6 @@
 // The little shelf on the garden bench: seven books.
 //
-// Three kinds, kept apart on purpose (the owner set the rules):
+// Three kinds, kept apart on purpose (the copyright rules for each):
 //  - classic: the author died long ago and the text is in the public domain. The quotation is
 //    the original wording, copied from the Project Gutenberg edition named in `src` (checked
 //    word for word when it was added). The Vietnamese under it is a free rendering written for

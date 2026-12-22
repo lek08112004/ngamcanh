@@ -1,7 +1,7 @@
--- Aurora Vale, migration 002: save revisions (optimistic concurrency), a size limit, deleting
+-- Aurora Vale, migration 2: save revisions (optimistic concurrency), a size limit, deleting
 -- your own cloud copy, and email accounts.
 --
--- Run AFTER supabase/schema.sql (migration 001). Safe to run twice. Nothing here deletes data.
+-- Run AFTER 20261114200352_saves_and_telemetry.sql (migration 1). Safe to run twice. Nothing here deletes data.
 -- How: Supabase Dashboard -> SQL Editor -> New query -> paste this file -> Run.
 -- Then run supabase/tests/rls_two_users.sql in the same editor to check that one user cannot
 -- read or write another's save (it changes nothing: it runs inside a transaction that is rolled back).
@@ -14,7 +14,7 @@
 --  * a size limit on a save (200 kB of JSON; a real save is a few kB).
 --  * a delete policy: a signed-in visitor can delete their own cloud copy (not anyone else's).
 --  * put_save(p_doc, p_rev): runs as the caller (security invoker), so the RLS policies of
---    001 still decide what the caller may touch. Returns the new revision, or -1 on a conflict.
+--    migration 1 still decide what the caller may touch. Returns the new revision, or -1 on a conflict.
 --
 -- Accounts: the site signs visitors in either anonymously (a guest) or with an email code
 -- (supabase.auth.signInWithOtp / verifyOtp). Both are rows in auth.users and both get the same

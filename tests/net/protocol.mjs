@@ -1,9 +1,9 @@
 // Developer tool: js/core/net.js against a stand-in for PeerJS, in Node (no browser, no network).
-//   node tools/netsim.mjs          (also: node tools/check.mjs net)
+//   node tests/net/protocol.mjs    (also: npm run test:net, node tests/run.mjs net)
 // The stand-in delivers messages between "browsers" after a delay, drops a share of them (the
 // site asks for unreliable channels), clones them as the wire would, and closes connections the
 // way PeerJS does. What it cannot show: real WebRTC through NATs, TURN, mobile networks.
-import { Party, MAX_GUESTS, PROTOCOL } from '../js/core/net.js';
+import { Party, MAX_GUESTS, PROTOCOL } from '../../js/core/net.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fails = [];

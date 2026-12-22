@@ -1,4 +1,4 @@
--- Aurora Vale: cloud sync for the save (store.js). Run this once in the
+-- Aurora Vale, migration 1: cloud sync for the save (js/core/store.js). Run this once in the
 -- Supabase project's SQL Editor (Dashboard -> SQL Editor -> New query -> Run).
 --
 -- Identity: visitors never create a real account. The client calls
@@ -53,7 +53,7 @@ create trigger saves_touch_updated_at
   for each row execute function public.touch_saves_updated_at();
 
 -- Anonymous, write-only performance telemetry: the project has only ever been
--- measured on one integrated-GPU laptop (see docs/DEVELOPMENT.md). This lets a visitor's
+-- measured on one integrated-GPU laptop (see docs/performance.md). This lets a visitor's
 -- own average FPS/tier/GPU string be logged, opt-in, with no way for any
 -- client (not even an anonymous-auth user) to read rows back -- insert only.
 create table if not exists public.telemetry (
