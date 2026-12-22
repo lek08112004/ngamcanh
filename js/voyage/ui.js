@@ -4,6 +4,7 @@
 import { REGIONS } from './data.js';
 import { PAGES } from './story.js';
 import { createWorkshop } from './workshop.js';
+import { VIEWS as SIGHTS } from './gaze.js';
 import { UPS, UP_COST, DYE_COST, SEW_COST, BELL, FLAME, nodesOf } from './rules.js';
 
 const el = (tag, cls, text) => {
@@ -48,18 +49,29 @@ export function createUI({ P, store, figures, act, calm }) {
   const bMenu = el('button', 'voy-round', '☰');
   bMenu.type = 'button';
   bMenu.setAttribute('aria-label', 'Tạm dừng và mở bến thuyền (Esc)');
+  const bGaze = el('button', 'voy-round voy-look', 'Ngắm');
+  bGaze.type = 'button';
+  bGaze.setAttribute('aria-label', 'Dừng lại ngắm cảnh (V)');
   const touch = el('div', 'voy-touch'), stick = el('div', 'voy-stick'), knob = el('i'),
     bCarve = el('button', 'voy-big', 'Lượn'), bBell = el('button', 'voy-round', '🔔');
   stick.append(knob);
   bCarve.type = bBell.type = 'button';
   bBell.setAttribute('aria-label', 'Rung chuông (R)');
   touch.append(stick, bCarve, bBell);
-  hud.append(place, arc, flame, speed, say, prompt, bMenu, touch);
+  hud.append(place, arc, flame, speed, say, prompt, bMenu, bGaze, touch);
   /* panels */
   const panel = el('div', 'voy-panel hidden'), head = el('div', 'voy-head'), body = el('div', 'voy-body'),
     foot = el('div', 'voy-foot');
   panel.append(head, body, foot);
-  root.append(hud, panel, veil, live);
+  /* looking round: drag, wheel or pinch on the picture; a bar that steps back when nothing is touched */
+  const look = el('div', 'voy-gaze hidden'), gHead = el('div', 'voy-gaze-head'), gName = el('b'), gLine = el('p'), gSay = el('p', 'voy-say'),
+    gBar = el('div', 'voy-gaze-bar'), gViews = el('div', 'voy-seg'), flashed = el('div', 'voy-flash');
+  look.tabIndex = -1;
+  gHead.append(gName, gLine);
+  gViews.setAttribute('role', 'group');
+  gViews.setAttribute('aria-label', 'Góc nhìn');
+  look.append(gHead, gSay, gBar, flashed);
+  root.append(hud, look, panel, veil, live);
   document.body.append(root);
   const btn = (text, f, cls = 'voy-btn') => {
     const b = el('button', cls, text);
@@ -69,6 +81,53 @@ export function createUI({ P, store, figures, act, calm }) {
   };
   const lines = (box, text) => { for (const t of text.split('\n\n')) box.append(el('p', '', t)); };
   let tab = 'voyages', sayT = 0, marks = [], back = null;
+
+  for (const [id, t] of SIGHTS) {
+    const b = btn(t, () => act.gazeView(id));
+    b.dataset.view = id;
+    gViews.append(b);
+  }
+  const gDark = btn('Trời đêm', () => act.gazeDark()), gGo = btn('', () => act.gazeEnd(), 'voy-btn primary');
+  gBar.append(gViews, gDark, btn('Chụp ảnh', () => act.photo()), btn('Ẩn nút', () => bare(true)), gGo);
+  let rest = 0;
+  const fingers = new Map();
+  function wake() {
+    look.classList.remove('rest');
+    clearTimeout(rest);
+    rest = setTimeout(() => look.classList.add('rest'), 6000);
+  }
+  function bare(on) {
+    look.classList.toggle('bare', on);
+    if (on) look.focus({ preventScroll: true });
+  }
+  look.addEventListener('pointermove', (e) => {
+    wake();
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    const dx = e.clientX - f.x, dy = e.clientY - f.y;
+    if (fingers.size === 1) act.gazeTurn(-dx * 0.005, dy * 0.004);
+    else {
+      const o = [...fingers.values()].find((v) => v !== f), was = Math.hypot(f.x - o.x, f.y - o.y), is = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      if (was > 10 && is > 10) act.gazeZoom(Math.log(was / is));
+    }
+    f.moved += Math.abs(dx) + Math.abs(dy);
+    f.x = e.clientX;
+    f.y = e.clientY;
+  });
+  look.addEventListener('pointerdown', (e) => {
+    wake();
+    if (e.target.closest('button')) return;
+    look.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 });
+  });
+  for (const n of ['pointerup', 'pointercancel'])
+    look.addEventListener(n, (e) => {
+      const f = fingers.get(e.pointerId);
+      fingers.delete(e.pointerId);
+      if (f && f.moved < 6 && look.classList.contains('bare')) bare(false);           // a tap brings the buttons back
+    });
+  look.addEventListener('wheel', (e) => act.gazeZoom(e.deltaY * 0.0012), { passive: true });
+  look.addEventListener('keydown', wake);
 
   function tabs() {
     const bar = el('nav', 'voy-tabs');
@@ -215,7 +274,7 @@ export function createUI({ P, store, figures, act, calm }) {
     },
     how() {
       const dl = el('dl', 'voy-keys');
-      for (const [k, t] of [['A D hoặc ← →', 'bẻ lái. Chuột: giữ nút trái, thuyền quay về phía con trỏ'], ['Space (giữ rồi thả)', 'lượn: vừa giữ vừa bẻ lái để nén đà, thả ra để vọt tới. Nén đủ thì thuyền nhảy lên; giữ Space trên không để lướt'], ['E', 'thắp đèn khi tới gần, hoặc lái một vòng quanh đèn'], ['Giữ E', 'tắt một ngọn đèn đã sáng để nối lại theo thứ tự khác'], ['R', 'rung chuông: đèn, giỏ và trang sổ ở gần sẽ hiện hướng'], ['W S', 'thả và thu buồm (chỉ cần ở nhịp Thuỷ thủ)'], ['Kéo chuột phải', 'nhìn quanh'], ['H', 'ẩn giao diện'], ['Esc', 'về bến thuyền']])
+      for (const [k, t] of [['A D hoặc ← →', 'bẻ lái. Chuột: giữ nút trái, thuyền quay về phía con trỏ'], ['Space (giữ rồi thả)', 'lượn: vừa giữ vừa bẻ lái để nén đà, thả ra để vọt tới. Nén đủ thì thuyền nhảy lên; giữ Space trên không để lướt'], ['E', 'thắp đèn khi tới gần, hoặc lái một vòng quanh đèn'], ['Giữ E', 'tắt một ngọn đèn đã sáng để nối lại theo thứ tự khác'], ['R', 'rung chuông: đèn, giỏ và trang sổ ở gần sẽ hiện hướng'], ['W S', 'thả và thu buồm (chỉ cần ở nhịp Thuỷ thủ)'], ['Kéo chuột phải', 'nhìn quanh'], ['V', 'dừng lại ngắm cảnh: trời chuyển đêm, kéo để xoay, lăn chuột để tới gần, P để chụp ảnh'], ['H', 'ẩn giao diện'], ['Esc', 'về bến thuyền']])
         dl.append(el('dt', '', k), el('dd', '', t));
       body.append(dl);
       lines(body, 'Mỗi ngọn đèn vừa thắp tự nối với tối đa ba ngọn đang sáng gần nhất, nếu không bị cột đá cao chắn và không cắt ngang đường sáng đã có. Vì vậy thứ tự thắp quan trọng.\n\nBa ngọn đèn nối đủ với nhau thành một vòng sáng, cho một giọt dầu sao. Chuỗi đèn nối từ bến tới gần đèn lớn thì đèn lớn thắp được, và vùng kế tiếp mở ra.\n\nĐi dọc một đường sáng thì gió luôn xuôi. Hết lửa trong đèn mũi: ghé gần một ngọn đèn đang sáng để lấy lại. Không có gì để mất, không có cách nào để thua.');
@@ -301,8 +360,9 @@ export function createUI({ P, store, figures, act, calm }) {
     b.focus({ preventScroll: true });
   }
   root.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab' || panel.classList.contains('hidden')) return;
-    const f = [...panel.querySelectorAll('button:not(:disabled), input, textarea, canvas[tabindex], summary')].filter((x) => x.offsetParent);
+    const box = panel.classList.contains('hidden') ? look : panel;
+    if (e.key !== 'Tab' || box.classList.contains('hidden')) return;
+    const f = [...box.querySelectorAll('button:not(:disabled), input, textarea, canvas[tabindex], summary')].filter((x) => x.offsetParent);
     if (!f.length)
       return;
     const i = f.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i === f.length - 1 ? 0 : i + 1);
@@ -310,6 +370,7 @@ export function createUI({ P, store, figures, act, calm }) {
     f[n].focus();
   });
   prompt.addEventListener('click', () => act.use());
+  bGaze.addEventListener('click', () => act.gaze());
   bMenu.addEventListener('click', () => act.pause());
   bBell.addEventListener('click', () => act.bell());
   const press = (on) => (e) => {
@@ -338,6 +399,40 @@ export function createUI({ P, store, figures, act, calm }) {
       hud.classList.remove('off');
       if (document.activeElement && panel.contains(document.activeElement))
         document.activeElement.blur();
+    },
+    /** look round: { name, line, label, night } opens it, null closes it */
+    gaze(o) {
+      look.classList.toggle('hidden', !o);
+      clearTimeout(rest);
+      fingers.clear();
+      if (!o) return;
+      hud.classList.add('off');
+      gSay.classList.remove('on');
+      gName.textContent = o.name;
+      gLine.textContent = live.textContent = o.line;
+      gGo.textContent = o.label;
+      gDark.classList.toggle('hidden', !o.night);
+      bare(false);
+      wake();
+      look.focus({ preventScroll: true });            // not a button: a key still held from sailing would press it
+    },
+    /** every frame: which view, night or not (the page is touched only when that changes) */
+    gazeState(view, dark) {
+      if (gViews.dataset.on === view && gDark.getAttribute('aria-pressed') === String(dark)) return;
+      gViews.dataset.on = view;
+      for (const b of gViews.children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+      gDark.setAttribute('aria-pressed', String(dark));
+    },
+    gazeBare() { bare(!look.classList.contains('bare')); },
+    gazeSay(text) {
+      gSay.textContent = live.textContent = text;
+      gSay.classList.add('on');
+      setTimeout(() => gSay.classList.remove('on'), 4500);
+    },
+    flash() {
+      flashed.classList.remove('go');
+      void flashed.offsetWidth;
+      flashed.classList.add('go');
     },
     place(name, goal) {
       if (pName.textContent !== name) pName.textContent = name;

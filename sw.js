@@ -106,6 +106,7 @@ const PRECACHE = [
   'js/voyage/boat.js',
   'js/voyage/data.js',
   'js/voyage/figures.js',
+  'js/voyage/gaze.js',
   'js/voyage/light.js',
   'js/voyage/progress.js',
   'js/voyage/rules.js',

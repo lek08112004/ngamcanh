@@ -3112,7 +3112,12 @@ orreryRef = createOrrery({ renderer, store, audio });
 const skyPlaces = createSkyPlaces({ store, audio, reduced: REDUCED, scope, orrery: orreryRef, toast: (t) => toast(t), renderer, translate,
   tier: () => tier, keys, frameClock: { getDelta: () => frameClock.getDelta() }, menu: () => menuUi, openJournal: (...a) => openJournal(...a),
   leaveFishing: () => { if (fishing.active) stopFishing(true); },
-  onNote: (id) => { story.note(id); if (id === 'v:mist') firstTime('sail', 'Chuyến thuyền đầu tiên. Nó đã vào mục Kỷ niệm trong Sổ tay.'); }, onLamp: () => story.mark('sail'), onWoven: checkThreads });
+  onNote: (id) => { story.note(id); if (id === 'v:mist') firstTime('sail', 'Chuyến thuyền đầu tiên. Nó đã vào mục Kỷ niệm trong Sổ tay.'); }, onLamp: () => story.mark('sail'), onWoven: checkThreads,
+  onPhoto: async (where) => {
+    const r = await album.capture(canvas, where);
+    if (!r.ok && r.full) album.download(r.full, `thuyen-may-${Date.now()}.jpg`);
+    return r.text;
+  } });
 const { voyage, obsv } = skyPlaces;
 function openOrrery() {
   openJournal(false); if (menuUi) menuUi.closeMenu();

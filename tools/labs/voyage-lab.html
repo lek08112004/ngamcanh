@@ -19,7 +19,7 @@ const store = { get(p, d) { const [t, f] = p.split('.'), v = kept[t] && kept[t][
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight, false);
 const nothing = () => {}, audio = new Proxy({}, { get: (_, k) => (k === 'ctx' ? null : nothing) });
-const v = createVoyage({ renderer, tier: () => q.get('q') || 'medium', store, audio, reduced: false, translate: (k) => k, note: nothing, onLamp: nothing, onWoven: nothing, onDone: nothing, onClose: nothing });
+const v = createVoyage({ renderer, tier: () => q.get('q') || 'medium', store, audio, reduced: false, translate: (k) => k, note: nothing, onLamp: nothing, onWoven: nothing, onDone: nothing, onPhoto: async () => 'ảnh thử', onClose: nothing });
 addEventListener('keydown', (e) => v.key(e, true)); addEventListener('keyup', (e) => v.key(e, false));
 const times = []; let last = performance.now();
 function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (v.active) { v.update(Math.min(0.05, ms / 1000)); times.push(ms); } }

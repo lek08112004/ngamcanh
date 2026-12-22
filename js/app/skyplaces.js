@@ -9,7 +9,7 @@
 import { createObservatory } from '../observatory/observatory.js';
 
 export function createSkyPlaces(ctx) {
-  const { store, audio, reduced, scope, orrery, toast, renderer, tier, translate, keys, frameClock, menu, openJournal, leaveFishing, onNote, onLamp, onWoven } = ctx;
+  const { store, audio, reduced, scope, orrery, toast, renderer, tier, translate, keys, frameClock, menu, openJournal, leaveFishing, onNote, onLamp, onWoven, onPhoto } = ctx;
   let opener = null;                              // what was focused when one of them opened (focus goes back there)
   function enter() {
     opener = document.activeElement;
@@ -38,7 +38,7 @@ export function createSkyPlaces(ctx) {
       try {
         if (!game) {
           const { createVoyage } = await import('../voyage/voyage.js');
-          game = createVoyage({ renderer, tier, store, audio, reduced, translate, note: onNote, onLamp, onWoven, onDone: () => onNote('v:last'), onClose: () => leave(false) });
+          game = createVoyage({ renderer, tier, store, audio, reduced, translate, note: onNote, onLamp, onWoven, onDone: () => onNote('v:last'), onPhoto, onClose: () => leave(false) });
         }
         audio.setAway(true);
         const opening = game.open(where); coming = false; await opening;

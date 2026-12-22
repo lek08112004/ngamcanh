@@ -21,9 +21,9 @@ const when = (t) => { const d = new Date(t); return `${String(d.getDate()).padSt
 export function createAlbum(ctx) {
   /**
    * Keep what the 3D canvas shows now. Resolves { ok, id?, text }. Called right after a frame
-   * was drawn (the drawing buffer is not kept, so later it would be blank).
+   * was drawn (the drawing buffer is not kept, so later it would be blank). `where`: { season, part, place }.
    */
-  async function capture(canvas) {
+  async function capture(canvas, where = ctx.reason()) {
     let full, thumb;
     try {
       // both copies are taken now, before anything waits: the drawing buffer is gone after this task
@@ -40,8 +40,8 @@ export function createAlbum(ctx) {
       if (all.length >= MAX_PHOTOS) return { ok: false, full, text: `Album đã đủ ${MAX_PHOTOS} ảnh. Xoá bớt vài ảnh để chụp thêm (ảnh này được tải về máy thay vì vào album)` };
       const u = await usage();
       if (u && u.quota && u.used + full.size * 2 > u.quota * 0.9) return { ok: false, full, text: 'Bộ nhớ của trình duyệt gần đầy, ảnh được tải về máy thay vì vào album' };
-      const at = Date.now(), r = ctx.reason();
-      await idb.put('photos', { id: at, at, w: canvas.width, h: canvas.height, season: r.season, part: r.part, place: r.place, caption: '', fav: false, full, thumb });
+      const at = Date.now();
+      await idb.put('photos', { id: at, at, w: canvas.width, h: canvas.height, season: where.season, part: where.part, place: where.place, caption: '', fav: false, full, thumb });
       return { ok: true, id: at, text: `Đã cất vào album (${all.length + 1}/${MAX_PHOTOS}) · mở trong Sổ tay → Album ảnh` };
     } catch (e) {
       return { ok: false, full, text: `Không cất được vào album (${idbReason(e)}), ảnh được tải về máy` };

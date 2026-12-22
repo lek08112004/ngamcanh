@@ -55,6 +55,7 @@ tự nào thì đèn lớn cũng thắp được; mọi vòng được đếm đ
 | `boat.js` | Thuyền, buồm, người lái, tấm buồm vẽ trên canvas |
 | `view.js` | Chuỗi vẽ và mức chất lượng của game |
 | `light.js` | Ánh sáng từng vùng |
+| `gaze.js` | Ngắm cảnh: đêm của từng vùng, góc máy, đèn trời |
 | `sound.js` | Gió, tiếng nước mây, chuông, nhạc dày lên theo số đèn đang sáng |
 | `ui.js` | Lúc lái, bến thuyền, xưởng, sổ, cài đặt |
 | `workshop.js` | "Vẽ hình thêu": chòm sao tưởng tượng của người chơi, xuất và nhập tệp |
@@ -74,6 +75,18 @@ trên đám mây được vẽ.
   hình chậm và tăng lại khi dư sức.
 - "Chuyển động: Nhẹ" (mặc định khi hệ điều hành đặt giảm chuyển động): khung hình không nghiêng, góc nhìn không mở
   rộng, sóng thấp hơn.
+
+## Ngắm cảnh
+
+Thắp xong đèn lớn, game dừng lại cho ngắm: trời chuyển đêm trong sáu giây, máy quay rời thuyền ra đèn lớn rồi lùi ra
+toàn cảnh chuỗi đèn, đèn trời bay lên từ mọi ngọn đang sáng. Không có giờ: trang sổ (hoặc trang cuối) chỉ mở khi người
+chơi bấm. Bất cứ lúc nào đã có một ngọn đèn sáng, phím `V` hoặc nút "Ngắm" cũng mở được.
+
+- Ba góc (Toàn cảnh, Đèn lớn, Trên thuyền); mỗi góc tự chọn hướng ít bị đá che nhất. Kéo để xoay, lăn chuột hoặc chụm
+  hai ngón để tới gần. Các nút mờ đi sau sáu giây, `H` ẩn hẳn.
+- "Chụp ảnh" (`P`) cất vào album của thung lũng, ghi tên vùng.
+- Đêm chỉ là ánh sáng trên hình, không đổi luật hay bản lưu. Chuyến đêm cuối thì ngược lại: trời hửng sáng.
+- "Chuyển động: Nhẹ": máy quay chuyển thẳng tới góc mới, không tự xoay, ít đèn trời hơn.
 
 ## Truyện
 

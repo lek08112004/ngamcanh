@@ -57,10 +57,26 @@ export default async function voyageCheck() {
     // --- the first great lamp
     await b.eval('__av.voyage.open()'); await ready('harbour'); check(await press('Lái tiếp'), 'opened again, the boat is where it was left'); await ready('sail');
     check((await state()).lit.length === s3.lit.length && (await state()).rings.length === s3.rings.length, 'the lamps lit before closing are still lit');
-    await b.eval(`__av.voyage.debug.flame(200); __av.voyage.debug.light('great')`); await sleep(200);
+    await b.eval(`__av.voyage.debug.flame(200); __av.voyage.debug.light('great')`); await ready('gaze');
+    const bar = await b.eval(`({ go: document.querySelector('.voy-gaze-bar .primary').textContent, hud: getComputedStyle(document.querySelector('.voy-hud')).pointerEvents, focus: document.activeElement.className })`);
+    check(bar.go.includes('trang sổ') && bar.hud === 'none' && bar.focus.includes('voy-gaze'), `the great lamp lit: the game stops to look, and no button has the focus (${JSON.stringify(bar)})`);
+    const eye0 = await b.eval('__av.voyage.debug.times.camera.position.toArray()'), boat0 = await state();
+    await b.waitFor('__av.voyage.debug.state.night > 0.95', 20000, 'night to come');
+    await b.waitFor(`__av.voyage.debug.state.view === 'sea'`, 20000, 'the wide view to follow');
+    await sleep(3000); const eye1 = await b.eval('__av.voyage.debug.times.camera.position.toArray()'), boat1 = await state();
+    check(Math.hypot(...eye1.map((v, i) => v - eye0[i])) > 60 && Math.hypot(boat1.x - boat0.x, boat1.z - boat0.z) < 0.01, 'night comes on, the camera leaves for the wide view, and the boat stays where she was');
+    await press('Chụp ảnh'); await b.waitFor(`/album|tải về/.test(document.querySelector('.voy-gaze .voy-say').textContent)`, 8000, 'the photo to be kept');
+    const shot = await b.eval(`(async () => { const { idb } = await import('/js/core/idb.js'); const p = (await idb.all('photos')).pop(), m = await createImageBitmap(p.thumb), c = new OffscreenCanvas(m.width, m.height), g = c.getContext('2d'); g.drawImage(m, 0, 0); const d = g.getImageData(0, 0, m.width, m.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i + 2]; return { place: p.place, season: p.season, mean: s / (d.length / 4) }; })()`);
+    check(shot.place === 'Vịnh Sương Sớm' && shot.season === 'Thuyền Mây' && shot.mean > 8, `a photo of it goes into the album with its own place, and is not blank (${JSON.stringify(shot)})`);
+    await tap('h'); const bare = await b.eval(`document.querySelector('.voy-gaze').classList.contains('bare')`); await tap('h');
+    check(bare && !(await b.eval(`document.querySelector('.voy-gaze').classList.contains('bare')`)), 'H hides the buttons and brings them back');
+    await tap('Escape');
     await ready('page'); const g = await b.eval(`({ great: __av.store.get('voyage.great', []).join(), log: __av.story.log.filter((x) => x === 'v:mist').length, page: __av.story.done.has('sail'), first: __av.store.get('me.firsts', []).includes('sail') })`);
     check(g.great === 'mist' && g.log === 1 && g.page && g.first, `the first great lamp: one diary line, the day's page, a memory, and the page kept in it (${JSON.stringify(g)})`);
-    await press('Gấp trang lại'); await tap('Escape'); await ready('harbour');
+    await press('Gấp trang lại'); await ready('sail'); await tap('v'); await ready('gaze'); await tap('Escape'); await ready('sail');
+    await b.waitFor('__av.voyage.debug.state.night < 0.01', 8000, 'the day to come back');
+    check(true, 'V looks round again at any time; Esc sails on and the region has its own light back');
+    await tap('Escape'); await ready('harbour');
     const seas = await b.eval(`[...document.querySelectorAll('.voy-region')].map((x) => !x.disabled)`);
     check(seas.join() === 'true,true,false,false,false,false,false', `the second sea is open, the others still closed (${seas.join()})`);
 
@@ -92,7 +108,7 @@ export default async function voyageCheck() {
       if (i === 3) await b.eval('__av.voyage.debug.whale()');
     }
     await b.eval('__av.voyage.debug.go(6)'); await sleep(100); await ready('sail');
-    await b.eval(`__av.voyage.debug.light('great')`); await ready('end');
+    await b.eval(`__av.voyage.debug.light('great')`); await ready('gaze'); check(await press('Đọc trang cuối'), 'the first lighthouse too is looked at for as long as you like'); await ready('end');
     const end = await b.eval(`({ done: __av.store.get('voyage.done'), log: __av.story.log.filter((x) => x === 'v:last').length, great: __av.voyage.debug.P.counts().great, text: document.querySelector('.voy-panel').textContent.length })`);
     check(end.done && end.log === 1 && end.great === 6 && end.text > 300, `the first lighthouse lit, the last page read, the diary has it once (${JSON.stringify(end)})`);
     await b.eval('__av.voyage.close()'); await sleep(400);

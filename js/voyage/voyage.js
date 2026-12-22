@@ -15,22 +15,24 @@ import { createSound } from './sound.js';
 import { createUI } from './ui.js';
 import { fillFigures } from './figures.js';
 import { paint } from './light.js';
+import { createGaze } from './gaze.js';
 import { OPENING, PAGES, LAST, ENDING, GREAT_LINE } from './story.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;
 const turnTo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const STEP = 1 / 60, NEAR = 27, TWIN = { relax: 110, sailor: 65 };
 
-export function createVoyage({ renderer, tier, store, audio, reduced, translate, note, onLamp, onWoven, onDone, onClose }) {
+export function createVoyage({ renderer, tier, store, audio, reduced, translate, note, onLamp, onWoven, onDone, onPhoto, onClose }) {
   const figures = fillFigures(store), P = createProgress(store, figures), sound = createSound(audio);
-  let V = null, W = null, B = null, R = null, S = null, ri = 0, active = false, busy = false, mode = 'harbour';     // harbour | sail | page | end
+  let V = null, W = null, B = null, R = null, S = null, ri = 0, active = false, busy = false, mode = 'harbour';     // harbour | sail | gaze | page | end
   let b = newBoat(0, 0), prev = { x: 0, y: 0, z: 0 }, acc = 0, t = 0, flame = 100, turned = {}, seen = {},
     motes = [], twin = null, circle = null, lastPos = 0, ended = false, wayAt = 0, saidLast = 0, dawn = 0;
   let bellT = 9, bellLeft = 0, hold = 0, held = false, lampArt = {}, whaleT = 26, whaleP = null, sparks = [],
     orbit = 0, roll = 0, trail = 0, posT = 0;
+  let after = null, shoot = false;                 // what follows the looking; a photo is wanted of the next picture
   const cam = { yaw: 0, x: 0, y: 8, z: 20, look: 0, tilt: 0, fov: 56, lx: 0, ly: 0, lz: 0, cut: true };
   const keys = new Set(), mouse = { steer: null, look: null, stick: null, carve: false },
-    calm = () => reduced || P.get('calm', false), relaxed = () => P.get('mode', 'relax') !== 'sailor';
+    calm = () => reduced || P.get('calm', false), relaxed = () => P.get('mode', 'relax') !== 'sailor', gaze = createGaze({ calm });
 
   const ui = createUI({
     P, store, figures, calm: reduced,
@@ -48,6 +50,11 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
       }, settings: () => {
         sound.volume(P.get('vol', 0.8), P.get('sound', true));
       }, woven: (id) => onWoven(id),
+      gaze: () => lookRound(), gazeEnd: endGaze, gazeTurn: gaze.turn, gazeZoom: gaze.zoom, gazeView: gaze.look, gazeDark: () => {
+        gaze.dark = !gaze.dark;
+      }, photo: () => {
+        shoot = true;
+      },
     },
   });
   let started = false;
@@ -70,6 +77,9 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
     ri = i;
     R = REGIONS[i];
     P.here = i;
+    gaze.reset();
+    ui.gaze(null);
+    after = null;
     S = R.last ? { lit: new Set(), links: [], great: false, rings: new Set(), pages: new Set(), crates: new Set() } : P.region(R.id);
     W = buildWorld(R, V.U, tier());
     V.scene.add(W.scene);
@@ -258,30 +268,41 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
     if (R.last) {
       ended = true;
       dawn = 0.0001;
-      ui.say('Ngọn hải đăng đầu tiên sáng lên. Phía đông, trời hửng.', 9);
       if (!P.done) {
         P.done = true;
         onDone();
       }
-      setTimeout(() => {
-        if (active && ended)
-          ending();
-      }, reduced ? 4000 : 13000);
+      lookRound('Ngọn hải đăng đầu tiên sáng lên. Phía đông, trời hửng.', 'Đọc trang cuối', ending);
       return;
     }
     S.pages.add(2);
     P.save(R.id, S);
     note(`v:${R.id}`);
-    ui.say(GREAT_LINE[R.id], 9);
     sound.share(1);
-    const id = R.id;
-    setTimeout(() => {
-      if (active && mode === 'sail' && R.id === id) {
-        const [h, x] = PAGES[id][2];
-        const nxt = REGIONS[ri + 1], open = P.open(ri + 1);
-        openPage(h, `${x}${open ? `\n\n— ${nxt.name} đã mở trong Hải trình. —` : ''}`);
-      }
-    }, reduced ? 2500 : 7000);
+    const [h, x] = PAGES[R.id][2], nxt = REGIONS[ri + 1], open = P.open(ri + 1);
+    lookRound(GREAT_LINE[R.id], 'Đọc trang sổ trong đèn', () => openPage(h, `${x}${open ? `\n\n— ${nxt.name} đã mở trong Hải trình. —` : ''}`));
+  }
+  /** stop and look (gaze.js), for as long as you like; then: what comes after, or sailing on */
+  function lookRound(line = '', label = 'Lái tiếp', then = null) {
+    if (mode !== 'sail' || busy) return;
+    if (!S.lit.size) {
+      ui.say('Thắp một ngọn đèn đã, rồi hãy dừng lại ngắm.');
+      return;
+    }
+    mode = 'gaze';
+    after = then;
+    letGo();
+    const lit = Object.keys(lampArt).filter((id) => lampArt[id].on).map((id) => ({ x: W.flames[id][0], y: W.flames[id][1], z: W.flames[id][2], great: id === 'great' }));
+    gaze.start(R, W, lit, { x: b.x, y: b.y, z: b.z }, V.camera, then !== null);
+    ui.gaze({ name: R.name, line, label, night: !R.last });
+  }
+  function endGaze() {
+    if (mode !== 'gaze') return;
+    const f = after;
+    after = null;
+    cam.cut = true;
+    ui.gaze(null);
+    if (f) f(); else sail();
   }
   function openPage(h, x) {
     mode = 'page';
@@ -329,7 +350,9 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
   }
   function use() {
     const id = lampHere();
-    if (mode === 'sail' && id && !S.lit.has(id)) light(id);
+    if (mode !== 'sail' || !id) return;
+    if (!S.lit.has(id)) light(id);
+    else if (id === 'great') lookRound();
   }
   function bell() {
     if (mode !== 'sail' || bellLeft > 0)
@@ -520,6 +543,8 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
         return;
       if (mode === 'sail')
         pause();
+      else if (mode === 'gaze')
+        endGaze();
       else if (ui.back) {
         const f = ui.back;
         ui.back = null;
@@ -527,6 +552,17 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
       } else if (started)
         sail();
       else close();
+      return;
+    }
+    if (mode === 'gaze') {
+      const [dx, dy] = { a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0], w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1] }[k] || [0, 0];
+      if (dx || dy) {
+        e.preventDefault();
+        gaze.turn(dx * 0.16, dy * 0.10);
+      } else if (raw === '+' || raw === '=' || raw === '-') gaze.zoom(raw === '-' ? 0.16 : -0.16);
+      else if (k === 'h' && !e.repeat) ui.gazeBare();
+      else if (k === 'p' && !e.repeat) shoot = true;
+      else if (k === 'v' && !e.repeat) endGaze();
       return;
     }
     if (mode !== 'sail') return;
@@ -538,6 +574,8 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
         use();
       } else if (k === 'r')
         bell();
+      else if (k === 'v')
+        lookRound();
       else if (k === 'h')
         ui.hud.classList.toggle('bare');
       else if (k === 'l') {
@@ -563,6 +601,7 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
       dawn = Math.min(1, dawn + dt / 12);
       paint(V, R, { sky: R.dawn }, dawn * dawn * (3 - 2 * dawn));
     }
+    if (!ended) gaze.light(V, R, mode === 'gaze', dt);
     V.aur.uAurTime.value = t * 1.2;
     U.uRock.value[0].w === 0 && W.nearRocks(b.x, b.z);
     if ((posT += dt) > 1) {
@@ -579,7 +618,7 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
       const want = a.on ? reach(id) : 0;
       a.wide += clamp(want - a.wide, -dt * 220, dt * (id === 'great' ? 420 : 75) * (calm() ? 6 : 1));
       W.glass(id, a.glow);
-      if (a.wide > 1) shown.push([a.x, a.z, a.wide, a.glow * (id === 'great' ? 2.6 : 1)]);
+      if (a.wide > 1) shown.push([a.x, a.z, a.wide, a.glow * (id === 'great' ? 2.6 - 1.9 * gaze.depth : 1)]);
       if (a.glow > 0.02) {
         const z = (id === 'great' ? 34 : 11) * (0.95 + 0.05 * Math.sin(t * 5 + a.x));
         W.point(...f, 1.7 * a.glow, 0.86 * a.glow, 0.32 * a.glow, z);
@@ -656,7 +695,23 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
         }
     }
     whale(dt, at, s);
+    if (mode === 'gaze') gaze.lanterns(t, calm() ? 0.4 : tier() === 'low' ? 0.55 : 1, V.camera.position);
     W.end();
+    if (mode === 'gaze') {
+      gaze.camera(V.camera, dt, (x, z) => cloudH(x, z, s));
+      cam.fov = V.camera.fov;
+      ui.gazeState(gaze.view, gaze.dark);
+    } else chase(dt, at, y, s);
+    V.render();
+    if (shoot) {                                      // in the same task as the picture: the drawing buffer is not kept
+      shoot = false;
+      ui.flash();
+      onPhoto({ place: R.name, part: gaze.dark ? 'trời đêm' : 'trên biển mây', season: 'Thuyền Mây' }).then((text) => ui.gazeSay(text));
+    }
+    V.pace(dt);
+  }
+  /** the camera while sailing and in the harbour */
+  function chase(dt, at, y, s) {
     // the camera: behind and above, easing; the look round comes back by itself
     if (!mouse.look) {
       const e = Math.min(1, dt * (b.u > 3 ? 0.9 : 0));
@@ -702,8 +757,6 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
     const fov = (innerWidth < innerHeight ? 70 : 56) + (calm() ? 0 : clamp((b.u - 13) * 0.55, 0, 11));
     cam.fov += (fov - cam.fov) * Math.min(1, dt * 2);
     c.fov = cam.fov;
-    V.render();
-    V.pace(dt);
   }
   /** now and then the cloud whale comes up beside the boat, breathes, and goes down again */
   function whale(dt, at, s) {
@@ -846,7 +899,7 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
         wheel *= 1 - Math.min(1, dt * 4);
         if (!active || !W) return;
         const id = lampHere();
-        ui.prompt(!id ? '' : S.lit.has(id) ? (id === 'great' ? '' : hold > 0.15 ? `Đang tắt đèn… ${Math.round(hold * 100)}%` : 'Giữ E: tắt để nối lại') : id === 'great' ? (R.last || greatReady(R, S.lit, S.links) ? 'Thắp ngọn đèn lớn · E' : 'Đèn lớn đang chờ một chuỗi sáng') : 'Thắp đèn · E');
+        ui.prompt(!id ? '' : S.lit.has(id) ? (id === 'great' ? 'Ngắm cảnh · V' : hold > 0.15 ? `Đang tắt đèn… ${Math.round(hold * 100)}%` : 'Giữ E: tắt để nối lại') : id === 'great' ? (R.last || greatReady(R, S.lit, S.links) ? 'Thắp ngọn đèn lớn · E' : 'Đèn lớn đang chờ một chuỗi sáng') : 'Thắp đèn · E');
         ui.place(R.name, goal());
         ui.frame(dt, b, flame, flameMax(), marksNow());
         if (flame < 20 && !relaxed()) { if (t - warned > 25) {
@@ -863,7 +916,7 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
         b.pitch += (Math.sin(t * 0.63) * 0.03 - b.pitch) * Math.min(1, dt);
         snap();
       }
-      sound.move(clamp(b.u / 24, 0, 1), b.carving ? 1 : 0, b.air > 0);
+      sound.move(mode === 'gaze' ? 0.12 : clamp(b.u / 24, 0, 1), b.carving ? 1 : 0, b.air > 0);
       draw(dt);
     },
     /** for the tests and the lab */
@@ -871,7 +924,7 @@ export function createVoyage({ renderer, tier, store, audio, reduced, translate,
       get state() {
         return { mode, busy, region: R && R.id, x: b.x, z: b.z, y: b.y, u: b.u, yaw: b.yaw, air: b.air, charge: b.charge, flame,
           lit: S && [...S.lit], links: S && [...S.links], rings: S && [...S.rings], great: S && S.great, pages: S && [...S.pages],
-          crates: S && [...S.crates], twin: twin && twin.id, wayAt, scale: V && V.scale };
+          crates: S && [...S.crates], twin: twin && twin.id, wayAt, scale: V && V.scale, night: V && V.U.uNight.value, view: gaze.view };
       },
       go: (i) => go(i), tp: (x, z, yaw = b.yaw) => {
         b.x = x;

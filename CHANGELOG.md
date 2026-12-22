@@ -5,6 +5,11 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 
 ## Chưa phát hành
 
+### Ngắm cảnh trong Thuyền Mây
+- Thắp xong đèn lớn, game dừng cho ngắm: trời chuyển đêm, máy quay bay quanh chuỗi đèn, đèn trời bay lên. Xoay, phóng,
+  đổi góc và chụp vào album được. Trang sổ chỉ mở khi bấm, không tự che màn hình sau bảy giây nữa.
+- Phím `V` hoặc nút "Ngắm" mở lại bất cứ lúc nào.
+
 ### Thuyền Mây thay Thiên đồ
 - Trò chơi mới thay trò dệt sao: lái thuyền trên biển mây qua bảy vùng, thắp đèn, nối đường và vòng sáng, xưởng
   thuyền, thêu chòm sao lên buồm, mười tám trang sổ của ông Kim và một chuyến đêm cuối.
