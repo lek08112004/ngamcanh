@@ -22,12 +22,11 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
 4. **Trình đọc được bảo vệ cho sách riêng**: Storage riêng tư cộng chính sách cho user id của chủ dự án. Cho
    tới khi có, `private/` không được lên bất kỳ bản công khai nào.
 5. **Việc cần chủ dự án làm**:
-   - chạy migration 2 và bài kiểm tra RLS;
-   - đặt mẫu Magic Link thành mã, cài SMTP, đặt Site URL (xem [`../supabase/README.md`](../supabase/README.md));
+   - cài SMTP riêng rồi đặt mẫu Magic Link thành mã (xem [`../supabase/README.md`](../supabase/README.md)); chưa có
+     SMTP thì bộ gửi có sẵn chỉ gửi tới địa chỉ của nhóm dự án, nên đăng nhập email chưa dùng được cho người chơi;
    - xoá các dòng thử `rls-check`;
    - nghe vĩ cầm (`tools/labs/music-preview.html`) và tiếng mưa;
    - thử một phòng giữa hai mạng khác nhau;
-   - đặt secret Cloudflare cho môi trường `production` và `preview`.
 
 ## Đo đạc và thiết bị
 
@@ -109,8 +108,8 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
 - Chưa ai thử WebRTC thật giữa hai mạng khác nhau. Chưa có máy chủ TURN, nên một số mạng sẽ không nối được.
 - Danh tính ẩn danh sống trong trình duyệt: xoá dữ liệu trang là mất đường vào bản trên mây.
 - Chưa có xoá tài khoản (cần hàm phía máy chủ).
-- Phần tài khoản mới chỉ được kiểm tra với Supabase giả (`tests/mocks/supabase.js`). Migration 2 và bài
-  kiểm tra RLS chưa chạy trên dự án thật.
+- Migration 2 và bài kiểm tra RLS đã chạy trên dự án thật (12/12 `ok`; `tests/live/cloud-rls.mjs` qua). Luồng
+  đăng nhập email mới chỉ được kiểm tra với Supabase giả (`tests/mocks/supabase.js`): chưa có SMTP riêng.
 - Chưa có tay cầm chơi game.
 
 ## Âm thanh

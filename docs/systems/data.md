@@ -109,4 +109,4 @@ giả (`tests/mocks/supabase.js`, chỉ trên localhost).
 - `node tests/live/cloud-rls.mjs`, với máy chủ thật và hai danh tính ẩn danh thật, kiểm tra:
   - mỗi danh tính chỉ thấy và ghi dòng của mình;
   - `anon` không thấy gì;
-  - `put_save` còn thiếu khi chưa chạy migration 2.
+  - `put_save` có mặt (migration 2) và luật phiên bản giữ đúng.

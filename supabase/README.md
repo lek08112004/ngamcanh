@@ -58,7 +58,7 @@ Cột `rev` để lại cũng được.
 
 Chạy `tests/rls_two_users.sql` trong SQL Editor. Script tạo hai người dùng giả trong một transaction, thử
 mọi cách để một người đọc, sửa hay xoá bản lưu của người kia, in bảng `ok`/`FAIL`, rồi rollback toàn bộ.
-Mọi dòng phải là `ok`. Script này chưa chạy trên dự án thật.
+Mọi dòng phải là `ok`. Đã chạy trên dự án thật sau migration 2 (22/12/2026): 12/12 `ok`.
 
 Từ máy phát triển còn có `node tests/live/cloud-rls.mjs`. Script dùng hai danh tính ẩn danh thật và khoá
 publishable, rồi kiểm tra:
@@ -67,8 +67,8 @@ publishable, rồi kiểm tra:
 - `anon` không thấy gì;
 - có `put_save` hay chưa.
 
-Trước migration 2, script để lại trên dự án hai người dùng ẩn danh và hai dòng đánh dấu `rls-check`, vì
-khi đó chưa có chính sách xoá.
+Từ migration 2, script tự xoá dòng thử của mình. Các lần chạy trước đó để lại trên dự án bốn dòng đánh dấu
+`rls-check` cùng người dùng ẩn danh của chúng, vì khi đó chưa có chính sách xoá.
 
 ## 3. Đăng nhập bằng email (mã, không phải đường link)
 
@@ -88,7 +88,7 @@ và không có URL chuyển hướng nào.
    và vài thư một giờ; xem câu chữ hiện tại trong dashboard). Với người chơi thật, cài SMTP riêng ở
    Authentication → Emails → SMTP settings.
 5. Đăng nhập ẩn danh (khách) vẫn để bật.
-6. URL Configuration: đặt **Site URL** là `https://ngamcanh.pages.dev`. Luồng mã không chuyển hướng, nhưng
+6. URL Configuration: **Site URL** là `https://ngamcanh.pages.dev` (đã đặt). Luồng mã không chuyển hướng, nhưng
    mẫu email dùng Site URL cho đường link, nên đừng để `http://localhost:3000`. Khi làm trên máy, thêm
    `http://localhost:8765/**` và `http://127.0.0.1:8765/**` vào Redirect URLs.
 
