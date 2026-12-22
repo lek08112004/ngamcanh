@@ -3,7 +3,7 @@
 // (the manner of Attic vase painting: black shapes, details incised in the clay's colour), and the
 // chapter's constellation in bronze beside it. Each chapter has its own scene. Nothing Egyptian or
 // Norse is mixed in; the shapes are simple, but each says what happens in its chapter.
-import { drawEmblem } from '../skybook.js';
+import { drawEmblem } from '../sky/skybook.js';
 import { consById } from './data.js';
 
 export const INK = '#1c1511', CLAY = '#b8673c', CLAY2 = '#c97a4a', BRONZE = '#c9a15e', INDIGO = '#121a33', PAPER = '#efe3c6';

@@ -4,12 +4,12 @@
 //   - while either is open main.js's frame returns early (nothing of the valley runs or is drawn);
 //   - closing reads the frame clock again (frameClock.getDelta()), so the valley does not catch up;
 //   - keys go only to the open place; the valley's music is ducked.
-// Neither place may change the valley's clock, season, weather, fire or sky (check.mjs sky).
+// Neither place may change the valley's clock, season, weather, fire or sky (tests/e2e/sky.mjs).
 import { createAtlas } from '../atlas/atlas.js';
 import { createObservatory } from '../observatory/observatory.js';
 
 export function createSkyPlaces(ctx) {
-  const { store, audio, reduced, scope, orrery, clock, toast, note, keys, frameClock, menu, closeJournal } = ctx;
+  const { store, audio, reduced, scope, orrery, clock, toast, note, woven, keys, frameClock, menu, closeJournal } = ctx;
   let opener = null;                              // what was focused when one of them opened (focus goes back there)
   function enter() {
     opener = document.activeElement;
@@ -32,7 +32,7 @@ export function createSkyPlaces(ctx) {
     onOpen: () => { if (obsv.active) obsv.close(true); enter(); },
     onClose: () => leave(false),
     openTarget: (id) => { atlas.close(); obsv.open('sky', id, clock.seasonIndex); },
-    note,
+    note, onWoven: woven,
   });
   const obsv = createObservatory({
     store, scope, orrery, toast,

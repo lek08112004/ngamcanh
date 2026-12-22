@@ -14,10 +14,10 @@
 // Sections: Bầu trời quan sát (all-sky chart, the targets with filters, altitude through the night,
 // tonight's list), Kính (instruments, open the telescope), Sổ quan sát (the log, with notes), Hệ Mặt
 // Trời (the model), Chòm sao trong không gian (space3d.js), Bài khám phá (lessons.js).
-import { TARGETS, targetById, PLACES, DATE_MIN, DATE_MAX, julian, calendar, nightOf, locateAt, sunAltAt, horizon, moonPos, SKY_NIGHTS } from '../astro.js';
-import { TARGET_INFO } from '../skyinfo.js';
-import { CONSTELLATIONS } from '../game.js';
-import { INSTRUMENTS, viewsOf, instrument } from '../telescope.js';
+import { TARGETS, targetById, PLACES, DATE_MIN, DATE_MAX, julian, calendar, nightOf, locateAt, sunAltAt, horizon, moonPos, SKY_NIGHTS } from '../sky/astro.js';
+import { TARGET_INFO } from '../sky/skyinfo.js';
+import { CONSTELLATIONS } from '../sky/game.js';
+import { INSTRUMENTS, viewsOf, instrument } from '../sky/telescope.js';
 import { LINES } from '../atlas/data.js';
 import { createSpace3D } from './space3d.js';
 import { createLessons } from './lessons.js';

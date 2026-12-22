@@ -100,13 +100,12 @@ export function createWorkshop({ root, store, say, reduced }) {
     box.append(grid);
   }
 
-  let cv = null, ctx = null;
+  let cv = null;
   function edit(w) {
     cur = w; sel = -1; dirty = false; box.textContent = '';
     const wrap = el('div', 'ws-edit');
     cv = el('canvas', 'ws-canvas'); cv.width = 900; cv.height = 600; cv.tabIndex = 0;
     cv.setAttribute('aria-label', 'Vùng trời của tác phẩm: chạm để đặt sao hoặc chọn hai sao để nối');
-    ctx = cv.getContext('2d');
     const side = el('div', 'ws-side');
     const toolRow = el('div', 'at-row'); toolRow.setAttribute('role', 'group'); toolRow.setAttribute('aria-label', 'Công cụ');
     const tools = [['star', 'Đặt sao'], ['line', 'Nối'], ['erase', 'Xoá sao / đường']].map(([id, t]) => { const b = btn(t, 'at-chip'); b.addEventListener('click', () => { tool = id; sel = -1; sync(); }); toolRow.append(b); return [id, b]; });

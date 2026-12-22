@@ -7,7 +7,22 @@
   <meta name="description" content="Một đêm cắm trại yên bình ở phương Bắc: lửa trại, Ngân Hà, cực quang, trò chơi Thiên đồ và Đài thiên văn. WebGL thuần, chạy trực tiếp trên GitHub Pages.">
   <meta name="theme-color" content="#03070d">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23040a14'/%3E%3Cpath d='M8 44c10-22 22-26 30-14s14 6 18-8' fill='none' stroke='%2345f0a0' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='16' r='3' fill='%23ffe9b0'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css">
+  <!-- the interface's styles, one file per area; the order is the cascade (see css/README.md) -->
+  <link rel="stylesheet" href="css/01-base.css">
+  <link rel="stylesheet" href="css/02-hud.css">
+  <link rel="stylesheet" href="css/03-journal.css">
+  <link rel="stylesheet" href="css/04-wayfinding.css">
+  <link rel="stylesheet" href="css/05-story.css">
+  <link rel="stylesheet" href="css/06-camp.css">
+  <link rel="stylesheet" href="css/07-book.css">
+  <link rel="stylesheet" href="css/08-cat-fishing.css">
+  <link rel="stylesheet" href="css/09-sky-tools.css">
+  <link rel="stylesheet" href="css/10-small-screens.css">
+  <link rel="stylesheet" href="css/11-menu.css">
+  <link rel="stylesheet" href="css/12-home.css">
+  <link rel="stylesheet" href="css/13-panels.css">
+  <link rel="stylesheet" href="css/14-atlas.css">
+  <link rel="stylesheet" href="css/15-observatory.css">
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.min.js" crossorigin>
   <script type="importmap">
@@ -25,9 +40,12 @@
   <div id="flash"></div>
 
   <!-- Loading veil -->
-  <div id="loader">
+  <div id="loader" data-modules="85" role="progressbar" aria-label="Đang tải Aurora Vale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="loader-ring"></div>
     <p id="loaderText">Đang nhóm lửa…</p>
+    <div class="loader-bar" aria-hidden="true"><i id="loaderFill"></i></div>
+    <p id="loaderStep" class="loader-step">Đang tải mã nguồn</p>
+    <button id="loaderRetry" class="btn hidden" type="button">Tải lại trang</button>
   </div>
 
   <!-- Intro -->
@@ -460,7 +478,9 @@
               <li>Chờ phao. Phao rung khẽ là cá rỉa; phao chìm hẳn thì "Giật cần · E".</li>
               <li>Giữ <kbd data-act="act">E</kbd> (hoặc giữ nút) để thu dây, không cần bấm liên tục. Kiểu <b>Thư giãn</b> tự giật nếu bạn lỡ nhịp và tự nhả dây khi cá vùng chạy; kiểu <b>Thủ công</b> có thanh độ căng: căng quá lâu hoặc chùng quá lâu thì cá thoát (không mất gì).</li>
               <li>Lên bờ: ngắm cá, xem tên và kích thước, rồi "Thả về nước · E". Loài mới được ghi vào Bách thư cá (thẻ thứ hai của Sổ tay). <kbd>Esc</kbd> thu cần bất cứ lúc nào.</li>
-              <li>Mùa đông mặt nước đóng băng; bản này chưa có câu qua lỗ băng.</li>
+              <li>Trước khi quăng, chọn mồi (nút trên thẻ câu, hoặc phím <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>). <b>Giun</b> treo dưới phao. <b>Thìa xoay</b>: giữ <kbd data-act="act">E</kbd> kéo thìa về, cá chỉ đuổi khi thìa đang chạy. <b>Ruồi khô</b> trôi theo dòng, mặt nước vỡ ra thì giật ngay. Mỗi loài thích một kiểu mồi.</li>
+              <li>Mùa đông câu qua lỗ băng ở Vực suối và Ao lặng: chọn chỗ, giữ <kbd data-act="act">E</kbd> để khoan, rồi thả mồi thẳng xuống. Băng ở Ghềnh suối mỏng, không khoan được.</li>
+              <li>Cá đủ cỡ thì giữ lại được (phím <kbd>2</kbd>, giỏ chứa hai con). Mang tới phía đông đống lửa đang cháy, "Nướng cá · E", trở mặt khi được nhắc, rồi gỡ ra ăn. Cá con và vài loài luôn phải thả.</li>
             </ol>
           </details>
           <details>
@@ -548,12 +568,42 @@
 
   <noscript><p class="nojs">Trang này cần JavaScript và WebGL để hiển thị.</p></noscript>
   <script>
+    // The loading veil, before any module runs: the first half of the bar counts this site's own
+    // modules as they arrive (data-modules on #loader is how many there are; tools/syntax.mjs keeps
+    // it right), the rest is moved by js/core/loading.js while main.js builds the valley.
+    (function () {
+      var box = document.getElementById('loader'), fill = document.getElementById('loaderFill');
+      var want = Number(box.getAttribute('data-modules')) || 1, seen = {}, n = 0;
+      window.__loadShare = 0.5;
+      window.__loadShow = function (f) {
+        f = Math.max(0, Math.min(1, f));
+        if (f < (window.__loadAt || 0)) return;
+        window.__loadAt = f;
+        fill.style.transform = 'scaleX(' + f.toFixed(3) + ')';
+        box.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+      };
+      if (!navigator.onLine) document.getElementById('loaderStep').textContent = 'Ngoại tuyến · mở từ bản đã lưu trên máy';
+      if ('PerformanceObserver' in window) {
+        try {
+          new PerformanceObserver(function (list) {
+            list.getEntries().forEach(function (e) {
+              var u = new URL(e.name);
+              if (u.origin !== location.origin || !/\/js\/.*\.js$/.test(u.pathname) || seen[u.pathname]) return;
+              seen[u.pathname] = 1; n++;
+              window.__loadShow(window.__loadShare * Math.min(1, n / want));
+            });
+          }).observe({ type: 'resource', buffered: true });
+        } catch (e) { /* an old browser: the bar moves with the build steps only */ }
+      }
+    })();
     // Surfaced if the module graph (or the CDN) fails to load.
     window.__bootFail = function (msg) {
       var t = document.getElementById('loaderText');
       if (t) { t.textContent = msg; t.classList.add('error'); }
       var r = document.querySelector('.loader-ring');
       if (r) r.style.display = 'none';
+      var b = document.getElementById('loaderRetry');
+      if (b) { b.classList.remove('hidden'); b.onclick = function () { location.reload(); }; }
     };
   </script>
   <script type="module" src="js/boot.js" onerror="__bootFail('Không tải được thư viện đồ hoạ. Hãy kiểm tra kết nối mạng rồi tải lại trang.')"></script>

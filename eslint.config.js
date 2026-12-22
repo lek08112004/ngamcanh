@@ -1,4 +1,4 @@
-// Lint for the site (plain ES modules in the browser) and the developer tools (Node).
+// Lint for the site (plain ES modules in the browser) and the developer tools and tests (Node).
 // The site has no build step: this only runs on a developer's machine and in CI.
 import globals from 'globals';
 
@@ -21,7 +21,13 @@ export default [
     },
   },
   {
-    files: ['tools/**/*.{js,mjs}', 'eslint.config.js'],
+    // the service worker: a classic script in its own global scope
+    files: ['sw.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.serviceworker } },
+    rules: { 'no-undef': 'error', 'no-unused-vars': 'warn' },
+  },
+  {
+    files: ['tools/**/*.{js,mjs}', 'tests/**/*.{js,mjs}', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-undef': 'error', 'no-unused-vars': 'off' },
   },

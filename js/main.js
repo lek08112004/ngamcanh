@@ -11,10 +11,10 @@ import { Pass } from 'three/addons/postprocessing/Pass.js';
 import {
   makeRng, terrainH, mountainRise, createTerrain, createMountains, createCabin, createFence,
   createRocks, createGrass, createFireflies, createCamp, createSnow, createRain, streamX, streamW, ROCK_SPOTS, CAMP_SEATS, FENCE_RUNS,
-} from './world.js';
+} from './world/world.js';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-import { createGarden, createBeds, createSignposts, GARDEN_TREES, GARDEN_ARCH, GARDEN_BENCH, BENCH_LANTERN, walkFlowerAt, nearBench, LOD_NEAR } from './flora.js';
-import { CABIN, CAMP, GARDEN, BOUNDS } from './layout.js';
+import { createGarden, createBeds, createSignposts, GARDEN_TREES, GARDEN_ARCH, GARDEN_BENCH, BENCH_LANTERN, walkFlowerAt, nearBench, LOD_NEAR } from './world/flora.js';
+import { CABIN, CAMP, GARDEN, BOUNDS } from './core/layout.js';
 import { createParty } from './app/party.js';
 import { createCompass } from './app/compass.js';
 import { createSkyLabels } from './app/skylabels.js';
@@ -24,47 +24,50 @@ import { createNotes } from './app/notes.js';
 import { createSkyPlaces } from './app/skyplaces.js';
 import { tiersFor, detectTier, pixelRange, isCoarse, isLowPower } from './app/quality.js';
 import { createMeteors } from './app/meteors.js';
-import { Soundscape } from './audio.js';
-import { StardustGame, CONSTELLATIONS, WEAVE_ORDER } from './game.js';
-import { LORE, THREADS, SEASON_SKY, starOfFlower } from './lore.js';
-import { Story, CHAPTERS, FLOWERS } from './story.js';
-import { store } from './store.js';
-import * as cloud from './cloud.js';
-import { SHELF, pagesOf } from './library.js';
-import { WorldClock, SEASONS, PHASES, SEASON_LIGHT, clockText, bedFlowerAt, sunAt } from './seasons.js';
-import { createCabinRoom, ROOM_LAYER } from './cabinroom.js';
-import { createDwelling, TEAS, HOME_DECOR } from './dwelling.js';
-import { createAccount } from './account.js';
-import { MUSIC_MODES } from './music.js';
-import { createMap } from './map.js';
-import { createAlbum } from './album.js';
-import { createShelfUI } from './shelfui.js';
-import { memoriesFrom } from './memories.js';
-import { Weather, KINDS as WEATHER } from './weather.js';
-import { createWriting } from './writing.js';
-import { ACTIONS, translate, keyOf, keyName, bind, resetKeys, label as actionLabel, look, withKeys } from './controls.js';
-import { createCorgi } from './corgi.js';
-import { createCat } from './cat.js';
-import { createMind, MARKS, HABITS, bondLevel } from './catmind.js';
-import { createCatProps, createToy } from './catprops.js';
-import { createNameTag } from './nametag.js';
-import { createSnowman } from './snowman.js';
-import { MoverShadow } from './movers.js';
-import { createPastimes, TEA_SEAT, DECOR } from './pastimes.js';
-import { createFishing } from './fishing.js';
-import { createFishUI } from './fishui.js';
-import { fishById } from './fishdata.js';
-import { createFishBook } from './fishbook.js';
-import { createJournalNav } from './journalnav.js';
-import { createTelescope, SCOPE } from './telescope.js';
-import { TARGETS } from './astro.js';
-import { createSkyBook } from './skybook.js';
-import { createOrrery } from './orrery.js';
-import { createMenu, popover, icon as menuIcon } from './menu.js';
-import { menuContent } from './menucontent.js';
-import { createTrail } from './trail.js';
-import { createFishCamps } from './fishcamp.js';
-import { createRiver } from './river.js';
+import { Soundscape } from './audio/audio.js';
+import { StardustGame, CONSTELLATIONS, WEAVE_ORDER } from './sky/game.js';
+import { LORE, THREADS, SEASON_SKY, starOfFlower } from './sky/lore.js';
+import { Story, CHAPTERS, FLOWERS } from './home/story.js';
+import { store } from './core/store.js';
+import * as cloud from './core/cloud.js';
+import { SHELF, pagesOf } from './home/library.js';
+import { WorldClock, SEASONS, PHASES, SEASON_LIGHT, clockText, bedFlowerAt, sunAt } from './core/seasons.js';
+import { createCabinRoom, ROOM_LAYER } from './home/cabinroom.js';
+import { createDwelling, TEAS, HOME_DECOR } from './home/dwelling.js';
+import { createAccount } from './ui/account.js';
+import { MUSIC_MODES } from './audio/music.js';
+import { createMap } from './ui/map.js';
+import { createAlbum } from './ui/album.js';
+import { createShelfUI } from './ui/shelfui.js';
+import { memoriesFrom } from './home/memories.js';
+import { Weather, KINDS as WEATHER } from './world/weather.js';
+import { createWriting } from './ui/writing.js';
+import { translate, keyOf, keyName, look, withKeys } from './core/controls.js';
+import { createControlsUI } from './ui/controlsui.js';
+import { createCorgi } from './animals/corgi.js';
+import { createCat } from './animals/cat.js';
+import { createMind, MARKS, HABITS, bondLevel } from './animals/catmind.js';
+import { createCatProps, createToy } from './animals/catprops.js';
+import { createNameTag } from './animals/nametag.js';
+import { createSnowman } from './animals/snowman.js';
+import { MoverShadow } from './world/movers.js';
+import { createPastimes, TEA_SEAT, DECOR } from './home/pastimes.js';
+import { createFishing } from './fishing/fishing.js';
+import { createFishUI } from './fishing/fishui.js';
+import { fishById, BAITS } from './fishing/fishdata.js';
+import { createFishBook } from './fishing/fishbook.js';
+import { createGrill, GRILL } from './fishing/grill.js';
+import { createJournalNav } from './ui/journalnav.js';
+import { createTelescope, SCOPE } from './sky/telescope.js';
+import { step as loadStep, finished as loadFinished } from './core/loading.js';
+import { TARGETS } from './sky/astro.js';
+import { createSkyBook } from './sky/skybook.js';
+import { createOrrery } from './sky/orrery.js';
+import { createMenu, popover, icon as menuIcon } from './ui/menu.js';
+import { menuContent } from './ui/menucontent.js';
+import { createTrail } from './world/trail.js';
+import { createFishCamps } from './world/fishcamp.js';
+import { createRiver } from './world/river.js';
 import { lineById as atlasLine } from './atlas/data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -173,6 +176,7 @@ const shared = {
     uMoverMatrix: { value: new THREE.Matrix4() },
     uMoverOn: { value: 0 },
     uMoverTexel: { value: 1 / 1024 },
+    uWeather: { value: new THREE.Vector4(0, 0.15, 0, 0) },   // wet, wind, cloud, rain (weather.js; set in applyDay)
   },
   aurora: {
     uDay,
@@ -298,6 +302,7 @@ function createStarPoints(count, rng) {
 }
 
 /* ------------------------------------------------------------------ world */
+await loadStep('Dựng dãy núi và bầu trời', 0.55);
 const rng = makeRng(20261112);
 const starPoints = createStarPoints(Q.stars * 2, rng);
 scene.add(starPoints);
@@ -313,6 +318,7 @@ scene.add(fence, rocks);
 const camp = createCamp(shared, rng);
 scene.add(camp.group);
 shared.uFireLight.value.set(camp.firePos.x, camp.firePos.y, camp.firePos.z, 0.5);
+await loadStep('Gieo cỏ trên đồng', 0.66);
 // three nested tiles of blades: fine and dense underfoot, the meadow proper, coarse tufts far out
 const grass = createGrass(shared, rng, [
   { r: 11, count: Q.grassNear, h: [0.26, 0.74], w: [0.011, 0.020], grow: 0.0, widen: 0.8, tuft: 2, spread: 0.16, loose: 1 },
@@ -333,6 +339,7 @@ const PLACES = [
   { id: 'east', name: 'Đồi phía đông', x: 118, z: -58, r: 12, note: 'Cao hơn trại, nhìn được cả thung lũng.' },
   { id: 'south', name: 'Đồi sau trại', x: -6, z: 112, r: 12, note: 'Nhìn ngược về trại và dãy núi phương bắc.' },
 ];
+await loadStep('Trồng vườn hoa', 0.74);
 const garden = createGarden(shared, rng, Q.garden, Q.flowerLod);
 shared.uLampLight.value.set(garden.userData.lantern.pos.x, garden.userData.lantern.pos.y, garden.userData.lantern.pos.z, 0);
 const signposts = createSignposts(PLACES);
@@ -421,6 +428,7 @@ if (Q.shadow) {
 }
 // The room inside the cabin (its own layer: drawn only when you are in it) and its own random
 // numbers, so building it leaves the rest of the world exactly as it was.
+await loadStep('Bày biện nhà gỗ và lều', 0.83);
 const room = createCabinRoom(cabin, makeRng(5150), { shadows: Q.shadow > 0, shadowSize: tier === 'high' ? 512 : 256 });
 // Living in the cabin and the tent (dwelling.js): the places to settle (bed, table, rocking chair,
 // the tent's mat and sleeping bag), the stove, tea indoors, and the inside of the tent. The tent's
@@ -430,7 +438,9 @@ life.tent.setOpen(store.get('home.flap', true));
 // Winter lays snow on the tops of things: every built thing outdoors (cabin, tent, fence, rocks,
 // bench, signposts, tree limbs) whitens where its surface faces the sky, in a ragged edge. One
 // small addition to each material's own shader; it costs nothing while uSnowCover is 0.
-const uSnowCover = { value: 0 };
+// Rain does the same with water (uWetCover = weather.wet outside winter): wood, stone and canvas
+// darken where the rain reaches them (everything but the undersides) and take on a wet sheen.
+const uSnowCover = { value: 0 }, uWetCover = { value: 0 };
 function snowy(mat) {
   if (!mat || !mat.isMeshStandardMaterial || mat.userData.snowy) return;
   mat.userData.snowy = true;
@@ -438,12 +448,14 @@ function snowy(mat) {
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
     sh.uniforms.uSnowCover = uSnowCover;
+    sh.uniforms.uWetCover = uWetCover;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSnowW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvSnowW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uSnowCover;
+uniform float uWetCover;
 varying vec3 vSnowW;
 float snHash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float snNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -456,9 +468,16 @@ if (uSnowCover > 0.001) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.59, 0.65) * (0.92 + 0.16 * sn), cover);
   roughnessFactor = mix(roughnessFactor, 0.72, cover);
   metalnessFactor = mix(metalnessFactor, 0.0, cover);
+}
+if (uWetCover > 0.001) {
+  float upW = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  float wn = snNoise(vSnowW.xz * 3.0 + vSnowW.y * 5.0);
+  float wet = uWetCover * smoothstep(-0.45, 0.15, upW + (wn - 0.5) * 0.3);   // the undersides stay dry
+  diffuseColor.rgb *= 1.0 - 0.34 * wet;
+  roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.30), 0.8 * wet);
 }`);
   };
-  mat.customProgramCacheKey = () => `snow|${prevKey}`;
+  mat.customProgramCacheKey = () => `snow2|${prevKey}`;
   mat.needsUpdate = true;
 }
 for (const root of [cabin.group, camp.group, fence, rocks, garden, signposts]) {
@@ -554,7 +573,6 @@ const SPOTS = [
   { id: 'bench', name: 'Ghế dưới anh đào', x: GARDEN_BENCH.x + Math.sin(GARDEN_BENCH.yaw) * 0.05, z: GARDEN_BENCH.z + Math.cos(GARDEN_BENCH.yaw) * 0.05, eye: 1.12, yaw: Math.atan2(Math.sin(GARDEN_BENCH.yaw), -Math.cos(GARDEN_BENCH.yaw)) / DEG, pitch: -2, fov: 1.15 },
 ];
 const camTarget = camBase.clone();
-let spotIndex = 0;
 
 /* ----------------------------------------------------------------- walking */
 // W A S D / arrows (or the on-screen stick) to walk, Shift to run. 1 unit = 1 metre.
@@ -588,6 +606,7 @@ for (const m of river.snowable) snowy(m);
 const groundAt = (x, z) => Math.max(terrainH(x, z), river.heightAt(x, z));
 // Bơ, the camp corgi (corgi.js): lives between the fire and the cabin, sleeps by the fire at
 // night (or by the stove, if you have gone in), and comes over when you arrive.
+await loadStep('Gọi Bơ và Choco về trại', 0.89);
 const corgi = createCorgi({ rich: tier !== 'low', low: tier === 'low', home: { x: -1.5, z: -3.5, r: 7 } });
 corgi.group.traverse((o) => {
   o.layers.enable(ROOM_LAYER);                 // seen indoors as well as out
@@ -663,6 +682,9 @@ const fishing = createFishing({ scene, camera, audio, terrainH, streamX, streamW
 // each fishing place fitted out: plank landing, stool, tackle box, bucket, a spare rod, a net (fishcamp.js)
 const fishCamps = createFishCamps({ spots: fishing.spots, terrainH, streamX, streamW, rich: tier !== 'low' });
 scene.add(fishCamps.group);
+// a kept fish over the camp fire (grill.js)
+const grill = createGrill({ terrainH, audio });
+scene.add(grill.group);
 BLOCKS.push(...fishCamps.blocks);
 CAT_BLOCKS.push(...fishCamps.catBlocks);
 for (const m of fishCamps.snowable) snowy(m);
@@ -749,7 +771,6 @@ function goSpot(i, pose = true) {
   if (indoor.on) leaveRoom();                  // a place outside: you step out of the cabin first
   if (tentIn.on) { if (pastime.kind) endPastime('now'); else leaveTent(true); }   // (or out of the tent)
   setStroll(false);
-  spotIndex = i;
   walker.on = false;
   const sp = SPOTS[i];
   camTarget.set(sp.x, terrainH(sp.x, sp.z) + sp.eye, sp.z);
@@ -813,7 +834,6 @@ resize();
 const pointer = { x: 0, y: 0.2, sx: 0, sy: 0.2, touch: false };
 const pointers = new Map();
 let pinchDist = 0;
-let lookSpeed = look.speed, lookInvert = look.invert;
 let dragMoved = 0;
 let lastMove = performance.now();
 
@@ -849,9 +869,9 @@ canvas.addEventListener('pointermove', (e) => {
   dragMoved += Math.abs(dx) + Math.abs(dy);
   if (pointers.size === 1) {
     if (dragMoved > 4) { setTour(false); setStroll(false); aim.userAt = performance.now(); aim.soft = 0; }
-    const degPerPx = view.fov / innerHeight * lookSpeed;          // (Tuỳ chỉnh → Điều khiển: độ nhạy, đảo trục)
+    const degPerPx = view.fov / innerHeight * look.speed;          // (Tuỳ chỉnh → Điều khiển: độ nhạy, đảo trục)
     view.yawT -= dx * degPerPx;
-    view.pitchT = clamp(view.pitchT + dy * degPerPx * (lookInvert ? -1 : 1), Math.min(LIMIT.pitchMin, view.pitchT), LIMIT.pitchMax);
+    view.pitchT = clamp(view.pitchT + dy * degPerPx * (look.invert ? -1 : 1), Math.min(LIMIT.pitchMin, view.pitchT), LIMIT.pitchMax);
   } else if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -931,6 +951,7 @@ function applySeason(w) {
   rain.material.uniforms.uAmount.value = weather.rain * (1 - w[3]);
   cabin.sod.color.copy(SOD_GREEN).lerp(SOD_SNOW, w[3]);
   uSnowCover.value = w[3];
+  fishing.setWinter(w[3]);
   if (snowman.setWinter(w[3]) | benchSnow.setWinter(w[3]) && Q.shadow) renderer.shadowMap.needsUpdate = true;
 }
 
@@ -1052,6 +1073,9 @@ function applyDay(dt) {
     eyeAdapt += (want - eyeAdapt) * (frames < 4 || REDUCED ? 1 : 1 - Math.exp(-dt / 1.6)); }
   renderer.toneMappingExposure = lerp(1.12, 1.04) * (1 - 0.10 * w[3] * d) * eyeAdapt;       // snow is bright: hold the highlights
   audio.setRain(weather.rain * (1 - w[3]));
+  // wet ground, wind, cloud, rain for the shaders (light.js uWeather) and the built things (wetWood)
+  shared.light.uWeather.value.set(weather.wet * (1 - w[3]), weather.wind, cl, weather.rain * (1 - w[3]));
+  uWetCover.value = weather.wet * (1 - w[3]);
   fishCamps.update(Math.min(1, Math.max(0, 1 - d * 1.4)), camBase.x, camBase.z);
   river.update(shared.uTime.value, w[3] > 0.5);
   applySeason(w);
@@ -1059,7 +1083,7 @@ function applyDay(dt) {
   // The shadow map is drawn and reused. It goes stale when the sun has moved a twentieth of a
   // degree or the plantings change height (a new season); then it is redrawn, at most every
   // other frame, until things settle. (It used to wait for a third of a degree: with the clock
-  // running every shadow then jumped a hand's breadth twice a second, which the owner saw as
+  // running every shadow then jumped a hand's breadth twice a second, which read as
   // juddering. Measured on the 780M, a redraw does not lengthen the frame it happens in.)
   if (Q.shadow) {
     const moved = _sunWas.distanceToSquared(shared.uSunDir.value) > 8e-7 || !_seasonWas.equals(shared.uSeason.value);
@@ -1253,7 +1277,8 @@ function logText(id) {
   if (k === 'x') return ['Ghế bập bênh', `Ngồi ghế bập bênh bên lò sưởi trong nhà gỗ giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'năm'}, nghe củi tí tách.`];
   if (k === 'y') { const m = /^([a-z]+)(\d+)$/.exec(v || ''); const line = m && atlasLine(m[1]); const c = line && line.chapters[Number(m[2])]; return c ? ['Thiên đồ', `Chơi xong chương “${c.title}” của tuyến ${line.vi}.`] : ['', id]; }
   if (k === 'o') { const t = TARGETS.find((x) => x.id === v); return t ? ['Kính thiên văn', `Lần đầu ngắm ${t.vi} qua kính trên đồi sau trại.`] : ['', id]; }
-  if (k === 'a') { const f = fishById(v); return f ? ['Câu cá', `Lần đầu câu được ${f.vi.toLowerCase()} (${f.sci}). Ngắm một lúc rồi thả nó về nước.`] : ['', id]; }
+  if (k === 'a') { const f = fishById(v); return f ? ['Câu cá', `Lần đầu câu được ${f.vi.toLowerCase()} (${f.sci}). Ngắm một lúc cho nhớ hình dáng.`] : ['', id]; }
+  if (k === 'g') { const f = fishById(v); return f ? ['Bữa bên lửa', `Nướng ${f.vi.toLowerCase()} tự câu trên que cành tươi bên lửa trại, ăn lúc còn bốc khói.`] : ['', id]; }
   if (k === 'e') return ['Đồi phía đông', `Theo lối mòn qua cầu gỗ bắc ngang sông, lên tới đỉnh đồi đông giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'năm'}. Từ trên đó cả trại chỉ bằng đốm lửa.`];
   if (k === 'b') return ['Ghế dưới anh đào', `Ngồi đọc sách dưới cây anh đào giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'vườn'}, hoa nở quanh chân ghế.`];
   return ['', id];
@@ -1846,19 +1871,66 @@ function sipTea() {
 }
 /* ------------------------------------------------ fishing (fishing.js, fishui.js, fishdata.js) */
 function startFishing() {
-  if (clock.weights[3] > 0.5) { toast('Mặt nước đóng băng rồi. Bản này chưa có câu cá qua lỗ băng; mùa xuân quay lại nhé'); return; }
-  const spot = fishing.near(camBase.x, camBase.z);
+  const spot = fishing.near(camBase.x, camBase.z), ice = clock.weights[3] > 0.5;
   if (!spot) return;
+  if (ice && !spot.ice) { toast('Ghềnh chảy xiết nên băng ở đây mỏng, không khoan được. Xuống Vực suối hoặc Ao lặng nhé'); return; }
   audio.init();
   setStroll(false); setTour(false); openCatMenu(false);
   if (seat.on) setSeat(false, true);
   if (pastime.kind) endPastime(true);
   walker.on = false;
   camTarget.set(spot.x, terrainH(spot.x, spot.z) + 1.62, spot.z);
-  view.yawT = spot.yaw; view.pitchT = -24; view.fovT = baseFov;
-  fishUI.begin(spot);
+  view.yawT = view.yaw + wrapYaw(spot.yaw - view.yaw); view.pitchT = -24; view.fovT = baseFov;
+  fishUI.begin(spot, ice);
   document.body.classList.add('fishing');
-  toast(`${spot.name}: ${spot.note} Kéo để chọn chỗ thả phao, E để quăng`);
+  const hole = ice && fishing.holeAt(spot.id);
+  if (hole) sitByHole(spot, hole);
+  else toast(ice ? `${spot.name}: băng dày, bên dưới nước vẫn chảy. Kéo để chọn chỗ, E để đặt mũi khoan` : `${spot.name}: ${spot.note} Kéo để chọn chỗ thả, E để quăng`);
+}
+/** through the ice you sit right by the hole, your back to the bank */
+function sitByHole(spot, hole) {
+  const dx = spot.x - hole.x, dz = spot.z - hole.z, d = Math.hypot(dx, dz) || 1;
+  const x = hole.x + (dx / d) * 1.05, z = hole.z + (dz / d) * 1.05;
+  camTarget.set(x, terrainH(x, z) + 1.2, z);
+  view.yawT = view.yaw + wrapYaw(Math.atan2(-dx, dz) * 180 / Math.PI - view.yaw); view.pitchT = -50;
+}
+/** the season turned while you fished: the ice came or went under the line */
+function checkIce() {
+  const ice = clock.weights[3] > 0.5, S = fishing.state;
+  if (S.ice === ice) return;
+  const { x, z } = S.spot;
+  stopFishing(true);
+  walker.x = x; walker.z = z;                        // back on the bank, whichever way it went
+  toast(ice ? 'Mặt nước vừa đóng băng, bạn thu cần lên bờ. Giờ thì khoan lỗ mà câu được' : 'Băng bắt đầu tan, bạn thu cần về bờ cho an toàn');
+}
+/* a kept fish over the camp fire (grill.js); the creel is in the save until the fish is eaten */
+const nearGrill = (x, z) => Math.hypot(x - GRILL.x, z - GRILL.z) < 1.7 && (grill.active || store.get('fish.creel', []).length > 0);
+function grillLabel() {
+  const st = grill.state.state;
+  if (st === 'done') return 'Gỡ cá ra ăn · E';        // cooked is cooked, fire or no fire
+  if (fire.level < 0.06) return 'Lửa tàn rồi, thêm củi để nướng cá';
+  if (st === 'off') return 'Nướng cá · E';
+  if (st === 'turn') return 'Trở mặt cá · E';
+  return `Đang nướng ${st === 'first' ? 'mặt đầu' : 'mặt sau'} · ${Math.round(grill.progress * 100)}%`;
+}
+function doGrill() {
+  audio.init();
+  const st = grill.state.state;
+  if (st !== 'done' && fire.level < 0.06) { toast('Lửa tàn rồi. Thêm củi (Space) cho cháy lại đã'); return; }
+  if (st === 'off') {
+    const [id, cm] = store.get('fish.creel', [])[0].split(':');
+    if (!grill.start(id, Number(cm))) { store.set('fish.creel', store.get('fish.creel', []).slice(1)); return; }
+    toast(`Xiên ${fishById(id).vi.toLowerCase()} vào que cành tươi, cắm nghiêng bên lửa. Chín một mặt thì trở mặt kia`);
+  } else if (st === 'turn') { grill.turn(); toast('Trở mặt cá. Da phồng lên, mỡ nhỏ xuống than xèo xèo'); }
+  else if (st === 'done') {
+    const { id, cm, charred } = grill.eat(), creel = store.get('fish.creel', []), i = creel.indexOf(`${id}:${cm}`);
+    store.set('fish.creel', creel.filter((_, k) => k !== i));
+    const name = fishById(id).vi.toLowerCase();
+    toast(charred ? `Hơi cháy cạnh, nhưng ${name} vừa câu nướng trên than thì vẫn ngon. Bạn bóc lớp da cháy ra, ăn hết` : `${name[0].toUpperCase()}${name.slice(1)} chín vừa: da giòn, thịt trắng còn bốc hơi, thơm mùi khói`);
+    story.note(`g:${id}`);
+    const f = store.get('me.firsts', []);
+    if (!f.includes('grill')) store.set('me.firsts', [...f, 'grill']);
+  }
 }
 /** put the rod away and stand where you are (quiet: no line, e.g. you walked off) */
 function stopFishing(quiet) {
@@ -1873,6 +1945,13 @@ function stopFishing(quiet) {
     walker.eye = camBase.y - terrainH(camBase.x, camBase.z);
   }
 }
+fishing.on((ev, d) => {
+  if (ev === 'drill') sitByHole(fishing.state.spot, d);
+  if (ev === 'landed' && fishing.state.ice) {
+    const f = store.get('me.firsts', []);
+    if (!f.includes('ice')) store.set('me.firsts', [...f, 'ice']);
+  }
+});
 const fishUI = createFishUI({
   fishing, toast,
   note: (id) => story.note(id),
@@ -1888,7 +1967,7 @@ const TEA_LINES = [
 ];
 
 /** its sounds: near you only, in the same place as you, never piled up */
-let purrUntil = 0, meowAt = -1e9;
+let meowAt = -1e9;
 function catSound(kind, arg) {
   if (!started || cat.inside !== indoor.on) return;
   const d = cat.distanceTo(camBase.x, camBase.z);
@@ -1896,14 +1975,13 @@ function catSound(kind, arg) {
   const rel = wrapYaw(Math.atan2(cat.x - camBase.x, -(cat.z - camBase.z)) / DEG - view.yaw);
   const pan = clamp(rel / 60, -1, 1), near = clamp(1.6 - d * 0.5, 0, 1);
   const now = performance.now();
-  if (kind === 'purr') { audio.purr(pan, near, arg || 3); purrUntil = now + (arg || 3) * 1000; }
+  if (kind === 'purr') { audio.purr(pan, near, arg || 3); }
   else if (kind === 'meow') { if (now - meowAt < 30000) return; meowAt = now; audio.meow(pan, near, arg !== false); }
   else if (kind === 'tap') audio.tap(pan, near);
 }
 /** you and it are no longer in the same place (a door): the purr fades, the wool is put away */
 function catLeftSpace() {
   audio.purrStop();
-  purrUntil = 0;
   if (toy.active) { toy.active = false; toy.mesh.visible = false; }
   setSeat(false, true);
   openCatMenu(false);
@@ -2018,7 +2096,7 @@ function greetSnowman() {
   toast(who.greet());
   story.note(`${who === snowman ? 's' : 'n'}:${clock.seasonIndex}`);
 }
-/* the shelf on the garden bench (js/library.js, plus the owner's own books when private/ is there); where you left each one is saved */
+/* the shelf on the garden bench (js/home/library.js, plus the private books when private/ is there); where you left each one is saved */
 const bookEl = $('book');
 function shelfCtx() {
   const si = clock.seasonIndex;
@@ -2032,7 +2110,7 @@ function shelfCtx() {
 // the shelf and the page (shelfui.js): drawing, turning, bookmarks; opening and closing stay here
 const shelf = createShelfUI({ $, store, audio, note: (id) => story.note(id), shelfCtx });
 const { book, bookOf, renderShelf, showShelf, openVolume, turnPage, paintPaper } = shelf;
-// The owner's own full books live in private/ (git-ignored: never committed or deployed). When
+// Private full books live in private/ (git-ignored: never committed or deployed). When
 // the folder is there, its book joins the shelf; when it is not (any public copy), nothing happens.
 import('../private/money/book.js').then(({ default: b }) => {
   if (!b || !Array.isArray(b.pages) || SHELF.some((x) => x.id === b.id)) return;
@@ -2135,6 +2213,7 @@ function updateActions() {
     } else if (Math.hypot(x - PORCH.x, z - PORCH.z) < 3.6) kind = 'enter';
     else if (!book.open && life.pick('tent', x, z, view.yaw)) kind = 'tent';
     else if (nearBench(x, z, 2.2) && !book.open) kind = 'read';
+    else if (nearGrill(x, z) && !book.open && catMenu.classList.contains('hidden')) kind = 'grill';
     else if (kitty && !book.open) kind = 'cat';
     else if (dog && !book.open) kind = 'pet';
     else if (snowmanNear(x, z, 2.0) && !book.open) kind = snowmanNear(x, z, 2.0) === snowman ? 'snow' : 'snow2';
@@ -2151,6 +2230,7 @@ function updateActions() {
   if (sitting === upBtn.classList.contains('hidden')) upBtn.classList.toggle('hidden', !sitting);
   const upText = fishing.active ? 'Cất cần câu' : tentIn.on ? 'Ra khỏi lều' : 'Đứng dậy';
   if (upLabel.textContent !== upText) upLabel.textContent = upText;
+  if (kind === 'grill') { const lab = withKeys(grillLabel()); if (actBtn.textContent !== lab) actBtn.textContent = lab; }
   // while fishing the label follows the line (it changes within a kind: where the cast can go)
   if (fishing.active) { const lab = withKeys(fishUI.action()[1] || ''); if (lab && actBtn.textContent !== lab) actBtn.textContent = lab; }
   syncPoseBar();
@@ -2173,7 +2253,7 @@ function updateActions() {
     if (kind === 'getup') actBtn.textContent = 'Đứng dậy · E';
     if (kind === 'chair') actBtn.textContent = 'Ngồi ghế bập bênh · E';
     if (kind === 'chairread') actBtn.textContent = 'Đọc sách bên lò · E';
-    if (kind === 'fish') actBtn.textContent = clock.weights[3] > 0.5 ? 'Mặt nước đóng băng' : 'Câu cá · E';
+    if (kind === 'fish') actBtn.textContent = clock.weights[3] > 0.5 ? 'Câu băng · E' : 'Câu cá · E';
     if (kind === 'scope') actBtn.textContent = 'Nhìn qua kính · E';
     if (kind.startsWith('f') && kind !== 'fish') actBtn.textContent = fishUI.action()[1];
     actBtn.textContent = withKeys(actBtn.textContent);
@@ -2193,6 +2273,7 @@ function doAction() {
   else if (actKind === 'getup') endPastime();
   else if (actKind === 'sip') sipTea();
   else if (actKind === 'wait') toast(pastimes.tea.state === 'pouring' ? 'Đang rót trà ra chén' : 'Nước đang reo dần, chờ chút nữa là sôi');
+  else if (actKind === 'grill') doGrill();
   else if (actKind === 'fish') startFishing();
   else if (actKind === 'scope') { audio.init(); setStroll(false); setTour(false); scope.enter(clock.seasonIndex, clock.hour); }
   else if (actKind === 'fcast') { const why = fishing.cast(); if (why) toast(why); }
@@ -3135,7 +3216,7 @@ const journalNav = createJournalNav(journal, {
 orreryRef = createOrrery({ renderer, store, audio });
 // Thiên đồ and Đài thiên văn, and how the valley steps aside for them: js/app/skyplaces.js
 const skyPlaces = createSkyPlaces({ store, audio, reduced: REDUCED, scope, orrery: orreryRef, clock, toast: (t) => toast(t),
-  note: (id) => story.note(id), keys, frameClock: { getDelta: () => frameClock.getDelta() }, menu: () => menuUi, closeJournal: () => openJournal(false) });
+  note: (id) => story.note(id), woven: (id) => { game.woven.add(id); story.mark('weave'); story.note(`w:${id}`); checkThreads(); }, keys, frameClock: { getDelta: () => frameClock.getDelta() }, menu: () => menuUi, closeJournal: () => openJournal(false) });
 const { atlas, obsv } = skyPlaces;
 function openOrrery() {
   openJournal(false); if (menuUi) menuUi.closeMenu();
@@ -3154,94 +3235,13 @@ const dockRows = (secId) => [...$(secId).closest('.dock-sec').querySelectorAll('
 const timeRow = $('timeSlider').closest('.dock-row'), seasonRow = $('seasonChips').closest('.dock-row');
 const weatherRow = $('weatherChips').closest('.dock-row');   // (held: while the menu has it, it is out of the document)
 const soundRows = dockRows('dockSound');
-// "Điều khiển": the keys (they cannot be changed yet) and the hints card
-// "Điều khiển": how dragging turns the view, and every key, changeable (controls.js). The guide's
-// key list (#guideKeys) is drawn from the same table, so both always show the real keys.
-const controlsBox = document.createElement('div');
-controlsBox.className = 'm-keys';
-controlsBox.id = 'controlsBox';
-let rebinding = '';
-function renderControls() {
-  controlsBox.textContent = '';
-  const lookRow = document.createElement('div');
-  lookRow.className = 'dock-row';
-  const lab = document.createElement('label'); lab.className = 'label'; lab.htmlFor = 'lookSpeed'; lab.textContent = 'Độ nhạy khi kéo';
-  const r = document.createElement('input'); r.type = 'range'; r.id = 'lookSpeed'; r.min = '40'; r.max = '250'; r.value = String(Math.round(lookSpeed * 100));
-  r.setAttribute('aria-valuetext', `${Math.round(lookSpeed * 100)} %`);
-  r.addEventListener('input', () => { look.speed = Number(r.value) / 100; lookSpeed = look.speed; r.setAttribute('aria-valuetext', `${r.value} %`); });
-  const inv = document.createElement('button'); inv.type = 'button'; inv.className = 'chip'; inv.id = 'lookInvert';
-  const syncInv = () => { inv.setAttribute('aria-pressed', String(lookInvert)); inv.textContent = lookInvert ? 'Đảo trục dọc: bật' : 'Đảo trục dọc: tắt'; };
-  inv.addEventListener('click', () => { look.invert = !lookInvert; lookInvert = look.invert; syncInv(); });
-  syncInv();
-  lookRow.append(lab, r, inv);
-  const msg = document.createElement('p'); msg.className = 'fineprint'; msg.id = 'keysMsg'; msg.setAttribute('aria-live', 'polite');
-  const table = document.createElement('dl');
-  table.className = 'keys-table';
-  for (const [a] of ACTIONS) {
-    const dt = document.createElement('dt');
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip key-chip'; b.dataset.action = a;
-    b.textContent = rebinding === a ? 'Bấm phím mới…' : keyName(keyOf(a));
-    b.setAttribute('aria-label', `${actionLabel(a)}: phím ${keyName(keyOf(a))}. Bấm để đổi`);
-    if (rebinding === a) { b.classList.add('listening'); b.setAttribute('aria-live', 'polite'); }
-    b.addEventListener('click', () => { rebinding = rebinding === a ? '' : a; renderControls(); const again = controlsBox.querySelector(`[data-action="${a}"]`); if (again) again.focus(); });
-    dt.append(b);
-    const dd = document.createElement('dd'); dd.textContent = actionLabel(a);
-    table.append(dt, dd);
-  }
-  const fixed = document.createElement('p');
-  fixed.className = 'fineprint';
-  fixed.textContent = 'Cố định: Esc đóng lớp trên cùng (bảng, sách, đứng dậy); phím mũi tên đi bộ và lật trang; 1–6 sáu việc với Choco (lúc khác 1–5 đổi sắc trời); ? mở Hướng dẫn. Kéo chuột hoặc vuốt để nhìn quanh, cuộn hoặc chụm hai ngón để phóng to. Trong kính thiên văn và Đài mô phỏng, phím của chúng là cố định.';
-  const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'chip'; reset.id = 'keysReset'; reset.textContent = '↺ Khôi phục phím và độ nhạy mặc định';
-  reset.addEventListener('click', () => { resetKeys(); look.speed = 1; look.invert = false; lookSpeed = 1; lookInvert = false; rebinding = ''; renderControls(); renderGuideKeys(); syncKbd(); $('keysMsg').textContent = 'Đã về mặc định'; });
-  controlsBox.append(lookRow, msg, table, fixed, reset);
-}
-// while a key is being chosen, the next key press is taken here and nowhere else (Esc cancels)
-addEventListener('keydown', (e) => {
-  if (!rebinding) return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  const a = rebinding;
-  rebinding = '';
-  const key = e.key.toLowerCase();
-  const r = key === 'escape' ? { ok: false, text: 'Đã thôi, phím giữ nguyên' } : bind(a, key);
-  actKind = '#'; poseSig = null;                        // the buttons' key hints are redrawn with the new keys
-  renderControls();
-  renderGuideKeys();
-  syncKbd();
-  $('keysMsg').textContent = r.text;
-  const b = controlsBox.querySelector(`[data-action="${a}"]`);
-  if (b) b.focus();
-}, { capture: true });
-/** the guide's list of keys (Sổ tay → Hướng dẫn), from the same table */
-function renderGuideKeys() {
-  const dl = $('guideKeys');
-  if (!dl) return;
-  dl.textContent = '';
-  const row = (k, text) => { const dt = document.createElement('dt'); for (const part of k) { const kb = document.createElement('kbd'); kb.textContent = part; dt.append(kb, ' '); } const dd = document.createElement('dd'); dd.textContent = text; dl.append(dt, dd); };
-  row([keyName(keyOf('forward')), keyName(keyOf('left')), keyName(keyOf('back')), keyName(keyOf('right'))], `đi bộ (hoặc phím mũi tên); giữ ${keyName(keyOf('run'))} để chạy`);
-  for (const [a, text] of ACTIONS) if (!['forward', 'back', 'left', 'right', 'run'].includes(a)) row([keyName(keyOf(a))], text);
-  row(['Esc'], 'đóng lớp trên cùng: bảng, sách, đứng dậy, ra khỏi nhà hay lều');
-  row(['1', '6'], 'sáu việc với Choco khi menu của nó đang mở (lúc khác 1–5 đổi sắc trời)');
-  row(['?'], 'mở hướng dẫn này');
-}
-/** every key named in the guide and the cards (index.html marks them data-act) shows the key in use */
-const guideWords = new Map();     // each sentence of the guide as written (with the default keys)
-function syncKbd() {
-  for (const kb of document.querySelectorAll('kbd[data-act]')) kb.textContent = keyName(keyOf(kb.dataset.act));
-  // the guide's sentences ("Vào nhà · E", "bấm E"...) are re-said from what was written, with the keys in use
-  for (const root of document.querySelectorAll('.howto, #homeTip')) {
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let n = w.nextNode(); n; n = w.nextNode()) {
-      if (n.parentElement && n.parentElement.closest('kbd, #guideKeys')) continue;
-      if (!guideWords.has(n)) guideWords.set(n, n.nodeValue);
-      const t = withKeys(guideWords.get(n));
-      if (n.nodeValue !== t) n.nodeValue = t;
-    }
-  }
-  if (typeof renderStory === 'function') renderStory(false);
-}
-renderControls();
-renderGuideKeys();
-syncKbd();
+// "Điều khiển": how dragging turns the view, and every key, changeable (ui/controlsui.js); the
+// guide's key list and every key named in the guide follow it
+const controlsUi = createControlsUI({
+  onKeysChanged: () => { actKind = '#'; poseSig = null; },     // the buttons' key hints are redrawn with the new keys
+  afterSync: () => renderStory(false),
+});
+const controlsBox = controlsUi.box;
 const storyRow = document.createElement('div');
 storyRow.className = 'dock-row';
 storyRow.innerHTML = '<span class="label">Thẻ gợi ý</span>';
@@ -3321,7 +3321,7 @@ const mc = menuContent({
   places: () => PLACES.map((p) => ({ ...p, found: trek.found.has(p.id) })),
   spots: () => SPOTS, goSpot: (i) => { if (mode !== 'view') setMode('view'); goSpot(i); },
   fishSpots: fishing.spots,
-  scope: SCOPE, porch: PORCH, tentDoor: life.tent.doorOut, tea: TEA_SEAT, bench: { x: GARDEN_BENCH.x - 1.2, z: GARDEN_BENCH.z + 1.2 },
+  scope: SCOPE, grill: GRILL, porch: PORCH, tentDoor: life.tent.doorOut, tea: TEA_SEAT, bench: { x: GARDEN_BENCH.x - 1.2, z: GARDEN_BENCH.z + 1.2 },
   strolling: () => stroll.on, stroll: (on) => { if (mode !== 'view') setMode('view'); setStroll(on); },
   touring: () => tour.on, tour: (on) => setTour(on),
   weave: () => atlas.open('weave'),
@@ -3607,6 +3607,12 @@ addEventListener('keydown', (e) => {
     if (b && !b.disabled) catAct(b.dataset.act);
     return;
   }
+  if (fishing.active && !typing && !e.repeat && !(menuUi && menuUi.open) && journal.classList.contains('hidden') && k >= '1' && k <= '3') {
+    const st = fishing.state;
+    if (st.state === 'landed' && k === '2') fishUI.keep();
+    else if (st.state === 'aim' && !st.ice) fishUI.setBait(BAITS[Number(k) - 1].id);
+    return;                                        // the number keys are the tackle's while you fish
+  }
   if (book.open && !typing && ['arrowleft', 'arrowright', 'a', 'd', 'backspace', 'pageup', 'pagedown'].includes(k)) {
     e.preventDefault();                            // reading: the keys turn pages, they do not walk
     if (k === 'backspace') showShelf();
@@ -3703,12 +3709,12 @@ function savePhoto() {
   f.classList.add('go');
 }
 
-// ?debug=1 hands the page's state to the developer tools (tools/check.mjs reads it).
+// ?debug=1 hands the page's state to the developer tools (the suites in tests/ read it).
 if (query.has('debug')) {
   window.__av = {
     camBase, view, walker, trek, party, friends, fire, tier, story, game, stroll, clock, store, rest, beds, garden, scene, rocks: ROCK_SPOTS,
     audio, setMuted,
-    atlas, obsv, fishing, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, startMythChapter, openOrrery,
+    atlas, obsv, fishing, grill, doGrill, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, startMythChapter, openOrrery,
     weather, rain, snow, trail, WALLS, BLOCKS, river, groundAt, cloudRetry: () => cloud.retry(), mapUi: () => mapUi, album: () => album, writing: () => writing, leaveCabin, liftVeil, openBook, life, settle, getUp, enterTent, leaveTent, tentIn, openRest, doRest, homeLamp, homeDo, openNotes, poseLim: () => poseLim, enterCabin, book, corgi, petCorgi, cat, catMind, catAct, catThings, toy, catTag, catView, seat, setSeat, openCatMenu, snowman, benchSnow, greetSnowman, indoor, room, enterRoom, leaveRoom, camera, camTarget, terrainH, renderer,
     actKind: () => actKind, wetAt, streamX, movers: () => (movers ? shared.light.uMoverOn.value : -1), openVolume, turnPage, showShelf, shelf: SHELF, pagesOf: (id) => pagesOf(bookOf(id), shelfCtx()),
     started: () => started,
@@ -3723,14 +3729,14 @@ if (query.has('debug')) {
     applyShed, setPriority, adapt: () => adapt,
     mergeOutput,
     pastime, pastimes, startTea, startChair, endPastime, TEA_SEAT, saveView, goView, setDecor,
-    // the parts of the picture, so tools/costs.mjs can switch each off and time the frame
+    // the parts of the picture, so tools/perf/costs.mjs can switch each off and time the frame
     parts: () => ({ composer, lensPass, bloom, grass, beds, garden, sky, starPoints, mountainsMesh, terrainMesh, finalPass, movers }),
   };
 }
 
 /* --------------------------------------------------------- shader warm-up */
 // three.js builds a material's shader program the first time it is drawn. Measured on the 780M
-// (tools/hitch.mjs): the first step into the cabin stalled the page 3.3 s (15 programs built on
+// (tools/perf/hitch.mjs): the first step into the cabin stalled the page 3.3 s (15 programs built on
 // the spot), the first step back out 0.5 s, the first winter 0.08 s. So shortly after the first
 // frame, while the intro or the valley is on screen, those programs are built in the background
 // with compileAsync (KHR_parallel_shader_compile: the browser compiles off the main thread and
@@ -4149,7 +4155,12 @@ function frame() {
   updateCatTag(dt);
   updatePastime(dt);
   pastimes.animate(time, 1 - dayAmt, REDUCED);
-  if (fishing.active) { fishing.update(dt, time); if (frames % 3 === 0) fishUI.update(); }
+  if (fishing.active) { checkIce(); fishing.update(dt, time); if (frames % 3 === 0) fishUI.update(); }
+  if (grill.active) {
+    const d = indoor.on ? 99 : Math.hypot(camBase.x - GRILL.x, camBase.z - GRILL.z);
+    const ev = grill.update(dt, fire.level, Math.max(0, 1 - d / 9), 0);
+    if (ev && d < 9) toast(ev === 'turn' ? 'Mặt dưới vàng rồi: trở cá (E)' : 'Cá chín rồi, gỡ ra ăn thôi (E)');
+  }
   audio.setDuck(fishing.active);                 // the music steps back while a line is out, so a bite is heard
   if (frames % 6 === 0) updateActions();
   if (frames % 12 === 0) updateStory(Math.min(0.6, (time - storyClock)));
@@ -4197,6 +4208,7 @@ function frame() {
 
   if (firstFrame) {
     firstFrame = false;
+    loadFinished();
     $('loader').classList.add('done');
     setTimeout(warmShaders, 600);
     const auto = query.get('auto');
@@ -4229,4 +4241,5 @@ function frame() {
   }
   adaptQuality(raw);
 }
+await loadStep('Thắp sáng thung lũng', 0.95);
 frame();

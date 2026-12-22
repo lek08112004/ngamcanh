@@ -1,8 +1,8 @@
 // "Dạo vườn": the camera takes an unhurried walk through the beds on its own, pausing now and then
 // to look down at the flowers alongside. Any key, drag or scroll hands the walk back to you, exactly
 // where you are standing. Split out of main.js: the valley comes in through ctx.
-import { GARDEN } from '../layout.js';
-import { GARDEN_ARCH } from '../flora.js';
+import { GARDEN } from '../core/layout.js';
+import { GARDEN_ARCH } from '../world/flora.js';
 
 const DEG = Math.PI / 180;
 const wrapYaw = (y) => ((y + 180) % 360 + 360) % 360 - 180;

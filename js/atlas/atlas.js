@@ -60,7 +60,7 @@ export function memorySeq(seed, len) {
   return out;
 }
 
-export function createAtlas({ store, audio, reduced, keyLabel = (a) => a, onOpen = () => {}, onClose = () => {}, openTarget = null, note = () => {} }) {
+export function createAtlas({ store, audio, reduced, keyLabel = (a) => a, onOpen = () => {}, onClose = () => {}, openTarget = null, note = () => {}, onWoven = () => {} }) {
   const A = {
     open: false, screen: 'home', crumbs: [],
     mode: store.get('atlas.mode', 'relax') === 'challenge' ? 'challenge' : 'relax',
@@ -546,6 +546,7 @@ export function createAtlas({ store, audio, reduced, keyLabel = (a) => a, onOpen
       const id = p.src.weave;
       const d = store.get('atlas.done', []); if (!d.includes(`w:${id}`)) store.set('atlas.done', [...d, `w:${id}`]);
       const gw = store.get('game.woven', []); if (!gw.includes(id)) store.set('game.woven', [...gw, id]);
+      onWoven(id);
       finishWeave(id, summary);
     } else {
       const l = lineById(p.src.line), ch = p.src.ch;

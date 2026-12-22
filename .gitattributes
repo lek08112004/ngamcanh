@@ -3,6 +3,7 @@
 
 # Left out of `git archive` (the deploy package): the site is what is left.
 tools/ export-ignore
+tests/ export-ignore
 .github/ export-ignore
 docs/ export-ignore
 package.json export-ignore
@@ -14,3 +15,4 @@ SECURITY.md export-ignore
 .gitignore export-ignore
 supabase/ export-ignore
 .gitleaks.toml export-ignore
+css/README.md export-ignore
