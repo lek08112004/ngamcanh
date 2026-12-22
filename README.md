@@ -200,50 +200,34 @@ Bật bằng nút "Trò dệt sao" hoặc phím `M`. Di chuột (hoặc kéo ng�
 - **Suối** phản chiếu trời theo góc nhìn, nhìn xuống thấy đáy sỏi đổi màu theo độ sâu, có vệt nắng và viền bọt.
 - Nhà gỗ, lều và tảng đá dùng vân vẽ bằng canvas lúc tải trang (gỗ, vòng năm, đá xếp, vải bạt), không phải file ảnh.
 - Dựng ở **độ phân giải gốc của màn hình**, tối đa pixel ratio 2, khử răng cưa MSAA 4× ở mức Cao.
-- Muốn chỉnh tay, sửa bảng `TIERS` ở đầu `js/main.js`.
+- Muốn chỉnh tay, sửa bảng trong `tiersFor()` ở `js/app/quality.js`.
 
 ## Cấu trúc
 
 ```
-index.html              Khung trang, import map, HUD kính mờ, thẻ “Một ngày ở trại”, khay ngắm cảnh, sổ tay
-css/style.css           Giao diện đáp ứng, glassmorphism, các chế độ
-js/main.js              Renderer, mức chất lượng, camera và đi bộ, sáng/đêm, sắc trời, sao băng, lửa trại,
-                        la bàn, mạch truyện, bạn đồng hành, lấy nét, hậu kỳ, vòng lặp
-js/world.js             Địa hình, núi và bản đồ ánh sáng nướng sẵn, nhà gỗ, hàng rào, đá, ba lớp cỏ, khu trại
-js/layout.js            Toạ độ các công trình (nhà, trại, vườn), dùng chung cho JS và shader
-js/flora.js             Luống tulip, vườn bách hoa (hồng, oải hương, hướng dương, cúc, cổng hoa, anh đào), lối đi hoa quanh ghế
-js/story.js             Mười lăm trang của “Một ngày ở trại”, Sổ hoa
-js/seasons.js           Lịch và đồng hồ: bốn mùa, giờ trong ngày, hoa nào mọc mùa nào
-js/library.js           Bảy cuốn sách trên giá (giá bên ghế dưới anh đào): nội dung, nhóm, cách mở khoá từng trang
-js/cabinroom.js         Nội thất nhà gỗ: bếp lò, giường, bàn, kệ, thảm, ghế bập bênh — lớp dựng hình riêng khi bước vào
-js/corgi.js             Bơ, chú chó corgi: mô hình, các kiểu dáng đứng/ngồi/nằm/đi theo, vuốt ve
-js/cat.js               Thân của Choco: mô hình xương, lông vằn, các tư thế, dáng đi, tránh vật cản
-js/catmind.js           Đầu óc của Choco: nhịp ngày, lựa chọn có lý do, phản ứng với bạn, quen dần và kỷ niệm
-js/catprops.js          Đồ của Choco: chòi rơm, trụ cào, bát nước cạnh nhà gỗ; cuộn len
-js/pastimes.js          Pha trà bên lửa (ghế đẩu, khay, ấm, hơi nước) và đồ trang trí chọn được cho hiên nhà, trước lều
-js/nametag.js           Tên "Choco" nhỏ lơ lửng trên đầu nó trong cảnh
-js/snowman.js           Bấc và Mầm, hai người tuyết mùa đông, lời chào riêng của mỗi người
-js/movers.js            Bản đồ bóng riêng cho những thứ đang di chuyển (Bơ, bạn đồng hành)
-js/store.js             Lưu trữ: một tài liệu có phiên bản trong trình duyệt, sao lưu và khôi phục
-js/cloud.js             Bản sao tiến trình trên Supabase, và dòng hiệu năng ẩn danh (chỉ khi người chơi bật)
-js/boot.js              Điểm vào của trang: xem nhanh bản trên mây rồi nạp main.js
-js/net.js               Đi cùng bạn: phòng ngang hàng qua WebRTC (PeerJS), chỉ chạy khi người dùng bật
-js/lore.js              Nội dung sổ tay thiên văn (nguồn gốc, sao đáng chú ý, cách tìm)
-js/game.js              Trò dệt chòm sao: bụi sao, bão, điều ước, mạch dệt, lưu tiến trình
-js/audio.js             Bộ tổng hợp: gió, lửa, pad, chuông, tiếng chim, bước chân, suối
-js/shaders/common.js    Hash, value noise, fbm, mặt nạ mây thấp
-js/shaders/sky.js       Vòm trời ngày và đêm, sao, mây, sao băng, xoay thiên cầu
-js/shaders/milkyway.js  Dải Ngân Hà, dải bụi, tinh vân, lớp sao thủ tục
-js/shaders/aurora.js    Cực quang thể tích, màu và nhịp điều khiển bằng uniform
-js/shaders/terrain.js   Mặt đất, hàm màu đồng cỏ dùng chung, đá lộ thiên, luống đất, bờ suối
-js/shaders/water.js     Mặt suối: gợn sóng, fresnel, đáy sỏi, vệt nắng
-js/shaders/grass.js     Cỏ instanced nhiều lớp, đom đóm — gió thổi trong vertex shader
-js/shaders/tulip.js     Shader hoa (cánh có UV, gân, ánh sáng xuyên cánh, sương) và thẻ chùm hoa/lá
-js/shaders/light.js     Bóng nắng (shadow map tĩnh) và bóng mây dùng chung
-js/shaders/fire.js      Ngọn lửa trại, tàn lửa, khói
-js/shaders/mountains.js Núi: đá, rừng, tuyết, chi tiết theo khoảng cách
-js/shaders/post.js      Chỉnh màu cuối, xoá phông, sprite phát sáng của game
-tools/                  Công cụ cho người phát triển (không cần cho người chơi)
+index.html            Khung trang, import map, HUD, thẻ “Một ngày ở trại”, thanh nhanh, sổ tay, các hộp thoại
+css/                  Giao diện, mỗi phần một file, nạp theo số thứ tự (xem css/README.md)
+js/boot.js            Điểm vào: xem nhanh bản trên mây rồi nạp main.js
+js/main.js            Nối mọi phần lại với nhau: renderer, camera và đi bộ, sáng/đêm, vòng lặp khung hình
+js/app/               Các phần tách từ main.js: đi cùng bạn, la bàn, nhãn sao, va chạm, dạo vườn, ghi chú,
+                      chuyển sang Thiên đồ / Đài thiên văn, mức chất lượng, sao băng
+js/core/              Nền móng, không vẽ gì: lưu trữ (store), bản trên mây (cloud), IndexedDB (idb),
+                      toạ độ (layout), lịch và đồng hồ (seasons), phím (controls), phòng chơi chung (net)
+js/world/             Thung lũng: địa hình, núi, nhà gỗ, trại, cỏ (world), hoa và cây (flora), sông và cầu
+                      (river), bến câu (fishcamp), thời tiết (weather), bóng vật di chuyển (movers), lối lên đồi (trail)
+js/home/              Sống ở trại: trong nhà gỗ (cabinroom), ngồi/nằm/nghỉ (dwelling), pha trà và trang trí
+                      (pastimes), kệ sách (library), mạch truyện và sổ hoa (story), kỷ niệm (memories)
+js/animals/           Bơ (corgi), Choco (cat: thân, catmind: đầu óc, catprops: đồ dùng, nametag), người tuyết (snowman)
+js/fishing/           Dữ liệu cá (fishdata), mô hình cá (fishmodel), cần câu (fishing), thẻ câu (fishui), Bách thư cá (fishbook)
+js/sky/               Bầu trời tính toán (astro), mục tiêu (skyinfo), kính (telescope), mô hình Hệ Mặt Trời (orrery),
+                      hình chòm sao (constellations), thần thoại (myths, skybook), sổ thiên văn (lore), trò dệt cũ (game)
+js/atlas/             Thiên đồ: trò chơi sao, chương thần thoại, xưởng
+js/observatory/       Đài thiên văn: thanh nơi/giờ, biểu đồ trời, sổ quan sát, chòm sao 3D, bài khám phá
+js/ui/                Giao diện: menu, sổ tay (journalnav), kệ sách (shelfui), tài khoản, album, sổ viết, bản đồ
+js/audio/             Âm thanh tổng hợp (audio) và vĩ cầm tổng hợp (music)
+js/shaders/           GLSL: trời, Ngân Hà, cực quang, mặt đất, nước, cỏ, hoa, ánh sáng, lửa, núi, hậu kỳ, mưa tuyết
+tools/                Công cụ cho người phát triển: kiểm tra, chụp ảnh, đo hiệu năng (không triển khai lên site)
+docs/                 Tài liệu: kiến trúc, phát triển, thiên văn, chơi chung
 ```
 
 ## Công cụ kiểm tra (cho người phát triển)
@@ -285,7 +269,7 @@ Cần Node 22 trở lên và Chrome; không phải cài thêm gói nào.
 
 ## Dữ liệu của bạn
 
-“Cơ sở dữ liệu” chính nằm ngay trong trình duyệt: một tài liệu JSON có phiên bản, lưu qua `js/store.js` (cài đặt, hành trình, các trang đã lật, sổ hoa, kỷ lục trò dệt sao, Choco, phần “Thung lũng của bạn”). Cuối Sổ tay có ba nút: **Lưu ra file** (sao lưu, không kèm phiên đăng nhập), **Khôi phục từ file** (mang sang máy hoặc trình duyệt khác; các tuỳ chọn hình ảnh của máy đang dùng được giữ nguyên) và **Xoá tiến trình**; phần riêng có nút **Đặt lại phần riêng** của nó. Dữ liệu đọc vào luôn được kiểm tra theo lược đồ; file lạ bị từ chối.
+“Cơ sở dữ liệu” chính nằm ngay trong trình duyệt: một tài liệu JSON có phiên bản, lưu qua `js/core/store.js` (cài đặt, hành trình, các trang đã lật, sổ hoa, kỷ lục trò dệt sao, Choco, phần “Thung lũng của bạn”). Cuối Sổ tay có ba nút: **Lưu ra file** (sao lưu, không kèm phiên đăng nhập), **Khôi phục từ file** (mang sang máy hoặc trình duyệt khác; các tuỳ chọn hình ảnh của máy đang dùng được giữ nguyên) và **Xoá tiến trình**; phần riêng có nút **Đặt lại phần riêng** của nó. Dữ liệu đọc vào luôn được kiểm tra theo lược đồ; file lạ bị từ chối.
 
 Ảnh và Sổ viết nằm riêng trong IndexedDB của trình duyệt, không nằm trong file tiến trình và không lên mây; mỗi thứ có nút xuất/nhập riêng. Bảng "Dữ liệu của bạn nằm ở đâu" trong Tuỳ chỉnh → Dữ liệu nói rõ từng loại.
 

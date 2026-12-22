@@ -11,8 +11,8 @@
 <script type="module">
 // A test bench for js/fishmodel.js: every species side by side (?only=id,id  ?yaw=deg  ?pitch=deg  ?w=1600  ?swim=1&t=0.3: a moment of the swimming wave)
 import * as THREE from 'three';
-import { ALL_FISH } from '../js/fishdata.js';
-import { buildFish, SWIM } from '../js/fishmodel.js';
+import { ALL_FISH } from '../js/fishing/fishdata.js';
+import { buildFish, SWIM } from '../js/fishing/fishmodel.js';
 const q = new URLSearchParams(location.search);
 const list = q.get('only') ? ALL_FISH.filter((f) => q.get('only').split(',').includes(f.id)) : ALL_FISH;
 const cols = Number(q.get('cols') || 4), W = Number(q.get('w') || 1600), cellH = Number(q.get('ch') || 170);

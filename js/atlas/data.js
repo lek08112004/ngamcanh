@@ -4,7 +4,7 @@
 // checked against Wikipedia), drawn on a flat chart. It never touches the valley's sky.
 // Magnitudes here are rounded values (Wikipedia, Nov 2026) used only to size the dots.
 // Faint "field" stars between them are generated (a hash), and are labelled as illustration.
-import { CONSTELLATIONS, MYTH_CONS } from '../constellations.js';
+import { CONSTELLATIONS, MYTH_CONS } from '../sky/constellations.js';
 
 // rounded visual magnitudes of the figures' stars, in the order game.js lists them
 export const MAGS = {

@@ -7,7 +7,7 @@ Target, as the owner set it: **about 500 people on the site at once, in many sma
 
 | Check | How | Result |
 |---|---|---|
-| Protocol rules (version, shape, size, finite numbers, ranges, rate, hello within 5 s, lock, full, kick, host leaving, timers) | `node tools/netsim.mjs`: `js/net.js` in Node with a stand-in for PeerJS, 8 peers, 20 % loss, 80 ms delay | 18/18 |
+| Protocol rules (version, shape, size, finite numbers, ranges, rate, hello within 5 s, lock, full, kick, host leaving, timers) | `node tools/netsim.mjs`: `js/core/net.js` in Node with a stand-in for PeerJS, 8 peers, 20 % loss, 80 ms delay | 18/18 |
 | Real browsers, real WebRTC, the public PeerJS broker | `node tools/check.mjs party`: 3 game pages + 1 light page, **all on one machine** | 14/14: walk, wave, fire, a third joins, 4 broken messages dropped, lock refuses a fourth, kick, host leaves → "phòng đã đóng" |
 | Two different networks (home Wi-Fi ↔ mobile data, two homes) | not done | — |
 | Many rooms at once | not done (see the staging plan below) | — |

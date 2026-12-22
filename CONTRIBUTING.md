@@ -79,7 +79,7 @@ Bộ kiểm tra qua không có nghĩa là trải nghiệm đã tốt: với thay
 - Thư viện ngoài chỉ có three.js 0.160.0, PeerJS (chỉ khi bật "Đi cùng bạn"), supabase-js 2.45.4.
   Muốn thêm thư viện cho trang: hỏi chủ dự án trước.
 - Chạy được trên máy yếu: mọi thứ mới phải có giá trị cho các mức `low / medium / high` (`js/app/quality.js`).
-- Lưu trữ chỉ qua `js/store.js` (thêm trường mới vào schema ở đầu file).
+- Lưu trữ chỉ qua `js/core/store.js` (thêm trường mới vào schema ở đầu file).
 - Nội dung thiên văn và thần thoại phải có nguồn; phần do trò chơi sáng tạo phải ghi là sáng tạo.
 - Mọi chữ trên giao diện là tiếng Việt.
 - `docs/DEVELOPMENT.md` có danh sách "Things that will bite you": đọc trước khi sửa shader hay địa hình
@@ -89,7 +89,7 @@ Bộ kiểm tra qua không có nghĩa là trải nghiệm đã tốt: với thay
 
 - `js/main.js`: dựng cảnh và vòng lặp khung hình của thung lũng (đang được tách dần ra `js/app/`).
 - `js/app/`: các phần đã tách khỏi main.js, mỗi file một hàm `createX(ctx)`.
-- `js/atlas/`, `js/observatory/`, `js/astro.js`, `js/telescope.js`, `js/orrery.js`: phần thiên văn.
+- `js/atlas/`, `js/observatory/`, `js/sky/astro.js`, `js/sky/telescope.js`, `js/sky/orrery.js`: phần thiên văn.
 - Bản đồ ngắn: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Bản dài: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
 ## 7. Bảo mật

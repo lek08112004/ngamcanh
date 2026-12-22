@@ -14,3 +14,4 @@ SECURITY.md export-ignore
 .gitignore export-ignore
 supabase/ export-ignore
 .gitleaks.toml export-ignore
+css/README.md export-ignore

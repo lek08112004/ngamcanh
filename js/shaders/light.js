@@ -16,6 +16,10 @@ uniform float uSunReach;     // 0 once the sun has gone behind the ridge: the va
 // when the sun stands higher than that crest seen from the spot.
 uniform vec4 uSunFlat;       // xy: the sun's bearing (unit, in xz), z: tangent of its elevation, w: 1 = per place
 uniform vec2 uRidge;
+// The weather (weather.js), the same value in every shader that includes this:
+//   x: how wet the ground is (0..1), y: the wind (0 calm .. 1 blustery), z: cloud cover, w: rain falling now.
+// A material that is not given it reads zeros, which is clear, still, dry weather.
+uniform vec4 uWeather;
 float sunReachAt(vec3 w){
   if (uSunFlat.w < 0.5) return uSunReach;
   float t = max(uRidge.y - dot(w.xz, uSunFlat.xy), 40.0);
@@ -145,9 +149,13 @@ float shadowCover(vec3 w){
   vec3 p = shadowCoord(w);
   return (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) ? 0.0 : 1.0;
 }
+// Cloud shadows: a few fair-weather patches in clear air; under a cloudy sky more of them, darker,
+// and darker. (Under full cover the sun itself is already cut in applyDay.) Their speed stays the
+// same: scaling a long-running time by a changing factor would send the patches racing.
 float cloudShade(vec2 xz, float t){
+  float c = uWeather.z;
   vec2 q = xz * 0.0065 + vec2(t * 0.0042, t * 0.0016);
   float n = lnoise(q) * 0.62 + lnoise(q * 2.3 + 7.0) * 0.38;
-  return 1.0 - 0.40 * smoothstep(0.50, 0.70, n);
+  return 1.0 - (0.40 + 0.25 * c) * smoothstep(0.50 - 0.22 * c, 0.70 - 0.14 * c, n);
 }
 `;

@@ -1,7 +1,7 @@
 import { commonGLSL } from './common.js';
 import { auroraGLSL } from './aurora.js';
 import { waterGLSL } from './water.js';
-import { CABIN, CAMP, GARDEN } from '../layout.js';
+import { CABIN, CAMP, GARDEN } from '../core/layout.js';
 import { lightGLSL } from './light.js';
 
 // Curves shared (by formula) with js/world.js — keep both in sync.
@@ -351,6 +351,22 @@ void main(){
     grassAmt *= 1.0 - snowCov;
   }
 
+  // rain: wet ground darkens (bare earth, gravel and stone far more than the sward), and where the
+  // walks, the trail and the bare soil dip, water stands in puddles once the ground is soaked
+  float wetG = uWeather.x * (1.0 - snowCov);
+  float puddle = 0.0;
+  if (wetG > 0.001) {
+    float bareAmt = clamp(1.0 - grassAmt, 0.0, 1.0);
+    albedo *= 1.0 - wetG * (0.10 + 0.46 * bareAmt);
+    float dip = mix(0.5, vnoise(xz * 0.85 + 33.0), AA(0.85)) * 0.7 + mix(0.5, vnoise(xz * 2.6 + 9.0), AA(2.6)) * 0.3;
+    float onWalk = clamp(max(gp, pm) + bed * 0.2, 0.0, 1.0) * (1.0 - bank);   // the beds drain: few puddles there
+    float pv = dip + 0.10 * wetG - 0.06, pw = smoothstep(0.35, 0.85, wetG) * onWalk;
+    puddle = smoothstep(0.66, 0.70, pv) * pw;
+    albedo = mix(albedo, albedo * 0.55, puddle);
+    // (the bump relief is left alone: the reflection below uses the water's own flat normal. Letting
+    // the relief down at the edge made a steep slope there, which caught the sky as a bright rim.)
+  }
+
   // ---- light
   vec3 nb = n;
 #if TERRAIN_Q > 0
@@ -415,6 +431,34 @@ void main(){
   col += albedo * vec3(1.0, 0.62, 0.26) * uLampLight.w * 3.2 / (1.0 + dot(ll, ll) * 1.6);
   // trampled, scorched earth around the fire ring
   col *= mix(0.45, 1.0, smoothstep(0.5, 1.7, length(lf.xz)));
+
+  // wet: stone and grit take a sheen at a grazing look; the puddles mirror the sky (grey under the
+  // rain cloud, the aurora at night) and, while it rains, rings spread on them, each from its own
+  // drop. Rings only where they are bigger than a few pixels.
+  if (wetG > 0.001) {
+    vec3 pn = vec3(0.0, 1.0, 0.0);
+    float rAA = AA(9.0) * smoothstep(30.0, 12.0, dist);
+    if (puddle > 0.01 && uWeather.w > 0.02 && rAA > 0.0) {
+      for (int L = 0; L < 2; L++) {
+        vec2 cc = xz * (L == 0 ? 3.1 : 4.3) + float(L) * 7.7;
+        vec2 id = floor(cc), f = fract(cc) - 0.5;
+        vec2 o = (vec2(hash21(id + 2.3), hash21(id + 8.9)) - 0.5) * 0.5;
+        float ph = fract(uTime * (0.9 + 0.5 * hash21(id + 4.1)) + hash21(id));
+        vec2 q = f - o;
+        float rr = length(q);
+        float ring = exp(-pow((rr - ph * 0.42) / 0.035, 2.0)) * (1.0 - ph) * step(0.35, hash21(id + 6.6));
+        pn.xz += q / max(rr, 1e-3) * ring * 0.45 * uWeather.w * rAA;
+      }
+      pn = normalize(pn);
+    }
+    vec3 wn = normalize(mix(nb, pn, puddle));
+    vec3 refl = skyReflect(reflect(viewDir, wn));
+    refl *= 0.8;                     // a puddle is dark water over grit: it gives back less than the sky
+    float fr = 0.02 + 0.98 * pow(1.0 - max(dot(-viewDir, wn), 0.0), 5.0);
+    // the sheen on wet stone and grit: near only (far off, every outcrop turned to silver)
+    float sheen = wetG * clamp(1.0 - grassAmt, 0.0, 1.0) * 0.30 * (1.0 - puddle) * smoothstep(70.0, 15.0, dist);
+    col = mix(col, refl, puddle * (0.12 + 0.55 * fr) + sheen * fr);
+  }
 
   if (wm > 0.001) {
     float depth = clamp((sw - sd) / 1.5, 0.0, 1.0);

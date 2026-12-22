@@ -56,5 +56,5 @@ visitor never leaves the page and no redirect URL is involved.
 - The owner's private books (`private/`) are not in Supabase and must not be: a protected reader
   would need private Storage plus a policy that only the owner's user id may read, which does not
   exist yet. Until then they are not published at all.
-- No secret key anywhere in the repo or the site. `js/cloud.js` holds the publishable key, which
+- No secret key anywhere in the repo or the site. `js/core/cloud.js` holds the publishable key, which
   is meant for browsers; RLS is what protects the data.

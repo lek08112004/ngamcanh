@@ -12,7 +12,7 @@
 //   node tools/check.mjs music          the synthesised violin measured offline; music modes, levels, hidden tab, mute, ducking
 //   node tools/check.mjs map            the map: where the marks are, labels, choosing a place, keys, phone width
 //   node tools/check.mjs album          the photo album: capture, thumbnail, caption, stars, delete, the limit
-//   node tools/check.mjs net            the room protocol (js/net.js) against a stand-in for PeerJS, in Node
+//   node tools/check.mjs net            the room protocol (js/core/net.js) against a stand-in for PeerJS, in Node
 //   node tools/check.mjs controls       changing keys, swaps, fixed keys, drag speed and inversion, kept per device
 //   node tools/check.mjs writing        the writing book: autosave, plain text, reload, rename, delete, the limit
 //   node tools/check.mjs weather        weather: blends, holds, winter snow, always clear, light and stars under cloud, cabin, sound, rooms
@@ -182,9 +182,9 @@ async function party(png) {
       await host.eval('__av.party.lock(true)');
       const fourth = await launch({ port: 9336 });
       try {
-        // (a light page of the same site running js/net.js alone: a fourth 3D scene on one machine is too much)
+        // (a light page of the same site running js/core/net.js alone: a fourth 3D scene on one machine is too much)
         await fourth.goto(`${BASE}/package.json`);
-        const why = await fourth.eval(`import('/js/net.js').then((m) => new m.Party().join(${JSON.stringify(code)}, 'Thu D')).then(() => 'in', (e) => e.message)`);
+        const why = await fourth.eval(`import('/js/core/net.js').then((m) => new m.Party().join(${JSON.stringify(code)}, 'Thu D')).then(() => 'in', (e) => e.message)`);
         check(why === 'locked', `the room locked: a fourth browser is told so (${why})`);
       } finally { await fourth.close(); }
       await host.eval('__av.party.lock(false)');
@@ -834,9 +834,9 @@ async function fps(query = 'auto=view&time=day') {
 // the solar-system model. Data checks run here in Node (the data modules import no three.js);
 // the rest drives the page.
 async function actsCheck() {
-  const fd = await import('../js/fishdata.js');
-  const astro = await import('../js/astro.js');
-  const myths = await import('../js/myths.js');
+  const fd = await import('../js/fishing/fishdata.js');
+  const astro = await import('../js/sky/astro.js');
+  const myths = await import('../js/sky/myths.js');
   const FAMS = ['salmonid', 'coregonid', 'pike', 'perch', 'cyprinid', 'burbot', 'stickle', 'cottid', 'eel', 'smelt'];
   // --- the fish data
   const ids = fd.ALL_FISH.map((f) => f.id);
@@ -1308,12 +1308,12 @@ async function accountCheck() {
   const mock = (js) => b.eval(`(() => { const m = __cloudMock.state; ${js} })()`);
   const rows = () => mock('return JSON.parse(JSON.stringify(m.rows));');
   const status = () => b.eval(`document.getElementById('cloudStatus').dataset.state`);
-  const backups = () => b.eval(`import('/js/idb.js').then((m) => m.listBackups()).then((l) => l.length)`);
+  const backups = () => b.eval(`import('/js/core/idb.js').then((m) => m.listBackups()).then((l) => l.length)`);
   const change = (path, v) => b.eval(`__av.store.set(${JSON.stringify(path)}, ${JSON.stringify(v)})`);
   try {
     await b.goto('about:blank'); await b.eval(`window.name = ''`);
     await open();
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('backups'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('backups'))`);
     // --- a guest: progress goes up on its own, under a revision
     await change('story.flowers', ['tulip']);
     check(['local', 'busy'].includes(await status()), `a change is first saved here, and said so (${await status()})`);
@@ -1532,17 +1532,17 @@ async function mapCheck() {
 // asks twice; a full album refuses and says why; nothing of it is in the save or a backup file.
 async function albumCheck() {
   const b = await launch({ size: [1280, 800], gpu: true });
-  const photos = () => b.eval(`import('/js/idb.js').then((m) => m.idb.all('photos'))`).then((l) => l.map((p) => ({ id: p.id, place: p.place, season: p.season, part: p.part, caption: p.caption, fav: p.fav, w: p.w })));
+  const photos = () => b.eval(`import('/js/core/idb.js').then((m) => m.idb.all('photos'))`).then((l) => l.map((p) => ({ id: p.id, place: p.place, season: p.season, part: p.part, caption: p.caption, fav: p.fav, w: p.w })));
   try {
     await b.goto(`${BASE}/?auto=view&q=low&debug=1&cloud=0&hour=11&season=summer&x=2&z=4&yaw=-20`);
     await b.waitFor('window.__av && __av.started()', 60000, 'the scene to start');
     await sleep(1500);
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('photos'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('photos'))`);
     await b.hold('p', 60);
-    await b.waitFor(`import('/js/idb.js').then((m) => m.idb.all('photos')).then((l) => l.length === 1)`, 10000, 'the photo');
+    await b.waitFor(`import('/js/core/idb.js').then((m) => m.idb.all('photos')).then((l) => l.length === 1)`, 10000, 'the photo');
     const p = (await photos())[0];
     check(p && p.place && /hạ/.test(p.season) && p.w > 300, `P keeps the view in the album, with where and when (${p.place}, ${p.part}, ${p.season})`);
-    const lum = await b.eval(`import('/js/idb.js').then((m) => m.idb.all('photos')).then(async (l) => { const bm = await createImageBitmap(l[0].thumb); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const g = c.getContext('2d'); g.drawImage(bm, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; })`);
+    const lum = await b.eval(`import('/js/core/idb.js').then((m) => m.idb.all('photos')).then(async (l) => { const bm = await createImageBitmap(l[0].thumb); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const g = c.getContext('2d'); g.drawImage(bm, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; })`);
     check(lum > 20, `the thumbnail holds the picture (mean brightness ${lum.toFixed(0)} of 255, not a blank buffer)`);
     check(!/data:image|"photos"/.test(await b.eval('__av.store.export()')) && await b.eval(`[...__av.story.done].includes('photo')`), 'the picture is not in the save or a backup file; the day\'s "photo" page turns');
     await b.eval(`__av.album().show()`); await sleep(500);
@@ -1563,9 +1563,9 @@ async function albumCheck() {
     check(!(await b.eval('__av.album().open')), 'Esc closes the album');
     // export, clear, import: photos, captions and stars come back; a picture that is not one is refused
     await b.hold('p', 60); await sleep(1500);
-    await b.eval(`import('/js/idb.js').then(async (m) => { const l = await m.idb.all('photos'); l[0].caption = 'Giữ lại'; l[0].fav = true; await m.idb.put('photos', l[0]); })`);
+    await b.eval(`import('/js/core/idb.js').then(async (m) => { const l = await m.idb.all('photos'); l[0].caption = 'Giữ lại'; l[0].fav = true; await m.idb.put('photos', l[0]); })`);
     const exported = await b.eval('__av.album().exportAll().then((d) => JSON.stringify(d))');
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('photos'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('photos'))`);
     const back = await b.eval(`__av.album().importText(${JSON.stringify(exported)})`);
     const p2 = await photos();
     check(back.added === 1 && p2.length === 1 && p2[0].caption === 'Giữ lại' && p2[0].fav, `an exported album comes back whole after it was cleared ("${back.text}")`);
@@ -1573,12 +1573,12 @@ async function albumCheck() {
     const ev = await b.eval(`__av.album().importText(${JSON.stringify(evil)})`);
     check(ev.added === 0 && /2 mục hỏng/.test(ev.text) && (await photos()).length === 1, `pictures that are not JPEG or PNG (an SVG, an HTML page) are refused ("${ev.text}")`);
     check(!/data:image/.test(await b.eval('__av.store.export()')), 'none of it went into the save');
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('photos'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('photos'))`);
     // a full album: refused, said so, nothing lost (the picture is downloaded instead)
-    await b.eval(`import('/js/idb.js').then(async (m) => { const blob = new Blob(['x'], { type: 'image/jpeg' }); for (let i = 0; i < 60; i++) await m.idb.put('photos', { id: i + 1, at: i + 1, w: 1, h: 1, place: '', season: '', part: '', caption: '', fav: false, full: blob, thumb: blob }); })`);
+    await b.eval(`import('/js/core/idb.js').then(async (m) => { const blob = new Blob(['x'], { type: 'image/jpeg' }); for (let i = 0; i < 60; i++) await m.idb.put('photos', { id: i + 1, at: i + 1, w: 1, h: 1, place: '', season: '', part: '', caption: '', fav: false, full: blob, thumb: blob }); })`);
     await b.hold('p', 60); await sleep(1500);
     check((await photos()).length === 60 && /đủ 60 ảnh/.test(await b.eval(`document.getElementById('toast').textContent`)), 'a full album (60) refuses the next photo, says so, and downloads it instead');
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('photos'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('photos'))`);
     const errs = errorsOf(b);
     check(!errs.length, `no console errors${errs.slice(0, 3).map((l) => '\n    ' + l).join('')}`);
   } finally { await b.close(); }
@@ -1664,11 +1664,11 @@ async function controlsCheck() {
 // a reload, renamed, deleted after asking, the limit, not in the save, keys stay in the text.
 async function writingCheck() {
   const b = await launch({ size: [1280, 800] });
-  const all = () => b.eval(`import('/js/idb.js').then((m) => m.idb.all('writings'))`);
+  const all = () => b.eval(`import('/js/core/idb.js').then((m) => m.idb.all('writings'))`);
   const open = async () => { await b.goto(`${BASE}/?auto=view&q=low&debug=1&cloud=0&hour=10&x=0&z=6`); await b.waitFor('window.__av && __av.started()', 60000, 'the scene to start'); await sleep(900); };
   try {
     await open();
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('writings'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('writings'))`);
     await b.eval('__av.writing().show()'); await sleep(400);
     await b.eval(`document.getElementById('writeNew').click()`); await sleep(400);
     await b.eval(`(() => { const t = document.getElementById('writeT'); t.value = 'Đêm <i>cực quang</i>'; t.dispatchEvent(new Event('input')); const a = document.getElementById('writeBody'); a.value = 'Dòng một.\\n\\n<script>alert(1)</script> vẫn chỉ là chữ.'; a.dispatchEvent(new Event('input')); })()`);
@@ -1693,15 +1693,15 @@ async function writingCheck() {
     check((await all()).length === 1, 'the first press of "Xoá bài…" only asks');
     await b.eval(`document.getElementById('writeDel').click()`); await sleep(400);
     check((await all()).length === 0, 'the second deletes it');
-    await b.eval(`import('/js/idb.js').then(async (m) => { for (let i = 0; i < 50; i++) await m.idb.put('writings', { id: i + 1, created: i + 1, updated: i + 1, title: 't' + i, text: '' }); })`);
+    await b.eval(`import('/js/core/idb.js').then(async (m) => { for (let i = 0; i < 50; i++) await m.idb.put('writings', { id: i + 1, created: i + 1, updated: i + 1, title: 't' + i, text: '' }); })`);
     await b.eval('__av.writing().close()'); await sleep(200);
     await b.eval('__av.writing().show()'); await sleep(400);
     await b.eval(`document.getElementById('writeNew').click()`); await sleep(400);
     check((await all()).length === 50 && /đủ 50 bài/.test(await b.eval(`document.getElementById('writeState').textContent`)), 'with fifty pieces a new one is refused, and it says why');
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('writings'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('writings'))`);
     await b.eval('__av.writing().close()');
     // export and import: the file is checked; what is already here is skipped; text stays text
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('writings'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('writings'))`);
     const imp = (obj) => b.eval(`__av.writing().importText(${JSON.stringify(JSON.stringify(obj))})`);
     const good = { app: 'aurora-vale-writing', v: 1, items: [{ title: 'Thư <b>gửi</b> Choco', text: 'Chào <img src=x onerror=alert(1)>', created: 111, updated: 222 }, { title: 'Hai', text: 'hai', created: 333, updated: 333 }, { title: 5, text: null }] };
     const r1 = await imp(good);
@@ -1710,7 +1710,7 @@ async function writingCheck() {
     const r4 = await b.eval(`__av.writing().importText('<html>')`);
     const ws = await all();
     check(r1.added === 2 && /1 mục hỏng/.test(r1.text) && r2.added === 0 && /bỏ qua 2/.test(r2.text) && !r3.ok && !r4.ok && ws.some((x) => x.text.includes('<img')), `import: two pieces in, a broken entry counted, the same file again adds nothing, a wrong file or not-JSON is refused ("${r1.text}" / "${r3.text}")`);
-    await b.eval(`import('/js/idb.js').then((m) => m.idb.clear('writings'))`);
+    await b.eval(`import('/js/core/idb.js').then((m) => m.idb.clear('writings'))`);
     // the cabin table offers it
     await b.eval(`__av.enterRoom(); __av.store.set('me.firsts', ['homehelp'])`); await sleep(300);
     await b.eval(`__av.settle('table')`); await sleep(400);
