@@ -32,7 +32,7 @@
 .pet-tag.has-sub { flex-direction: row; }
 .pet-tag.has-sub .pet-tag-sub { display: inline; }
 .pet-tag.has-sub .pet-tag-sub::before { content: "· "; opacity: 0.6; }
-body.zen .pet-tag, body.play .pet-tag { display: none !important; }
+body.zen .pet-tag { display: none !important; }
 
 .cat-menu {
   position: fixed;

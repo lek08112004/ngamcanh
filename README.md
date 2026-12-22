@@ -46,7 +46,7 @@ js/
   animals/        Bơ, Choco, người tuyết
   fishing/        dữ liệu cá, mô hình cá, cần câu, Bách thư cá
   sky/            bầu trời tính toán, kính thiên văn, Hệ Mặt Trời, chòm sao, thần thoại
-  atlas/          Thiên đồ (trò chơi sao)
+  voyage/         Thuyền Mây (trò chơi riêng)
   observatory/    Đài thiên văn
   ui/             menu, sổ tay, bản đồ, album, sổ viết, tài khoản, bảng phím
   audio/          âm thanh tổng hợp, vĩ cầm

@@ -5,7 +5,7 @@
 //   BASE=http://127.0.0.1:8767 node tests/run.mjs walk     (another copy of the tree)
 //
 // Browser suites live in tests/e2e/<suite>.mjs, one file each, and export a default async
-// function. `net` runs in Node with no browser. `party` needs the internet; every other suite
+// function. `net` and `rules` run in Node with no browser. `party` needs the internet; every other suite
 // stays on this machine. The list with what each one checks: docs/development.md.
 import { readdirSync } from 'node:fs';
 import { failures } from './lib/harness.mjs';
@@ -16,8 +16,10 @@ const [name, arg] = process.argv.slice(2);
 
 if (name === 'net') {
   await import('./net/protocol.mjs');
+} else if (name === 'rules') {
+  await import('./rules/voyage.mjs');
 } else if (!suites.includes(name)) {
-  console.log(`usage: node tests/run.mjs <suite> [arg]\nsuites: ${suites.join(' ')} net`);
+  console.log(`usage: node tests/run.mjs <suite> [arg]\nsuites: ${suites.join(' ')} net rules`);
   process.exit(2);
 } else {
   try {

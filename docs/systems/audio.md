@@ -9,7 +9,9 @@ Không có file âm thanh: mọi thứ được dựng bằng Web Audio.
   - nhạc (`musicBus`): nền dịu, chuông, vĩ cầm;
   - thung lũng (`ambBus`): gió, suối, chim, lửa, mưa.
 - Tiếng báo của trò chơi, bước chân và câu cá đi thẳng vào master.
-- Nhạc lùi xuống 35 % khi có một dòng thoại đang hiện, và khi ở Thiên đồ hay Đài thiên văn (`setDuck`).
+- Nhạc lùi xuống 35 % khi có một dòng thoại đang hiện, và khi ở Đài thiên văn (`setDuck`).
+- Trong Thuyền Mây, mọi tiếng của thung lũng tắt (`setAway`); game có bus và âm lượng riêng
+  (`js/voyage/sound.js`).
 - **Chỗ trú** (`audio.setShelter`: `'out'`, `'cabin'`, `'tent'`, `'tentShut'`) và `audio.setIndoor` cho tiếng
   ngoài trời (gió, suối, chim, mưa) qua một bộ lọc thông thấp, nên trong nhà nghe như qua tường.
 - **AudioContext** chỉ khởi động sau lần chạm đầu tiên, theo chính sách trình duyệt. Trong dùng thật, đó là

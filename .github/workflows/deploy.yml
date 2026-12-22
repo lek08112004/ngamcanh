@@ -42,6 +42,7 @@ jobs:
       - run: node tools/guard.mjs
       - run: node tools/syntax.mjs
       - run: npx eslint .
+      - run: node tests/rules/voyage.mjs
       - run: node tests/net/protocol.mjs
 
   deploy:

@@ -1,5 +1,5 @@
 # Every change is reviewed by the maintainer. Add a collaborator's GitHub name next to the paths
-# they look after, e.g.:  /js/atlas/  @maintainer @collaborator
+# they look after, e.g.:  /js/observatory/  @maintainer @collaborator
 *                       @lek08112004
 /.github/               @lek08112004
 /tools/guard.mjs        @lek08112004

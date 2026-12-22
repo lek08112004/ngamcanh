@@ -1,4 +1,4 @@
-/* 02-hud.css: the HUD: top controls, status line, mode switch, viewing dock, fire button, photo flash, lost graphics card. Loaded by index.html in file-number order; the order is the cascade. */
+/* 02-hud.css: the HUD: top controls, viewing dock, fire button, photo flash, lost graphics card. Loaded by index.html in file-number order; the order is the cascade. */
 /* ---------- HUD ---------- */
 #hud {
   position: fixed;
@@ -21,58 +21,6 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ink-faint);
-}
-
-.stats { top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); min-width: 230px; }
-.brand {
-  font-family: var(--serif);
-  font-size: 19px;
-  letter-spacing: 0.04em;
-  margin-bottom: 10px;
-  color: #dffbee;
-}
-.stat-row { display: flex; gap: 18px; align-items: flex-end; }
-.value {
-  display: block;
-  margin-top: 3px;
-  font-size: 26px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-}
-.value.small { font-size: 16px; font-weight: 500; color: var(--ink-dim); padding-bottom: 3px; }
-.value em { font-style: normal; color: var(--amber); font-size: 13px; }
-.value.bump { animation: bump 0.35s var(--ease); }
-@keyframes bump { 40% { transform: scale(1.14); color: var(--aurora); } }
-
-.combo-track {
-  height: 3px;
-  margin: 11px 0 12px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-#comboBar {
-  height: 100%;
-  width: 100%;
-  transform-origin: left center;
-  transform: scaleX(0);
-  background: linear-gradient(90deg, var(--aurora), var(--rose), var(--amber));
-}
-.charge { display: flex; align-items: center; gap: 12px; }
-.pips { display: flex; gap: 5px; }
-.pip {
-  width: 9px;
-  height: 9px;
-  transform: rotate(45deg);
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.10);
-  transition: background 0.3s, box-shadow 0.3s, transform 0.3s var(--ease);
-}
-.pip.on {
-  background: var(--amber);
-  box-shadow: 0 0 10px rgba(255, 208, 138, 0.9);
-  transform: rotate(45deg) scale(1.12);
 }
 
 .controls {
@@ -139,27 +87,6 @@ input[type="range"]::-moz-range-thumb {
   background: #eafff5;
   box-shadow: 0 0 10px rgba(94, 240, 174, 0.8);
 }
-
-.quest {
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: min(430px, calc(100vw - 28px));
-  text-align: center;
-  padding: 14px 20px 13px;
-}
-.quest-head { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
-.quest-name { font-family: var(--serif); font-size: 22px; letter-spacing: 0.03em; }
-.quest-latin { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
-.dots { display: flex; justify-content: center; gap: 8px; margin: 10px 0 9px; }
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1px solid rgba(190, 225, 255, 0.5);
-  transition: background 0.4s, box-shadow 0.4s, border-color 0.4s;
-}
-.dot.on { background: #eaf6ff; border-color: #eaf6ff; box-shadow: 0 0 12px rgba(150, 210, 255, 0.95); }
 .hint { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-dim); text-wrap: balance; }
 
 #toast {
@@ -184,45 +111,8 @@ input[type="range"]::-moz-range-thumb {
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- status line ---------- */
-.status {
-  min-height: 0;
-  margin-top: 0;
-  font-size: 12px;
-  letter-spacing: 0.03em;
-  color: var(--rose);
-  transition: margin 0.3s, min-height 0.3s;
-}
-.status:not(:empty) { margin-top: 10px; min-height: 16px; }
-.status .ice { color: #9fe6ff; }
 
 /* ---------- segmented mode switch ---------- */
-.seg {
-  display: flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(200, 235, 255, 0.14);
-}
-.seg button {
-  appearance: none;
-  cursor: pointer;
-  height: 34px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-dim);
-  font: 600 12.5px/1 var(--sans);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  transition: background 0.3s, color 0.3s, box-shadow 0.3s;
-}
-.seg button:hover { color: var(--ink); }
-.seg button[aria-pressed="true"] {
-  color: #06140e;
-  background: linear-gradient(120deg, #8df5c8, #c9f7e4);
-  box-shadow: 0 0 18px rgba(94, 240, 174, 0.35);
-}
 
 /* ---------- viewing dock ---------- */
 .dock {

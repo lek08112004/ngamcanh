@@ -122,7 +122,11 @@ export default async function story() {
       await sleep(250);
       const n = await b.eval('__av.book.pages.length');
       for (let i = 0; i < n; i++) {
-        if (i > 0) { await b.eval('__av.book.turning = 0; __av.turnPage(1)'); await sleep(330); }
+        // the first pages are turned (0.3 s each), the rest gone to as the contents list does
+        if (i > 0 && i < 4) { await b.eval('__av.book.turning = 0; __av.turnPage(1)'); await sleep(330); } else if (i > 3) {
+          await b.eval(`__av.jumpPage(${i})`);
+          await b.waitFor(`[...document.querySelectorAll("#bookText img")].every((im) => (im.loading = "eager", im.complete))`, 5000, "the pictures of the page");
+        }
         const pg = await b.eval('({ i: __av.book.i, h: document.getElementById("bookTitle").textContent, t: document.getElementById("bookText").textContent, q: document.getElementById("bookQuote").textContent, run: document.getElementById("bookRun").textContent, img: [...document.querySelectorAll("#bookText img")].map((im) => im.complete && im.naturalWidth > 0 ? 1 : (im.loading = "eager", 0)) })');
         total++;
         if (pg.i !== i || pg.h.trim().length < 2 || (pg.t.trim().length < 20 && !pg.img.length) || /undefined|null|NaN|\[object|\[\[/.test(pg.h + pg.t + pg.q + pg.run)) bad.push(`${id} p${i + 1}: "${pg.h}" (${pg.t.length} chars)`);
@@ -144,7 +148,7 @@ export default async function story() {
       `classics quote with chapter and source (${classics.map((x) => x.quotes).join('/')} quotes), the modern book quotes nothing, the rest are the valley's own books`);
     // with everything found, the valley's books grow and still have no blank page
     const full = await b.eval(`(() => {
-      const s = __av.story, g = __av.game, keep = { f: [...s.flowers], seen: [...s.seen], woven: [...g.woven], log: [...s.log] };
+      const s = __av.story, g = __av.figures, keep = { f: [...s.flowers], seen: [...s.seen], woven: [...g.woven], log: [...s.log] };
       for (const f of ['tulip','muscari','daffodil','lavender','poppy','cosmos','sunflower','rose','daisy','mum','snowdrop','heather','cherry','camellia']) s.flowers.add(f);
       for (const c of ['uma','cas','ori','cyg','lyr','leo','sco']) { s.seen.add(c); g.woven.add(c); }
       s.log.push('w:cas', 'p:tulip', 't:uma', 'r:1', 'k:1', 'd:1', 'b:0', 'l:walden', 'f:4');
@@ -177,7 +181,7 @@ export default async function story() {
     check((await done()).includes('walk'), 'progress survives a reload');
     // aim at the middle of the first constellation and hold still
     await open('time=night');
-    const aim = await b.eval('(() => { const c = __av.game.cons[0]; let x = 0, y = 0, z = 0; for (const d of c.dirs) { x += d.x; y += d.y; z += d.z; } const l = Math.hypot(x, y, z); return { yaw: Math.atan2(x, -z) * 180 / Math.PI, pitch: Math.asin(y / l) * 180 / Math.PI, name: c.def.name }; })()');
+    const aim = await b.eval('(() => { const c = __av.figures.cons[0]; let x = 0, y = 0, z = 0; for (const d of c.dirs) { x += d.x; y += d.y; z += d.z; } const l = Math.hypot(x, y, z); return { yaw: Math.atan2(x, -z) * 180 / Math.PI, pitch: Math.asin(y / l) * 180 / Math.PI, name: c.def.name }; })()');
     await open(`time=night&yaw=${aim.yaw.toFixed(1)}&pitch=${aim.pitch.toFixed(1)}`);
     await sleep(5000);
     const d = await done();
@@ -203,35 +207,6 @@ export default async function story() {
     await sleep(1500);
     check((await b.eval('[...__av.story.flowers]')).includes('sunflower') && (await b.eval('__av.story.satchel.size')) === 0, 'back at the tent it is pressed into the flower book');
     check((await b.eval('__av.story.log')).includes('p:sunflower'), 'and the camp diary notes it');
-    // the star game: the difficulty climbs with what has been woven
-    await b.eval('__av.store.set("game.stage", 0)');
-    await open('time=night');
-    const weave = `(() => { const g = __av.game; const c = g.current; g.charge = 9; const order = []; const seen = new Set([0]); order.push(0);
-      while (order.length < c.def.local.length) { for (let k = 0; k < c.def.local.length; k++) if (!seen.has(k) && [...c.def.adj[k]].some((j) => seen.has(j))) { seen.add(k); order.push(k); break; } }
-      for (const k of order) { g.charge = 9; g._lightNode(c, k); } return { id: c.def.id, done: c.done, stage: g.stage }; })()`;
-    await b.click('#segPlay');
-    await sleep(800);
-    const r0 = await b.eval('({ guides: __av.game.rules.guides, id: __av.game.current.def.id })');
-    const w1 = await b.eval(weave);
-    check(r0.id === 'cas' && w1.done && w1.stage === 1, `the first weave is the simplest figure (${r0.id}), with guide lines (${r0.guides})`);
-    await b.eval('__av.store.set("game.stage", 4); __av.store.flush()');
-    await open('time=night');
-    await b.click('#segPlay');
-    await sleep(800);
-    const r4 = await b.eval('({ id: __av.game.current.def.id, guides: __av.game.rules.guides, beckon: __av.game.rules.beckon, slips: __av.game.rules.slips })');
-    check(r4.id === 'sco' && !r4.guides && !r4.beckon && r4.slips === 3, `at stage 4 (${r4.id}): no guide lines, no gold hint, three wrong strokes allowed`);
-    const slip = await b.eval(`(() => { const g = __av.game, c = g.current; g.charge = 9; g._lightNode(c, 0); let n = 0;
-      for (let tries = 0; tries < 4; tries++) {
-        const k = [...Array(c.def.local.length).keys()].find((i) => !c.lit[i] && ![...c.def.adj[i]].some((j) => c.lit[j]));
-        if (k === undefined) break;
-        g.charge = 9; g._lightNode(c, k); n++;
-      }
-      return { lit: c.lit.filter(Boolean).length, slips: g.slips, n }; })()`);
-    check(slip.n === 4 && slip.lit === 0 && slip.slips === 0, `a fourth wrong stroke unravels the weave and it starts again (${slip.n} strokes, ${slip.lit} lit)`);
-    const w2 = await b.eval(weave);
-    check(w2.done && (await b.eval('__av.store.get("game.stage")')) === 5, 'weaving it moves the saved stage on');
-    check((await b.eval('__av.game.keepsakes().length')) >= 2, 'each woven constellation leaves a keepsake star');
-    await b.click('#segView');
     // seasons and time of day: chosen in the dock, eased in, remembered in the save
     await open('x=0&z=6');
     // left alone, the clock runs: a day and night in sixteen minutes

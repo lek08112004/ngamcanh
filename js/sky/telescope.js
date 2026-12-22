@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { TARGETS, nightJD, toHorizon, sunPos, moonPos, planetSize, saturnRingTilt, galilean, SKY_NIGHTS, OBSERVER, locateAt, sunAltAt, horizon, planetPhase, precess } from './astro.js';
 import { TARGET_INFO, PLEIADES } from './skyinfo.js';
-import { CONSTELLATIONS } from './game.js';
+import { CONSTELLATIONS } from './constellations.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

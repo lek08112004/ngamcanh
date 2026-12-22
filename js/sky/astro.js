@@ -2,7 +2,7 @@
 // solar-system model and the observing log. No three.js here.
 //
 // THE CONVENTION (shown in the UI): the valley's own sky is scenery (its stars are placed for the
-// view, its constellations arranged to fit the screen; see game.js). The telescope and the model
+// view, its constellations arranged to fit the screen; see figures.js). The telescope and the model
 // instead use a stated observing place and night:
 //   - place: 68.4° N, 23.6° E (near Enontekiö, Finnish Lapland, the place the valley's fish list
 //     comes from); north is -Z in the world, azimuth is measured from north toward east;

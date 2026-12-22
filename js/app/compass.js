@@ -9,7 +9,7 @@ const PPD = 2.2;                                  // pixels per degree on the co
 const wrapYaw = (y) => ((y + 180) % 360 + 360) % 360 - 180;
 
 export function createCompass(ctx) {
-  const { $, view, camBase, places, trek, saveTrek, audio, toast, uDay, starHint, game } = ctx;
+  const { $, view, camBase, places, trek, saveTrek, audio, toast, uDay, starHint, figures } = ctx;
   const strip = $('compassStrip'), arrow = $('guideArrow'), line = $('guideText');
   const names = ['B', 'ĐB', 'Đ', 'ĐN', 'N', 'TN', 'T', 'TB'];
   for (let deg = -360; deg <= 720; deg += 15) {
@@ -55,7 +55,7 @@ export function createCompass(ctx) {
       point(Math.atan2(guideTo.x - camBase.x, -(guideTo.z - camBase.z)) / DEG, heading);
       text = `➜ ${guideTo.name} · ${Math.round(gd)} m`;
     } else if (cid) {
-      const c = game.byId(cid);
+      const c = figures.byId(cid);
       _cen.set(0, 0, 0);
       for (const d of c.dirs) _cen.add(d);
       _cen.normalize();

@@ -53,7 +53,9 @@ BASE=http://127.0.0.1:8767 node tests/run.mjs walk   # chạy với một bản 
 | `weather` | Chuyển dần, giữ đủ lâu, tuyết mùa đông, luôn quang đãng, nắng và sao dưới mây, trong nhà, tiếng mưa, chủ phòng, gió, đất ướt rồi khô |
 | `trail` | Đi bộ thật lên đồi đông: từng chặng, tấm thẻ, nhật ký một lần, Esc, mùa đông |
 | `ui` | Màn chuyển cảnh, nút trong lều, nằm, sàn lều, bảng giờ, ánh sáng lúc mặt trời thấp, bến câu |
-| `sky` | Thiên đồ và Đài thiên văn: tách biệt khỏi thung lũng, ba cơ chế, tiếp tục sau tải lại, trời địa cực |
+| `voyage` | Thuyền Mây từ bản lưu cũ tới trang cuối: tách biệt, lái, đèn, xưởng, tải lại, bản lưu bị sửa (card thật) |
+| `rules` | Giống `npm run test:rules`: luật Thuyền Mây, trong Node |
+| `sky` | Đài thiên văn: tách biệt khỏi thung lũng, trời địa cực, khoảng ngày, kính |
 | `offline` | Màn tải về 100 %, service worker (chỉ khi `?sw=1` trên localhost), mở lại khi máy chủ đã tắt |
 | `net` | Giống `npm run test:net` |
 | `party` | Hai trình duyệt gặp nhau qua máy môi giới PeerJS công cộng (cần mạng) |
@@ -61,6 +63,7 @@ BASE=http://127.0.0.1:8767 node tests/run.mjs walk   # chạy với một bản 
 | `fps [query]` | Số khung hình trên card đồ hoạ thật, kèm tên renderer |
 
 - Các bộ chạy theo thời gian thực. Bộ nào cũng kiểm tra console không có lỗi.
+- Chạy từng bộ một. `GPU=1` cho mọi bộ dùng card thật thay vì GL phần mềm: nhẹ CPU hơn nhiều.
 - `fps` hỏi Chrome headless dùng card thật và in tên renderer. Nếu dòng đó là SwiftShader thì con số vô nghĩa.
 - `party` chỉ chứng minh hai trình duyệt **trên cùng một máy** kết nối được.
 - `audio` và `music` đo đạc. Chưa ai nghe kết quả: tin nó về cắt đỉnh và cân bằng, không tin về chuyện
@@ -77,6 +80,7 @@ BASE=http://127.0.0.1:8767 node tests/run.mjs walk   # chạy với một bản 
 | `node tools/perf/hitch.mjs` | Khựng khi làm một việc lần đầu (vào nhà, mùa đông...) |
 | `node tools/perf/costs.mjs` | Chi phí từng phần hình: tắt từng phần rồi đo |
 | `tools/labs/fish-lab.html` | Mọi mô hình cá đặt cạnh nhau (`?only=id,id&yaw=&pitch=`) |
+| `tools/labs/voyage-lab.html` | Chạy riêng Thuyền Mây với bản lưu tạm (`?q=`) |
 | `tools/labs/music-preview.html` | Nghe thử vĩ cầm (`?measure=1` để đo) |
 | `tools/labs/audio-probe.html` | Dựng mọi lớp âm thanh ngoại tuyến và in mức, phổ |
 
@@ -98,7 +102,7 @@ là cắt ra, không phải bố cục thật.
 
 | Tham số | Tác dụng |
 |---|---|
-| `auto=view\|zen\|play` | Bỏ màn chào (`play` mở Thiên đồ) |
+| `auto=view\|zen\|play` | Bỏ màn chào (`play` mở Thuyền Mây) |
 | `time=day\|dusk\|night`, `hour=0..24`, `season=spring\|summer\|autumn\|winter` | Ghim đồng hồ (đồng hồ đứng yên) |
 | `q=low\|medium\|high` | Mức chất lượng |
 | `x`, `z`, `eye`, `yaw`, `pitch`, `fov` | Đứng ở bất kỳ đâu (mét, độ) |
@@ -109,7 +113,7 @@ là cắt ra, không phải bố cục thật.
 | `weather=<kiểu>` | Ghim thời tiết (cần `debug=1`) |
 | `sw=1` / `sw=0` | Bật service worker trên localhost / tắt ở mọi nơi (xem [`systems/offline.md`](systems/offline.md)) |
 | `ghost=N` | N bạn đồng hành giả, không dùng mạng |
-| `room=1`, `dog=run`, `seed=N`, `stage=N`, `acts=0` | Bắt đầu trong nhà gỗ; Bơ chạy liên tục; hạt giống của Choco; trò dệt sao; ẩn kính và đồ câu |
+| `room=1`, `dog=run`, `seed=N`, `acts=0` | Bắt đầu trong nhà gỗ; Bơ chạy liên tục; hạt giống của Choco; ẩn kính và đồ câu |
 
 ## Những chỗ hay vấp
 

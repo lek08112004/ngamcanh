@@ -196,7 +196,7 @@ export class WorldClock {
     this.seasonIndex = idx(SEASONS, start.season);
     this.hour = wrap(Number.isFinite(start.hour) ? start.hour : 9);
     this.auto = !!start.auto;
-    this.hold = false;                                 // true while something wants the sky left alone (the star game)
+    this.hold = false;                                 // true while something wants the sky left alone (the telescope, the model)
     this.target = null;                                // an hour being swept to after a jump
     this.sweep = 0;                                    // hours per second while sweeping
     // what is actually shown eases toward the chosen season

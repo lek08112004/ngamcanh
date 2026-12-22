@@ -6,7 +6,7 @@ cascade.
 | File | Phần giao diện |
 |---|---|
 | `01-base.css` | Biến màu (`:root`), reset, khung kính (glass), màn tải, thẻ giới thiệu |
-| `02-hud.css` | HUD: nút góc trên, dòng trạng thái, công tắc chế độ, dock, nút lửa trại, chớp ảnh, mất WebGL |
+| `02-hud.css` | HUD: nút góc trên, dock, nút lửa trại, chớp ảnh, mất WebGL |
 | `03-journal.css` | Sổ tay, thẻ chòm sao, nhãn chòm sao trên trời |
 | `04-wayfinding.css` | Thanh nhanh, đi cùng bạn, la bàn, cần đi (cảm ứng), nhật ký đường đi, hướng dẫn |
 | `05-story.css` | Mạch truyện trong ngày, các chế độ (zen…), quy tắc màn nhỏ đầu tiên, thanh giờ, chuyện hoa |
@@ -18,7 +18,7 @@ cascade.
 | `11-menu.css` | Menu chính: hộp thoại, nội dung, hàng cài đặt, popover, biểu tượng thanh nhanh |
 | `12-home.css` | Nhà gỗ và lều: ngồi/nằm, nghỉ, ghi chú |
 | `13-panels.css` | Tài khoản và bản trên mây, bản đồ, album ảnh, sổ viết |
-| `14-atlas.css` | Thiên đồ (`js/atlas/`) |
+| `14-voyage.css` | Thuyền Mây (`js/voyage/`) |
 | `15-observatory.css` | Đài thiên văn (`js/observatory/`) |
 
 Quy tắc:

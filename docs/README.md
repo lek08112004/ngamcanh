@@ -25,7 +25,8 @@ giao diện là tiếng Việt.
 | [`systems/animals.md`](systems/animals.md) | Bơ, Choco, hai người tuyết |
 | [`systems/home.md`](systems/home.md) | Nhà gỗ, lều, pha trà, giá sách, trang trí, ghi chú |
 | [`systems/fishing.md`](systems/fishing.md) | Câu cá, mô hình cá, Bách thư cá |
-| [`systems/sky.md`](systems/sky.md) | Bầu trời tính toán, kính, Thiên đồ, Đài thiên văn, nguồn |
+| [`systems/voyage.md`](systems/voyage.md) | Thuyền Mây: luật, vùng, hình, bản lưu, kiểm tra |
+| [`systems/sky.md`](systems/sky.md) | Bầu trời tính toán, kính, thần thoại, Đài thiên văn, nguồn |
 | [`systems/data.md`](systems/data.md) | Bản lưu, IndexedDB, bản trên mây, tài khoản, dòng hiệu năng |
 | [`systems/multiplayer.md`](systems/multiplayer.md) | Phòng "Đi cùng bạn": giao thức, chi phí, 500 người |
 | [`systems/interface.md`](systems/interface.md) | Menu, sổ tay, bản đồ, album, sổ viết, phím |

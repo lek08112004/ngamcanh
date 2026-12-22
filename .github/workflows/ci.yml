@@ -37,6 +37,8 @@ jobs:
         run: node tools/syntax.mjs
       - name: Lint (undefined names, unreachable code, eval)
         run: npx eslint .
+      - name: The rules of Thuyền Mây (every sea can be finished)
+        run: node tests/rules/voyage.mjs
       - name: The room protocol against a PeerJS stand-in
         run: node tests/net/protocol.mjs
 

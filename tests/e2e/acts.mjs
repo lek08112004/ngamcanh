@@ -56,7 +56,7 @@ export default async function actsCheck() {
     await b.waitFor('window.__av && __av.started()', 60000, 'the scene to start');
     await sleep(1500);
     const old = await b.eval(`({ bond: __av.store.get('cat.bond'), marks: __av.store.get('cat.marks', []).join(), woven: __av.store.get('game.woven', []).join(), stage: __av.store.get('game.stage'), seen: __av.store.get('fish.seen', []).length, obs: __av.store.get('sky.obs', []).length, myth: __av.store.get('sky.myth', []).length, mode: __av.store.get('fish.mode') })`);
-    check(old.bond === 33 && old.marks === 'hello' && old.woven === 'cas,lyr' && old.stage === 2 && old.seen === 0 && old.obs === 0 && old.myth === 0 && old.mode === 'relaxed', `an old save keeps Choco and the star game, the new tables start empty (${JSON.stringify(old)})`);
+    check(old.bond === 33 && old.marks === 'hello' && old.woven === 'cas,lyr' && old.stage === 2 && old.seen === 0 && old.obs === 0 && old.myth === 0 && old.mode === 'relaxed', `an old save keeps Choco and the woven figures, the new tables start empty (${JSON.stringify(old)})`);
 
     // --- fishing: the states, cancelling, the record written once
     const S = (k) => b.eval(`__av.fishing.state.${k}`);
@@ -146,24 +146,15 @@ export default async function actsCheck() {
     const nodes1 = await b.eval('document.getElementsByTagName("*").length');
     check(nodes1 === nodes0 && Math.abs((await b.eval('__av.view.yawT')) - yaw0) < 1e-6 && Math.abs((await b.eval('__av.clock.hour')) - hour0) < 1e-6, `the model opened and closed 12 times: the page does not grow (${nodes0} → ${nodes1} elements), your view and the clock are as they were`);
 
-    // --- a myth chapter: recorded once, the classic stage untouched, back to the valley after
-    const stage0 = await b.eval('__av.game.stage');
-    const weave = `(() => { const g = __av.game, c = g.current; const order = [0], seen = new Set([0]); while (order.length < c.lit.length) for (const k of [...order]) for (const j of c.def.adj[k]) if (!seen.has(j)) { seen.add(j); order.push(j); } for (const k of order) { g.charge = 9; g._lightNode(c, k); } })()`;
-    void weave;
-    // (the myth chapters are played in Thiên đồ now, a place of its own: see the "sky" suite)
-    for (let i = 0; i < 2; i++) {
-      await b.eval(`__av.startMythChapter('orion', 0)`); await sleep(400);
-      await b.eval(`(() => { const a = __av.atlas; a.store; document.querySelector('.atlas .at-btn.primary') && 0; a.startChapter('orion', 0); })()`); await sleep(300);
-      await b.eval(`(() => { const a = __av.atlas, p = a.play; for (const [x, y] of p.def.edges) { if (a.play !== p) break; if (p.sel !== x) a.choose(x); a.choose(y); } })()`); await sleep(400);
-      await b.eval('__av.atlas.close()'); await sleep(300);
-    }
-    const my = await b.eval(`({ myth: __av.store.get('sky.myth', []), log: __av.store.get('story.log', []).filter((x) => x === 'y:orion0').length, stage: __av.game.stage, mode: document.body.classList.contains('view'), open: __av.atlas.active })`);
-    check(my.myth.join() === 'orion:0' && my.log === 1 && my.stage === stage0 && my.mode && !my.open, `a myth chapter played twice in Thiên đồ is recorded once; the old game's own progress is untouched; closing returns to the valley (${JSON.stringify(my)})`);
+    // --- a myth chapter in the journal: opened, marked read once, its plate drawn
+    for (let i = 0; i < 2; i++) { await b.eval(`__av.openJournal(true, 'myth:orion:0')`); await sleep(400); await b.eval('__av.openJournal(false)'); await sleep(150); }
+    const read = await b.eval(`__av.store.get('sky.read', []).filter((x) => x === 'orion:0').length`);
+    check(read === 1, 'a myth chapter opened twice in the journal is marked read once');
 
     // --- export and import carry the new tables
     const exported = await b.eval('__av.store.export()');
     const back = JSON.parse(exported);
-    check(back.fish && back.sky && back.sky.obs.includes('moon') && back.sky.myth.includes('orion:0') && back.cat.bond === 33, 'the backup file carries the fish, the sky and Choco');
+    check(back.fish && back.sky && back.sky.obs.includes('moon') && back.sky.read.includes('orion:0') && back.cat.bond === 33, 'the backup file carries the fish, the sky and Choco');
     check(!(await b.eval(`__av.store.import('{"v":1,"fish":{"seen":"oops"}}') && __av.store.get('fish.seen', []).length > 0`)), 'a malformed fish table in an imported file is cleaned, not trusted');
     check(!b.logs.some((l) => /error|exception/i.test(l)), `no console errors${b.logs.filter((l) => /error|exception/i.test(l)).slice(0, 3).map((l) => '\n    ' + l).join('')}`);
   } finally { await b.close(); }

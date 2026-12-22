@@ -63,4 +63,4 @@
   .ob-allsky { width: 100%; }
 }
 @media (max-height: 520px) { .ob-ctxline { display: none; } }
-@media (prefers-reduced-motion: reduce) { .atlas *, .obsv * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .obsv * { transition: none !important; animation: none !important; } }

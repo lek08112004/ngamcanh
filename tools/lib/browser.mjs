@@ -17,10 +17,11 @@ import { join } from 'node:path';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const KEYS = { w: 87, a: 65, s: 83, d: 68, g: 71, n: 78, shift: 16, ' ': 32 };
 
-// gpu: ask headless Chrome for the real graphics card instead of its software renderer.
+// gpu: ask headless Chrome for the real graphics card instead of its software renderer (GPU=1 asks
+// for it in every suite: much lighter on the processor, but the automatic tier is then no longer low).
 // headful: open a normal, visible window (the surest way to get the real card).
 // vsync: false lifts the display's frame cap, so a frame time measures the work, not the screen.
-export async function launch({ port = Number(process.env.CDP_PORT) || 9333, size = [1280, 720], gpu = false, headful = false, vsync = true } = {}) {
+export async function launch({ port = Number(process.env.CDP_PORT) || 9333, size = [1280, 720], gpu = process.env.GPU === '1', headful = false, vsync = true } = {}) {
   const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const profile = mkdtempSync(join(tmpdir(), 'aurora-vale-'));      // a fresh profile: no stale module cache
   const proc = spawn(chrome, [

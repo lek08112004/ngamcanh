@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Aurora Vale — Đêm cắm trại dưới cực quang</title>
-  <meta name="description" content="Một đêm cắm trại yên bình ở phương Bắc: lửa trại, Ngân Hà, cực quang, trò chơi Thiên đồ và Đài thiên văn. WebGL thuần, chạy trực tiếp trên GitHub Pages.">
+  <meta name="description" content="Một đêm cắm trại yên bình ở phương Bắc: lửa trại, Ngân Hà, cực quang, trò chơi Thuyền Mây và Đài thiên văn. WebGL thuần, chạy trực tiếp trên GitHub Pages.">
   <meta name="theme-color" content="#03070d">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23040a14'/%3E%3Cpath d='M8 44c10-22 22-26 30-14s14 6 18-8' fill='none' stroke='%2345f0a0' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='16' r='3' fill='%23ffe9b0'/%3E%3C/svg%3E">
   <!-- the interface's styles, one file per area; the order is the cascade (see css/README.md) -->
@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/11-menu.css">
   <link rel="stylesheet" href="css/12-home.css">
   <link rel="stylesheet" href="css/13-panels.css">
-  <link rel="stylesheet" href="css/14-atlas.css">
+  <link rel="stylesheet" href="css/14-voyage.css">
   <link rel="stylesheet" href="css/15-observatory.css">
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.min.js" crossorigin>
@@ -40,7 +40,7 @@
   <div id="flash"></div>
 
   <!-- Loading veil -->
-  <div id="loader" data-modules="85" role="progressbar" aria-label="Đang tải Aurora Vale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div id="loader" data-modules="82" role="progressbar" aria-label="Đang tải Aurora Vale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="loader-ring"></div>
     <p id="loaderText">Đang nhóm lửa…</p>
     <div class="loader-bar" aria-hidden="true"><i id="loaderFill"></i></div>
@@ -55,42 +55,14 @@
     <p class="lede">Lều đã dựng, lửa đã nhóm. Buổi sáng, đi bộ qua luống tulip sang vườn hồng, oải hương và anh đào; đêm xuống, hoa khép cánh và cực quang kéo màn. Một tấm thẻ nhỏ sẽ gợi ý từng việc trong ngày; làm hay không tuỳ bạn.</p>
     <div class="intro-actions">
       <button id="btnView" class="btn primary" type="button">Vào trại ngắm sao</button>
-      <button id="btnPlay" class="btn" type="button">Thiên đồ (trò chơi riêng)</button>
+      <button id="btnPlay" class="btn" type="button">Ra khơi trên Thuyền Mây</button>
     </div>
     <p class="fineprint">Nên đeo tai nghe · Không có thua, không có giờ · Tiến trình tự lưu trên máy này · Hướng dẫn chơi: phím <kbd>?</kbd> hoặc Sổ tay</p>
   </section>
 
   <!-- HUD -->
   <div id="hud" class="hidden">
-    <div class="glass panel stats" id="stats">
-      <div class="brand">Aurora Vale</div>
-      <div class="stat-row">
-        <div class="stat">
-          <span class="label">Điểm</span>
-          <span class="value" id="score">0</span>
-        </div>
-        <div class="stat">
-          <span class="label">Kỷ lục</span>
-          <span class="value small" id="best">0</span>
-        </div>
-        <div class="stat">
-          <span class="label">Chuỗi</span>
-          <span class="value small"><span id="combo">0</span> <em id="mult">×1.0</em></span>
-        </div>
-      </div>
-      <div class="combo-track"><div id="comboBar"></div></div>
-      <div class="charge" aria-label="Bụi sao đang giữ">
-        <span class="label">Bụi sao</span>
-        <div id="pips" class="pips"></div>
-      </div>
-      <div id="status" class="status" aria-live="polite"></div>
-    </div>
-
     <div class="glass panel controls">
-      <div class="seg" role="group" aria-label="Chế độ">
-        <button id="segView" type="button" title="Cắm trại và ngắm sao (M)">Ngắm sao</button>
-        <button id="segPlay" type="button" title="Mở Thiên đồ, trò chơi riêng (M)">Thiên đồ</button>
-      </div>
       <button id="soundBtn" class="icon-btn" type="button" title="Âm thanh: âm lượng, tắt tiếng (O để tắt nhanh)" aria-label="Âm thanh">
         <svg id="icoSoundOn" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
         <svg id="icoSoundOff" class="hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm15.6 3 2.4-2.4-1.4-1.4-2.4 2.4-2.4-2.4-1.4 1.4 2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4-2.4-2.4z"/></svg>
@@ -112,16 +84,6 @@
       <h3 id="storyTitle"></h3>
       <p class="hint" id="storyAsk"></p>
       <div class="story-track" aria-hidden="true"><div id="storyBar"></div></div>
-    </div>
-
-    <!-- stargazing quest -->
-    <div class="glass panel quest" id="quest">
-      <div class="quest-head">
-        <span class="quest-name" id="conName">Bắc Đẩu</span>
-        <span class="quest-latin" id="conLatin">Ursa Major</span>
-      </div>
-      <div class="dots" id="conDots"></div>
-      <p class="hint" id="hint">Lướt đom đóm qua bụi sao để nạp năng lượng, rồi chạm vào từng ngôi sao đang nhấp nháy.</p>
     </div>
 
     <!-- quick bar: five ways into the one menu system (Giờ & mùa is its own small panel) -->
@@ -195,10 +157,9 @@
         <p class="fineprint music-note">Violin ở đây là âm thanh tổng hợp trong trình duyệt, không phải bản thu, và chưa ai nghe thử để đánh giá. Giai điệu do thung lũng tự viết. Tiếng báo cá cắn và tiếng bước chân không theo âm lượng nhạc; khi đang câu, nhạc tự nhỏ lại.</p>
       </section>
       <section class="dock-sec" aria-labelledby="dockHelp">
-        <h3 class="dock-h" id="dockHelp">Trải nghiệm và hỗ trợ <button id="resetHelp" class="dock-reset" type="button" title="Tên bạn nhỏ bật; câu cá, kính và dệt thần thoại ở kiểu dễ">Mặc định</button></h3>
+        <h3 class="dock-h" id="dockHelp">Trải nghiệm và hỗ trợ <button id="resetHelp" class="dock-reset" type="button" title="Tên bạn nhỏ bật; câu cá và kính ở kiểu dễ">Mặc định</button></h3>
         <div class="dock-row"><span class="label">Câu cá</span><div class="chips" id="optFish" role="group" aria-label="Cách câu cá"></div></div>
         <div class="dock-row"><span class="label">Kính thiên văn</span><div class="chips" id="optScope" role="group" aria-label="Cách ngắm kính"></div></div>
-        <div class="dock-row"><span class="label">Dệt thần thoại</span><div class="chips" id="optWeave" role="group" aria-label="Cách dệt chương thần thoại"></div></div>
         <div class="dock-row">
           <span class="label">Trong cảnh</span>
           <div class="dock-actions">
@@ -484,10 +445,11 @@
             </ol>
           </details>
           <details>
-            <summary>Kính thiên văn, thần thoại và Đài mô phỏng</summary>
+            <summary>Kính thiên văn, Thuyền Mây và Đài mô phỏng</summary>
             <ul>
               <li><b>Kính thiên văn</b> ở đồi sau trại. Tới gần bấm "Nhìn qua kính · E". Chọn mục tiêu; kiểu <b>Hỗ trợ</b> có nút "Dẫn ống kính tới" và tự lấy nét, kiểu <b>Tự ngắm</b> thì bạn tìm bằng kính tìm (phím <kbd>1</kbd>) theo mũi tên vàng, rồi đổi thị kính (<kbd>2</kbd>–<kbd>4</kbd>) và vặn nét (<kbd>Q</kbd>/<kbd>E</kbd>). Kéo chuột hoặc <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> để quay ống, giữ <kbd>Shift</kbd> để quay chậm. Giữ mục tiêu ở giữa và rõ nét chừng hai giây là được ghi vào Sổ quan sát. Đồng hồ thung lũng dừng trong lúc bạn nhìn.</li>
-              <li><b>Thiên đồ</b> (<kbd data-act="play">M</kbd> hoặc Khám phá → Bầu trời): trò chơi riêng với bản đồ sao riêng, thung lũng tạm dừng khi chơi. Dệt chòm sao, ba tuyến thần thoại Hy Lạp (dệt hình, tìm đường, ghi nhớ), Xưởng thiên đồ. Đọc chuyện lúc nào cũng được.</li>
+              <li><b>Thuyền Mây</b> (<kbd data-act="play">M</kbd> hoặc Khám phá → Bầu trời): trò chơi riêng, thung lũng tạm dừng khi chơi. Lái bằng <kbd>A</kbd><kbd>D</kbd>, giữ <kbd>Space</kbd> khi cua để lượn, <kbd>E</kbd> thắp đèn, <kbd>R</kbd> rung chuông, <kbd>Esc</kbd> về bến. Nối đèn từ bến tới ngọn đèn lớn là vùng kế tiếp mở ra. Không có cách nào để thua; cách chơi đầy đủ nằm trong thẻ "Cách chơi" ở bến.</li>
+              <li><b>Thần thoại</b> (Sổ tay → Bầu trời): ba tuyến truyện Hy Lạp, đọc từng chương lúc nào cũng được.</li>
               <li><b>Đài thiên văn</b> (Khám phá → Bầu trời): chọn nơi và ngày giờ (1950–2050), xem mục tiêu nào đang lên và lúc nào tốt nhất, kính mô phỏng, Sổ quan sát, chòm sao trong không gian, bài khám phá. Không đổi gì ở thung lũng.</li>
               <li><b>Đài mô phỏng</b> (Khám phá → Bầu trời, hoặc Sổ tay → Bầu trời): kéo để xoay, cuộn để phóng, bấm tên một thiên thể để theo nó, tua thời gian, "Về mặc định" để trở lại đêm hôm nay. <kbd>Space</kbd> tạm dừng, <kbd>Esc</kbd> thoát.</li>
             </ul>

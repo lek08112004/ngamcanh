@@ -1,0 +1,124 @@
+/* 14-voyage.css: Thuyền Mây (js/voyage/). Loaded by index.html in file-number order; the order is the cascade. */
+/* sea-chart paper, lamp gold and deep evening blue, over the picture of the clouds */
+.voy { position: fixed; inset: 0; z-index: 60; color: #f6eedd; font: 16px/1.55 var(--sans, system-ui); --gold: #ffce85; --ink: #2b2a33; --card: rgba(22, 24, 44, 0.80); --serif: "Noto Serif", "Times New Roman", serif; user-select: none; overflow: hidden; }
+.voy.hidden, .voy .hidden { display: none; }
+/* nothing of the valley's interface shows, or can be clicked, while the game is open */
+body.voyaging > :not(.voy, #scene, #glLost) { display: none !important; }
+.voy button { font: inherit; color: inherit; cursor: pointer; }
+.voy button:disabled { cursor: default; opacity: 0.55; }
+.voy .voy-region:disabled { opacity: 0.8; }
+.voy :focus-visible { outline: 3px solid #bfe1ff; outline-offset: 2px; }
+.voy-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.voy-veil { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 70%, #f0c6a4, #8d7ba0 55%, #3d4570); opacity: 0; pointer-events: none; transition: opacity 0.45s; }
+.voy-veil.on { opacity: 1; pointer-events: auto; }
+.voy-veil p { font: 500 22px var(--serif); color: #fff6e6; text-shadow: 0 1px 12px rgba(60, 30, 50, 0.6); }
+
+/* ---------- while sailing ---------- */
+.voy-hud { position: absolute; inset: 0; touch-action: none; transition: opacity 0.4s; }
+.voy-hud.off { opacity: 0; pointer-events: none; }
+.voy-hud.bare > :not(.voy-touch) { opacity: 0; }
+.voy-place { position: absolute; left: 22px; top: 18px; display: flex; flex-direction: column; max-width: 40vw; text-shadow: 0 1px 3px rgba(20, 14, 34, 0.9), 0 0 16px rgba(20, 14, 34, 0.55); pointer-events: none; }
+.voy-place b { font: 600 21px/1.3 var(--serif); color: #fff3da; }
+.voy-place span { font-size: 15px; }
+.voy-arc { position: absolute; left: 50%; top: 20px; width: min(520px, 44vw); height: 30px; transform: translateX(-50%); pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); border-bottom: 1px solid rgba(255, 240, 214, 0.45); }
+.voy-arc span { position: absolute; bottom: 4px; transform: translateX(-50%); white-space: nowrap; font: 600 14px var(--sans); text-shadow: 0 1px 3px rgba(20, 14, 34, 1), 0 0 8px rgba(20, 14, 34, 0.8); }
+.voy-arc .far { opacity: 0.6; }
+.voy-arc .m-great { color: var(--gold); font-size: 17px; }
+.voy-arc .m-page { color: #ffc79a; }
+.voy-arc .m-crate { color: #bfe0ff; }
+.voy-flame { position: absolute; left: 24px; bottom: 24px; width: 62px; height: 62px; display: grid; place-items: center; pointer-events: none; }
+.voy-flame i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--gold) var(--k, 100%), rgba(20, 20, 40, 0.55) 0); -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%); mask: radial-gradient(circle, transparent 60%, #000 62%); }
+.voy-flame span { font: 600 18px var(--sans); text-shadow: 0 1px 3px #1a1428; }
+.voy-flame.low i { filter: hue-rotate(-28deg) saturate(1.6); }
+.voy-speed { position: absolute; left: 100px; bottom: 30px; display: grid; grid-template-columns: auto auto 1fr; gap: 0 5px; align-items: baseline; width: 118px; pointer-events: none; text-shadow: 0 1px 3px #1a1428; }
+.voy-speed b { font: 600 28px/1 var(--sans); }
+.voy-speed i { grid-column: 1 / -1; height: 5px; margin-top: 6px; border-radius: 3px; background: linear-gradient(90deg, #ffe3b0, #ffb45e); transform-origin: left; transform: scaleX(0); box-shadow: 0 0 10px rgba(255, 180, 94, 0.7); }
+.voy-say { position: absolute; left: 50%; bottom: 15%; max-width: min(620px, 82vw); margin: 0; padding: 9px 20px; border-radius: 12px; background: rgba(20, 20, 40, 0.62); text-align: center; transform: translateX(-50%); opacity: 0; transition: opacity 0.5s; pointer-events: none; font: 500 17px/1.5 var(--serif); }
+.voy-say.on { opacity: 1; }
+.voy-prompt { position: absolute; left: 50%; bottom: 7%; min-height: 46px; padding: 8px 24px; border: 1px solid #ffe2b0; border-radius: 24px; background: #ffce85; color: #2c1c0c !important; font-weight: 600 !important; transform: translateX(-50%); }
+.voy-round { width: 48px; height: 48px; border: 1px solid rgba(255, 240, 214, 0.5); border-radius: 50%; background: rgba(20, 20, 40, 0.5); }
+.voy-hud > .voy-round { position: absolute; right: 20px; top: 16px; }
+.voy-touch { display: none; }
+@media (pointer: coarse) {
+  .voy-touch { display: block; }
+  .voy-touch .voy-big { position: absolute; right: 26px; bottom: 30px; width: 104px; height: 104px; border: 2px solid rgba(255, 226, 176, 0.75); border-radius: 50%; background: rgba(20, 20, 40, 0.45); font-weight: 600; touch-action: none; }
+  .voy-touch .voy-round { position: absolute; right: 140px; bottom: 34px; }
+  .voy-flame { left: 16px; bottom: auto; top: 92px; transform: scale(0.8); transform-origin: left top; }
+  .voy-speed { left: 74px; bottom: auto; top: 98px; }
+}
+.voy-stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border: 2px solid rgba(255, 240, 214, 0.45); border-radius: 50%; opacity: 0; pointer-events: none; }
+.voy-stick.on { opacity: 1; }
+.voy-stick i { position: absolute; inset: 32px; border-radius: 50%; background: rgba(255, 226, 176, 0.75); }
+
+/* ---------- the harbour ---------- */
+.voy-panel { position: absolute; display: flex; flex-direction: column; zoom: var(--ui-zoom, 1); user-select: text; }
+.voy-panel.harbour { left: 0; top: 0; bottom: 0; width: min(760px, 100%); padding: 30px 34px 24px; gap: 16px; background: linear-gradient(90deg, rgba(18, 20, 40, 0.90), rgba(18, 20, 40, 0.80) 78%, rgba(18, 20, 40, 0)); }
+.voy-title h1 { margin: 0; font: 600 52px/1.1 var(--serif); color: #fff3da; letter-spacing: 0.01em; }
+.voy-title p { margin: 4px 0 0; font: italic 18px var(--serif); color: #ecd9bd; }
+.voy-tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; }
+.voy-tab { min-height: 42px; padding: 4px 2px; border: 0; border-bottom: 2px solid transparent; background: none; }
+.voy-tab[aria-current] { border-color: var(--gold); color: #ffdca6; }
+.voy-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 60px; scrollbar-color: rgba(255, 226, 176, 0.5) transparent; }
+.voy-body h3 { margin: 20px 0 6px; font: 600 19px var(--serif); color: #ffdca6; }
+.voy-body p { margin: 0 0 10px; max-width: 62ch; }
+.voy-sum { color: #ecd9bd; }
+.voy-note { font-size: 14.5px; color: #d9cfc6; }
+.voy-regions { display: flex; flex-direction: column; gap: 10px; }
+.voy-region { display: flex; align-items: stretch; min-height: 104px; padding: 0; overflow: hidden; border: 1px solid rgba(255, 240, 214, 0.32); border-radius: 14px; text-align: left; }
+.voy-region:not(:disabled):hover { border-color: var(--gold); }
+.voy-region:disabled { filter: saturate(0.25) brightness(0.7); }
+.voy-rtext { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 12px 18px; background: linear-gradient(90deg, rgba(18, 18, 38, 0.76), rgba(18, 18, 38, 0.58)); }
+.voy-rtext b { font: 600 20px/1.3 var(--serif); }
+.voy-rtext small { font-size: 14px; color: #ffe1b4; }
+.voy-chart { width: 104px; flex: none; padding: 6px; background: rgba(18, 18, 38, 0.76); }
+.voy-chart .c-rock { fill: rgba(255, 240, 214, 0.16); } .voy-chart .c-line { stroke: #ffce85; stroke-width: 9; } .voy-chart .c-lit { fill: #ffe0ad; } .voy-chart .c-dark { fill: none; stroke: rgba(255, 240, 214, 0.75); stroke-width: 7; }
+.voy-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 0; border-bottom: 1px solid rgba(255, 240, 214, 0.16); }
+.voy-row div > span { display: block; font-size: 15px; color: #dfd5cb; }
+.voy-row input[type="range"] { display: block; width: 240px; accent-color: #ffce85; }
+.voy-seg { display: flex; gap: 6px; }
+.voy-btn { min-height: 44px; padding: 8px 20px; border: 1px solid rgba(255, 226, 176, 0.6); border-radius: 12px; background: rgba(255, 226, 176, 0.10); white-space: nowrap; }
+.voy-btn:not(:disabled):hover { background: rgba(255, 226, 176, 0.22); }
+.voy-btn[aria-pressed="true"] { background: rgba(255, 206, 133, 0.32); border-color: var(--gold); }
+.voy-btn.primary { border-color: #ffce85; background: #ffce85; color: #2c1c0c; font-weight: 600; }
+.voy-btn.primary:hover { background: #ffdca6; }
+.voy-foot { display: flex; flex-wrap: wrap; gap: 12px; }
+.voy-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.voy-swatch { min-height: 44px; padding: 6px 14px 6px 40px; border: 1px solid rgba(255, 240, 214, 0.35); border-radius: 12px; background: linear-gradient(90deg, var(--dye, transparent) 30px, rgba(255, 240, 214, 0.08) 30px); }
+.voy-swatch.sew { padding-left: 14px; background: rgba(255, 240, 214, 0.08); }
+.voy-swatch[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.voy-missing { color: #bdb3b4; font-style: italic; }
+.voy details { margin: 0 0 8px; padding: 8px 14px; border-radius: 10px; background: rgba(255, 240, 214, 0.08); }
+.voy summary { min-height: 30px; cursor: pointer; font: 600 17px/30px var(--serif); }
+.voy details p { font: 17px/1.65 var(--serif); }
+.voy-keys { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0 0 16px; }
+.voy-keys dt { font-weight: 600; color: #ffdca6; } .voy-keys dd { margin: 0; }
+
+/* ---------- a page of the notebook ---------- */
+.voy-panel.paper { left: 50%; top: 50%; width: min(620px, 92vw); max-height: 86vh; padding: 34px 44px 26px; transform: translate(-50%, -50%); border-radius: 5px; background: linear-gradient(100deg, #e8dabd, #f5ebd5 14%, #f7efdc 60%, #ecdfc4); color: var(--ink); box-shadow: 0 24px 70px rgba(16, 12, 34, 0.55); gap: 14px; }
+.voy-panel.paper h2 { margin: 0; font: 600 27px/1.3 var(--serif); color: #6b3522; }
+.voy-panel.paper .voy-body { padding-right: 8px; scrollbar-color: rgba(107, 53, 34, 0.45) transparent; }
+.voy-panel.paper .voy-body p { margin: 0 0 14px; font: 19px/1.7 var(--serif); }
+.voy-panel.paper .voy-btn.primary { background: #7a3b26; border-color: #7a3b26; color: #fff3da; }
+@media (max-width: 760px) {
+  .voy-panel.harbour { padding: 18px 16px; background: rgba(18, 20, 40, 0.86); }
+  .voy-title h1 { font-size: 34px; } .voy-title p { font-size: 15px; } .voy-tabs { gap: 2px 14px; margin-top: 8px; } .voy-body { padding-right: 6px; }
+  .voy-panel.paper { padding: 22px 20px 18px; } .voy-panel.paper .voy-body p { font-size: 17px; }
+  .voy-place { left: 14px; top: 12px; max-width: 62vw; } .voy-arc { top: 62px; width: 90vw; } .voy-row { flex-wrap: wrap; } .voy-keys { grid-template-columns: 1fr; gap: 2px; } .voy-keys dd { margin-bottom: 8px; }
+  .voy-chart { width: 74px; }
+}
+@media (prefers-reduced-motion: reduce) { .voy * { transition-duration: 0.01s !important; } }
+
+/* ---------- drawing a figure of your own ---------- */
+.voy .ws-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.voy .ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 10px; }
+.voy .ws-tile canvas { width: 100%; height: auto; border-radius: 8px; }
+.voy-panel.harbour:has(.ws-edit) { width: min(1080px, 100%); background: rgba(18, 20, 40, 0.92); }
+.voy .ws-edit { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+.voy .ws-canvas { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 10px; touch-action: none; cursor: crosshair; }
+.voy .ws-side { display: flex; flex-direction: column; gap: 4px; }
+.voy .ws-label { font: 600 11.5px/1.4 var(--sans); }
+.voy .ws-name, .voy .ws-story { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255, 226, 176, 0.5); background: rgba(10, 12, 28, 0.6); color: #f6eedd; font: 15px/1.5 var(--sans); }
+.voy .ws-name::placeholder, .voy .ws-story::placeholder { color: #b9b0ae; }
+.voy .voy-btn.chip { min-height: 32px; padding: 4px 11px; font-size: 13.5px; color: #f6eedd; }
+.voy .voy-btn.chip[aria-pressed="true"] { background: var(--gold); color: #2c1c0c; }
+@media (max-width: 760px) { .voy .ws-edit { grid-template-columns: 1fr; } }

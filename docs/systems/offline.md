@@ -33,7 +33,7 @@ thông với lần tải đầu.
 | `private/`, `tests/`, `tools/`, ảnh và âm thanh | Không bao giờ lưu | Sách riêng không được nằm trong bất kỳ bản lưu nào |
 
 - Khi cài, service worker lưu sẵn mọi file trong `PRECACHE` (trang và toàn bộ `js/`, `css/`), nên cả
-  những module chỉ tải khi cần (Thiên đồ, Đài thiên văn...) cũng có khi mất mạng.
+  những module chỉ tải khi cần (Thuyền Mây...) cũng có khi mất mạng.
 - Sau khi đăng ký, trang gửi cho service worker danh sách mọi thứ lần này đã tải. Nhờ vậy các file
   three.js trên CDN được lưu ngay từ lần mở đầu tiên.
 - `PRECACHE` phải khớp với thư mục: `node tools/syntax.mjs` báo thiếu hoặc thừa. Sửa danh sách là đổi
@@ -57,5 +57,5 @@ thông với lần tải đầu.
 
 - Chưa thử trên điện thoại thật, chưa thử với Firefox và Safari.
 - Chưa có nút "cài như ứng dụng" (manifest cần biểu tượng; dự án không dùng file ảnh).
-- Thiên đồ, Đài thiên văn và Bách thư cá chạy được khi mất mạng vì mọi module đã được lưu sẵn. Phòng "Đi
+- Thuyền Mây, Đài thiên văn và Bách thư cá chạy được khi mất mạng vì mọi module đã được lưu sẵn. Phòng "Đi
   cùng bạn" thì không (cần PeerJS và mạng).

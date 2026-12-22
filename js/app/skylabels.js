@@ -15,7 +15,7 @@ export function createSkyLabels({ box, constellations, openJournal, camera }) {
     return b;
   });
   const _lab = new THREE.Vector3();
-  /** each frame; on: whether the overlay should show now. cons: the game's figures (directions on the sky) */
+  /** each frame; on: whether the overlay should show now. cons: the figures (directions on the sky) */
   function update(on, cons) {
     box.classList.toggle('hidden', !on);
     if (!on) return;

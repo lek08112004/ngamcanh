@@ -146,12 +146,6 @@ export default async function catCheck() {
     check(!game.playing, `the game ends by itself: ${game.mindS.toFixed(1)} s by Choco's clock (bound 80), ${((Date.now() - wall0) / 1000).toFixed(1)} s on the wall`);
     await sleep(8500);
     check(!(await b.eval('__av.toy.active')), 'after the game the wool is put away');
-    // the star game: no card over it, and it keeps living
-    await open('time=night&x=1&z=-2');
-    await b.click('#segPlay');
-    await sleep(1500);
-    check(!(await tag()).shown && (await b.eval('typeof __av.catMind.debug().cur')) === 'string', 'during the star game there is no card');
-    await b.click('#segView');
     // stuck in the stream (unfrozen): it gets itself out
     await open('hour=10&season=summer&x=-20&z=-40');
     const wet = await b.eval('(() => { for (let z = -45; z > -70; z -= 1) { const x = __av.streamX(z); if (__av.wetAt(x, z)) return [x, z]; } return null; })()');

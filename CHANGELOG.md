@@ -5,6 +5,13 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 
 ## Chưa phát hành
 
+### Thuyền Mây thay Thiên đồ
+- Trò chơi mới thay trò dệt sao: lái thuyền trên biển mây qua bảy vùng, thắp đèn, nối đường và vòng sáng, xưởng
+  thuyền, thêu chòm sao lên buồm, mười tám trang sổ của ông Kim và một chuyến đêm cuối.
+- Thiên đồ và trò dệt sao trên trời thung lũng được gỡ hẳn khỏi mã. Bản lưu cũ được chuyển sang: chòm đã dệt, hình đã
+  vẽ, trang "dệt sao" trong ngày. Mười chương thần thoại nằm trong Sổ tay, đọc được hết.
+- Bộ kiểm thử `voyage` (chơi trọn từ đầu tới cuối) và `rules` (đi qua mọi trạng thái của từng vùng, chạy trong CI).
+
 ### Câu cá nhiều cách hơn
 - Ba kiểu mồi: giun dưới phao, thìa xoay (giữ `E` kéo về), ruồi khô trôi theo dòng. Mỗi loài thích một kiểu, ghi
   trong Bách thư cá.
@@ -13,10 +20,6 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 - Mùa đổi giữa lúc đang câu thì cất cần và đưa về bờ, thay vì để phao nằm trên băng.
 - Bộ kiểm thử `fishing`; `CDP_PORT` đổi cổng điều khiển Chrome khi cổng mặc định đang bận.
 - `npm run serve` dùng `tools/serve.mjs` (Node), không cần Python nữa.
-
-### Sửa lỗi
-- Dệt xong một chòm trong Thiên đồ thì trang "dệt sao" của "Một ngày ở trại" hoàn thành ngay, và Sổ tay mở chuyện
-  của chòm đó mà không cần tải lại. Trước đây trang này không thể hoàn thành.
 
 ### Màn tải và ngoại tuyến
 - Màn tải có thanh tiến độ thật: đếm module khi tải, rồi sáu bước dựng thung lũng, rồi hình đầu tiên.

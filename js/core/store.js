@@ -56,7 +56,8 @@ const SCHEMA = {
   trek: { dist: num(0), found: list(32) },
   // satchel: flowers picked but not yet pressed at the tent; log: the camp diary (short ids, newest last)
   story: { done: list(40), seen: list(16), flowers: list(24), satchel: list(24), log: list(64), folded: bool(false) },
-  // stage: how far through the constellations the weaving has come (sets the difficulty)
+  // from the old star game, kept: constellations woven there or sewn on the sail (they open the
+  // tales in the journal), wishes and the best score
   game: { best: num(0), wishes: num(0), woven: list(16), stage: num(0, 0, 999) },
   // the shelf on the garden bench: the book left open, and the page each book was left at ('id:n')
   read: { book: str('', 16), at: list(12) },
@@ -79,14 +80,17 @@ const SCHEMA = {
   fish: { seen: list(32), first: list(32), best: list(32), count: num(0, 0, 1e6), mode: str('relaxed', 8), bait: str('worm', 6), creel: list(4, 16) },
   // the sky (astro.js, telescope.js, myths.js): telescope targets observed (id, once each) and the
   // first observation of each 'id|season|hh'; myth chapters woven ('perseus:2'); the telescope's
-  // helper (assist / manual) and the weave of a myth chapter (relaxed / challenge)
-  // read: chapter pages opened ('line:n'), apart from the chapters woven
-  sky: { obs: list(24), first: list(24), myth: list(16), read: list(16), scope: str('assist', 8), weave: str('relax', 8) },
-  // Thiên đồ (atlas/): relaxed or challenge; its own sounds and their level; whether the first-time
-  // guide was read; constellations woven in "Dệt chòm sao" ('w:<id>'); the step left half way (JSON:
-  // which chapter, which step, its threads, path or round); the workshop's figures (JSON each).
-  // Chapters played stay in sky.myth and chapters read in sky.read, as before.
-  atlas: { mode: str('relax', 10), sound: bool(true), vol: num(0.8, 0, 1), intro: bool(false), done: list(24, 12), cur: str('', 1200), works: list(20, 3200) },
+  // helper (assist / manual)
+  // read: chapter pages opened ('line:n'); myth is only what the old star game left
+  sky: { obs: list(24), first: list(24), myth: list(16), read: list(16), scope: str('assist', 8) },
+  // Thuyền Mây (js/voyage/progress.js reads and checks all of it): relaxed or sailor; sound, its
+  // level; calm motion; the region sailed last and the boat there ('id,x,z,yaw,flame'); per region
+  // 'id:thing': lamps lit, lines ('a-b'), rings made once, pages, crates; great lamps by region;
+  // the shipyard's steps ('sail:2'), dyes, the dye worn, figures sewn and worn, figures drawn (JSON
+  // each, workshop.js); the last lighthouse reached
+  voyage: { mode: str('relax', 8), sound: bool(true), vol: num(0.8, 0, 1), calm: bool(false), intro: bool(false), region: num(0, 0, 6), pos: str('', 48),
+    lamps: list(64, 16), links: list(160, 24), rings: list(64, 24), great: list(7, 8), pages: list(24, 10), crates: list(24, 10),
+    ups: list(5, 10), dyes: list(8, 10), sail: str('plain', 10), sewn: list(11, 4), wear: list(16, 20), works: list(20, 3200), done: bool(false) },
   // Đài thiên văn (observatory.js): its own place and time, never the valley's (lat, lon in degrees,
   // tz hours east of UTC, place id or 'custom'; jd = the simulated moment, 0 = not chosen yet), the
   // instrument, the air's steadiness (arc-seconds), the targets put on tonight's list, and the
@@ -113,8 +117,18 @@ function cleanValue(rule, v) {
   if (!Array.isArray(v)) return [];
   return [...new Set(v.filter((x) => typeof x === 'string').map((x) => x.slice(0, len || 24)))].slice(0, lim);
 }
+/** saves from before Thuyền Mây: what the star games held that still means something */
+function bringForward(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+  if (raw.story && Array.isArray(raw.story.done) && raw.story.done.includes('weave')) raw = { ...raw, story: { ...raw.story, done: raw.story.done.map((x) => (x === 'weave' ? 'sail' : x)) } };   // the page about weaving is the page about sailing now
+  if (!raw.atlas || typeof raw.atlas !== 'object' || raw.voyage) return raw;
+  const { atlas, ...rest } = raw, woven = (Array.isArray(atlas.done) ? atlas.done : []).filter((x) => typeof x === 'string' && x.startsWith('w:')).map((x) => x.slice(2));
+  return { ...rest, voyage: { works: atlas.works, sound: atlas.sound, vol: atlas.vol, mode: atlas.mode === 'challenge' ? 'sailor' : 'relax' },
+    game: { ...rest.game, woven: [...(rest.game && Array.isArray(rest.game.woven) ? rest.game.woven : []), ...woven] } };
+}
 /** a complete, well-formed document built from whatever was handed in */
 function clean(raw) {
+  raw = bringForward(raw);
   const doc = { v: VERSION, t: raw && Number.isFinite(raw.t) ? raw.t : 0 };
   for (const [table, fields] of Object.entries(SCHEMA)) {
     const src = raw && typeof raw[table] === 'object' && raw[table] ? raw[table] : {};

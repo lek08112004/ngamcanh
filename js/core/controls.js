@@ -17,7 +17,7 @@ export const ACTIONS = [
   ['time', 'Tua tới buổi kế tiếp', 'n'], ['photo', 'Chụp ảnh vào album', 'p'], ['zen', 'Ẩn giao diện', 'h'],
   ['full', 'Toàn màn hình', 'f'], ['mute', 'Tắt hoặc bật tiếng', 'o'], ['stoke', 'Thêm củi vào lửa', ' '],
   ['tour', 'Tự lia máy', 't'], ['stroll', 'Dạo vườn', 'v'], ['view', 'Lưu góc đang nhìn', 'k'],
-  ['cons', 'Hình chòm sao (ban đêm)', 'c'], ['play', 'Thiên đồ (trò chơi riêng)', 'm'], ['wave', 'Vẫy tay (khi đi cùng bạn)', 'g'],
+  ['cons', 'Hình chòm sao (ban đêm)', 'c'], ['play', 'Thuyền Mây (trò chơi riêng)', 'm'], ['wave', 'Vẫy tay (khi đi cùng bạn)', 'g'],
 ];
 const FIXED = new Set(['escape', 'enter', 'backspace', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', '?', 'pageup', 'pagedown',
   '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'meta', 'control', 'alt', 'capslock', 'contextmenu']);

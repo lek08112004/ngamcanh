@@ -36,8 +36,10 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
   riêng lẻ, trong hai giây chạy, và với nút tua tới đêm.
 - Lần đầu tới vườn bằng dịch chuyển đôi khi khựng 200–400 ms. Cú khựng nằm trong driver, không phải JS,
   chương trình shader hay việc tải dữ liệu lên GPU. Chưa giải thích được.
-- Vào Thiên đồ lần đầu khi có vsync vẫn rơi 1–3 khung (35–63 ms). Không phải do shader, bóng, CSS hay
-  chuyển động camera; chưa giải thích được.
+- Thuyền Mây: mỗi lần mở mất vài giây vì phải dựng lại cảnh và shader (có màn che "Đang thả neo…").
+- Thuyền Mây mới được chơi trên một card tích hợp (Radeon 780M) và một cửa sổ hẹp 500 px. Chưa thử trên điện
+  thoại thật, card rời hay máy yếu; độ khó chưa có ai ngoài bộ kiểm thử chơi thử.
+- Trong Thuyền Mây, dãy mây ở rìa trời nhìn xa hơi giống núi; người lái thuyền là hình đơn giản.
 
 ## Hình ảnh
 
@@ -117,5 +119,5 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
 
 ## Âm thanh
 
-Chưa ai nghe các tiếng sau: vĩ cầm, tiếng mưa, tiếng câu cá, tiếng của Thiên đồ, tiếng mèo. Bộ đo chỉ nói
+Chưa ai nghe các tiếng sau: vĩ cầm, tiếng mưa, tiếng câu cá, tiếng và nhạc của Thuyền Mây, tiếng mèo. Bộ đo chỉ nói
 được về cắt đỉnh và cân bằng, không nói được tiếng nghe có hay không.

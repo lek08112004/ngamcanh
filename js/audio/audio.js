@@ -1,6 +1,6 @@
 // Fully synthesised soundscape — no audio files.
 // Wind (filtered pink noise + slow LFOs), campfire crackle, ambient pad,
-// pentatonic chimes and game cues. Short sounds are placed left or right and nearer
+// pentatonic chimes and cues. Short sounds are placed left or right and nearer
 // or farther (dry level against reverb), so the valley has some depth to it.
 
 import { createViolin, createDirector } from './music.js';
@@ -107,14 +107,16 @@ export class Soundscape {
   setMusicVolume(v) { this.musicVol = Math.min(1, Math.max(0, v)); this._applyMusic(0.08); }
   setNatureVolume(v) { this.natureVol = Math.min(1, Math.max(0, v)); this._applyMusic(0.08); }
   setDuck(on) { if (this.duck === !!on) return; this.duck = !!on; this._applyMusic(0.4); }
+  /** the valley goes quiet while another place has its own sounds (Thuyền Mây) */
+  setAway(on) { this.away = !!on; this._applyMusic(0.5); }
   _applyMusic(tc) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, M = MODE[this.mode];
-    const music = this.musicVol * this.musicVol * (this.duck ? 0.35 : 1);
+    const music = this.musicVol * this.musicVol * (this.away ? 0 : this.duck ? 0.35 : 1);
     this.musicBus.gain.setTargetAtTime(music, t, tc);
     this.musicWet.gain.setTargetAtTime(music * M.pad, t, tc);
     this.padBus.gain.setTargetAtTime(M.pad, t, tc);
-    this.ambBus.gain.setTargetAtTime(this.natureVol * this.natureVol, t, tc);
+    this.ambBus.gain.setTargetAtTime(this.away ? 0 : this.natureVol * this.natureVol, t, tc);
     if (M.violin) {
       if (!this.violin) {
         this.violin = createViolin(this.ctx, this.violinBus, this.noise || this._pinkNoise(4));
@@ -959,43 +961,13 @@ export class Soundscape {
     o1.onended = () => g.disconnect();
   }
 
-  /* ----- Thiên đồ (atlas/): its own sounds on their own level; nothing plays while it is closed ----- */
-  setGameVolume(v) { this.gameVol = Math.min(1, Math.max(0, v)); if (this.gameBus) this.gameBus.gain.setTargetAtTime(this.gameVol, this.ctx.currentTime, 0.05); }
-  /** kind: 'note' (a string of the lyre, i 0..4), 'link' (a thread joined), 'miss' (no thread there), 'step', 'done' */
-  gameCue(kind, i = 0) {
-    if (!this.ctx) return;
-    if (!this.gameBus) { this.gameBus = this.ctx.createGain(); this.gameBus.gain.value = this.gameVol ?? 0.8; this.gameBus.connect(this.master); }
-    const t = this.ctx.currentTime + 0.01, B = this.gameBus;
-    // the lyre's five: a D-mode scale a lyre player could tune to (our choice, not a reconstruction)
-    const LYRE = [62, 64, 65, 67, 69];
-    if (kind === 'note') { this._bell(midi(LYRE[i % 5]), t, 0.14, 2.6, B); this._bell(midi(LYRE[i % 5] + 12), t + 0.02, 0.03, 1.6, B); }
-    else if (kind === 'link') { this._bell(midi(PENTA[i % 5] + 12), t, 0.09, 1.8, B); }
-    else if (kind === 'step') { this._bell(midi(PENTA[i % 5] + 7), t, 0.07, 1.4, B); }
-    else if (kind === 'miss') { this._bell(midi(57), t, 0.05, 0.6, B); }
-    else if (kind === 'done') { [62, 66, 69, 74].forEach((m, k) => this._bell(midi(m), t + k * 0.12, 0.09, 3.0, B)); }
-  }
-
-  /* ----- game cues ----- */
-  collect(combo) {
-    if (!this.ctx) return;
-    const step = Math.min(combo, 14);
-    const note = PENTA[step % 5] + 12 * Math.floor(step / 5) + 12;
-    this._bell(midi(note), this.ctx.currentTime + 0.01, 0.10, 1.6);
-  }
-
+  /* ----- cues ----- */
   node(index) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + 0.01;
     const note = PENTA[index % 5] + 12 * (Math.floor(index / 5) % 2);
     this._bell(midi(note), t, 0.13, 2.8);
     this._bell(midi(note + 7), t + 0.07, 0.07, 2.4);
-  }
-
-  comboBurst(level) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime + 0.01;
-    const base = 74 + Math.min(level, 4) * 2;
-    [0, 4, 7, 12].forEach((iv, i) => this._bell(midi(base + iv), t + i * 0.045, 0.075, 2.2));
   }
 
   complete() {
@@ -1013,30 +985,6 @@ export class Soundscape {
     g.connect(this.master);
     g.connect(this.reverb);
     o.start(t); o.stop(t + 4.7);
-  }
-
-  storm() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime + 0.02;
-    [74, 78, 81, 85, 90].forEach((m, i) => this._bell(midi(m), t + i * 0.07, 0.085, 3.2));
-    const o = this.ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(midi(50), t);
-    o.frequency.exponentialRampToValueAtTime(midi(62), t + 2.5);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.12, t + 0.8);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 4.0);
-    o.connect(g);
-    g.connect(this.master);
-    g.connect(this.reverb);
-    o.start(t); o.stop(t + 4.2);
-  }
-
-  wish() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime + 0.02;
-    [86, 83, 81, 78, 74, 81, 86, 90].forEach((m, i) => this._bell(midi(m), t + i * 0.085, 0.09, 3.6));
   }
 
   meteor() {

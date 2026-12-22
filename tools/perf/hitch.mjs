@@ -1,6 +1,6 @@
 // Developer tool: hitches (long frames) right after things that happen for the first time in a
 // visit: the first step into the cabin, the first close look at the flowers, coming up to Choco
-// (its fur shells), a change of season, the first snowfall, the star game. Each of these can make
+// (its fur shells), a change of season, the first snowfall, the first voyage. Each of these can make
 // three.js build new shader programs on the spot, which shows as a stall.
 //
 //   node tools/perf/hitch.mjs [url]       (default http://127.0.0.1:8765, tier from Q=, default high)
@@ -18,6 +18,7 @@ const EVENTS = [
   ['to Choco (fur shells)', '__av.cat.hold("sit"); __av.cat.place(-2.3, -2.3, 1.0, "sit", 99); __av.camTarget.set(-1.2, __av.terrainH(-1.2, -1.6) + 1.0, -1.6); __av.camBase.copy(__av.camTarget); __av.view.yaw = __av.view.yawT = -120; __av.view.pitch = __av.view.pitchT = -25'],
   ['to winter', '__av.clock.setSeason ? __av.clock.setSeason("winter") : (__av.clock.season = 3)'],
   ['to night', '__av.clock.auto = false; __av.clock.hour = 22.5'],
+  ['Thuyền Mây opens', '__av.voyage.open()'],
 ];
 const b = await launch({ size: [1600, 900], gpu: true });
 try {

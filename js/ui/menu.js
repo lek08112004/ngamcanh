@@ -4,7 +4,7 @@ import { withKeys } from '../core/controls.js';
 // two small popovers on the HUD (Giờ & mùa, Âm lượng).
 //
 // It owns no game logic: main.js hands it the handlers that already exist (start fishing, set a
-// compass guide, open the journal at a tab, start a myth chapter...) and getters for the real state
+// compass guide, open the journal at a tab, open a myth chapter...) and getters for the real state
 // (season, hour, what has been caught, observed, woven, read). Existing controls (the time slider,
 // season chips, quality and effect chips, volume, the activity options) are *moved* into it, not
 // copied, so their ids and listeners stay as they were.
@@ -26,7 +26,7 @@ const PATHS = {
   friends: '<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="8" r="2.4"/><path d="M15.5 13.3c2.3-.3 4.3 1 5 3.7"/>',
   clock: '<path d="M4 17h16"/><path d="M7 17a5 5 0 0 1 10 0"/><path d="M12 6v2M5.5 9.5l1.4 1.4M18.5 9.5l-1.4 1.4"/>',
   scope: '<path d="m4 14 11-6 2 3.5-11 6z"/><path d="m15 8 3-1.5 1.5 2.6-3 1.6"/><path d="M9 15.5 7 20M10.5 14.7 13 20"/>',
-  weave: '<circle cx="5" cy="17" r="1.6"/><circle cx="11" cy="7" r="1.6"/><circle cx="19" cy="11" r="1.6"/><circle cx="15" cy="19" r="1.6"/><path d="m6 15.6 4-7M12.5 7.6l5 2.6M18.2 12.4l-2.4 5.2"/>',
+  boat: '<path d="M3 15c2.500 3.500 15.500 3.500 18 0-3 .8-15 .8-18 0z"/><path d="M12 14V4c4 2 5.500 5.500 5 9M12 6 7 13"/>',
   orbit: '<circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="9.5" ry="4.2"/><circle cx="20.5" cy="10" r="1.2" fill="currentColor"/>',
   walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="m9 21 2.4-6.5L14 16v5M8 11l3-4 3.5 3 3 1"/><path d="m11.4 14.5.6-4"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',

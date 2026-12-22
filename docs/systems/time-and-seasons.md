@@ -12,7 +12,7 @@ Mã: `js/core/seasons.js` (lịch và đồng hồ, không có mã vẽ), `apply
   - Một ngày đêm dài `DAY_SECONDS` (16 phút), mỗi bình minh sang mùa mới.
   - Giao diện có một thanh trượt `#timeSlider`, nút chạy/dừng `#autoDay` (lưu ở `settings.flow`) và nút
     đồng hồ `#qTime`. Phím N tua tới buổi kế tiếp trong `PHASES` (sáng, hoàng hôn, đêm) qua `clock.setPhase`.
-- `?time=`, `?hour=` hoặc `?season=` trên địa chỉ ghim đồng hồ. Thiên đồ và Đài thiên văn giữ đồng hồ (`clock.hold`).
+- `?time=`, `?hour=` hoặc `?season=` trên địa chỉ ghim đồng hồ. Thuyền Mây và Đài thiên văn giữ đồng hồ (`clock.hold`).
 - `applyDay()` biến đồng hồ thành mọi giá trị ánh sáng, sương và trời mỗi khung hình, rồi gọi `applySeason()`.
 - `clock.weights` là tỉ lệ pha trộn bốn mùa (tổng bằng 1). Shader thấy mùa qua `uniform vec4 uSeason`
   (khai báo trong `curvesGLSL`) và hoàng hôn qua `uDusk` (trong `auroraGLSL`).

@@ -80,7 +80,7 @@ là ms mỗi khung, trừ cột calls (số lệnh vẽ mỗi khung) và Mtris (
   - ra khỏi nhà 500 → 0 ms;
   - sang mùa đông 111 → 63 ms.
 
-**`medium`, có vsync** (thời tiết, Thiên đồ và Đài thiên văn so với bản trước đó): trung vị bằng nhau ở cả
+**`medium`, có vsync** (thời tiết và Đài thiên văn so với bản trước đó): trung vị bằng nhau ở cả
 bốn cảnh:
 
 | Cảnh | Trung vị (ms) |
@@ -93,12 +93,10 @@ bốn cảnh:
 p95 bằng hoặc thấp hơn. Trung bình lệch trong khoảng −5,5 % tới +5 %, đúng bằng độ dao động giữa các lần
 chạy trên máy này.
 
-**Thiên đồ và Đài thiên văn** (`medium`, vsync):
+**Đài thiên văn** (`medium`, vsync): màn hình nào cũng 6,9 ms trung vị (chặn 144 Hz), luồng chính 0,5–2,7 ms mỗi khung.
 
-- Màn hình nào cũng 6,9 ms trung vị (chặn 144 Hz), luồng chính 0,5–2,7 ms mỗi khung.
-- Mở Thiên đồ: 29 ms lần đầu, khoảng 20 ms các lần sau.
-- 20 phút chuyển qua lại (201 vòng): heap sau GC 49,3 → 51,6 MB rồi đứng yên; số hình học 927 → 929;
-  93 chương trình shader; không lỗi console.
+**Thuyền Mây** (`medium`, 1536×860, vsync, Radeon 780M): 7 ms trung vị (chặn 144 Hz), tỉ lệ ảnh giữ ở 1. Chưa đo ở
+`high`, chưa đo khi bỏ vsync.
 
 **Mở trang**: khoảng 2,1 giây tới khung đầu khi chưa có bộ đệm, 1,8 giây khi đã có. Lần đầu tiên tuyệt
 đối có thể tới khoảng 17 giây, vì phải tải three.js từ CDN.

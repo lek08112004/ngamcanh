@@ -1,4 +1,4 @@
-# Bầu trời, kính, Thiên đồ và Đài thiên văn
+# Bầu trời, kính và Đài thiên văn
 
 Hướng dẫn cho người làm phần này: [`../astronomy-guide.md`](../astronomy-guide.md).
 
@@ -6,7 +6,7 @@ Hướng dẫn cho người làm phần này: [`../astronomy-guide.md`](../astro
 
 | | Bầu trời của thung lũng | Bầu trời tính toán |
 |---|---|---|
-| Mã | `shaders/sky.js`, `milkyway.js`, `aurora.js`, `sky/game.js`, `app/skylabels.js` | `sky/astro.js` |
+| Mã | `shaders/sky.js`, `milkyway.js`, `aurora.js`, `sky/figures.js`, `app/skylabels.js` | `sky/astro.js` |
 | Là gì | Phong cảnh: sao ngẫu nhiên, các chòm được sắp cho vừa khung nhìn | Vị trí thật cho một nơi và một lúc |
 | Dùng cho | Nền thung lũng, lớp hình chòm sao (C), "nhận ra chòm sao" trong mạch truyện | Kính, sổ quan sát, mô hình Hệ Mặt Trời, Đài thiên văn |
 
@@ -90,46 +90,14 @@ Chữ nằm trong `sky/skyinfo.js`.
   68,4°B Mặt Trời có lặn không. Bề mặt Trái Đất là minh hoạ, có ghi.
 - `openAt(jd, onClose)` mở ở một thời điểm cho trước.
 
-## Thiên đồ (`js/atlas/`) và Đài thiên văn (`js/observatory/`)
+## Thần thoại trong Sổ tay (`sky/myths.js`, `sky/skybook.js`, `sky/plates.js`)
 
-Đây là hai **nơi riêng**. Không nơi nào đổi trời, đồng hồ, mùa, thời tiết hay lửa của thung lũng.
-
-| | Thung lũng | Thiên đồ | Đài thiên văn |
-|---|---|---|---|
-| Vẽ bằng | Cảnh WebGL | Canvas 2D riêng | DOM và canvas 2D; kính (2D) và mô hình (cảnh riêng) |
-| Thời gian | `WorldClock` | Không có | Thời điểm mô phỏng riêng (`obs.jd`), nơi và dụng cụ (`obs.*`) |
-| Lưu ở | `settings`, `story`, … | `atlas.*`; chương đã chơi `sky.myth`, đã đọc `sky.read` | `obs.*`; quan sát bằng mắt `sky.obs` |
-| Ghi vào thung lũng | | Một dòng nhật ký mỗi chương đã chơi (`y:<tuyến><n>`) | Một dòng mỗi lần quan sát đầu (`o:<id>`) |
-
-- Khi `atlas.active || obsv.active`, `frame()` trong `main.js` dừng ngay sau khi đọc dt. Đồng hồ, thời
-  tiết, lửa, con vật và việc vẽ đều không chạy. Khi đóng, `leavePlace()` đọc lại đồng hồ khung nên không
-  có gì chạy bù. Phần nối nằm trong `js/app/skyplaces.js`.
-- Phím chỉ đi tới nơi đang mở. Nhạc thung lũng nhỏ lại. Âm báo của Thiên đồ đi bus riêng (`audio.gameCue`,
-  mức `atlas.vol`).
-- Mở nơi này thì đóng nơi kia, menu, sổ tay, kính và mô hình. Getter là `.active`. Một object có cả
-  `get open()` lẫn `open()` từng làm mất getter, khiến thung lũng tưởng trò chơi luôn mở.
-- Trò dệt sao cũ trên trời thung lũng (chế độ `play`) không bao giờ được vào nữa. Phím M, nút ở màn chào,
-  `?auto=play` và menu đều mở Thiên đồ. Bản lưu cũ được giữ: `game.woven` tính là đã dệt, các chương trong
-  `sky.myth` vẫn là đã chơi.
-
-### Thiên đồ
-
-- Bản đồ sao 2D phép chiếu gnomonic, phía đông ở bên trái. Sao J2000; sao nền giả có ghi là minh hoạ.
-- **Ba cơ chế chơi**:
-  - *dệt*: chọn hai sao; có sợi chỉ nếu chúng được nối;
-  - *tìm đường* (`routeGraph`): BFS trong tầm `reach` độ, sao bị che không đi qua được; thử thách cho tối
-    đa ngắn nhất + 1 bước; chương Algol dùng tầm 12,5°;
-  - *ghi nhớ* (`memorySeq`, có hạt giống): chuỗi trên năm sao của Lyra, hiện bằng chữ Hy Lạp, ánh sáng và
-    một nốt nhạc, không bao giờ chỉ bằng âm thanh. Thử thách ở chương Orpheus 2: không phát lại.
-- Hai chế độ: Thư giãn (không đồng hồ, không đếm) và Thử thách (luật công bằng, không mất gì).
-- Mỗi bước có gợi ý ba mức, hoàn tác và làm lại. Bước đang dở được lưu (`atlas.cur`, JSON, 1200 ký tự).
-- Chương sau mở khi chương trước đã chơi. Chuyện kể đọc được ngay từ đầu.
-- **Bản khắc** (`art.js`): đĩa đất nung, hình đen kiểu gốm (`drawEmblem` của skybook với một bảng màu, thêm
-  đàn lia, con rùa, người ngoảnh lại, đàn lia giữa các sao), viền meander đồng.
-- **Xưởng** (`workshop.js`):
-  - giới hạn 20 tác phẩm, 40 sao, 60 đường, tên 40 ký tự, chuyện 500 ký tự, chữ thuần;
-  - `importWorks` kiểm tra tệp nhập.
-- Tiêu đề dùng phông "Noto Serif", "Times New Roman"; Georgia không có dấu tiếng Việt.
+- Ba tuyến, mười chương, đọc được hết ngay từ đầu trong tab Bầu trời của Sổ tay. Mở một chương thì chương đó được
+  đánh dấu đã đọc (`sky.read`).
+- Mỗi chương có một **bản khắc** vẽ bằng canvas (`plates.js`): đĩa đất nung, hình đen kiểu gốm Hy Lạp, viền meander
+  đồng, và hình chòm sao của chương.
+- "Chuyện kể" và "Bầu trời thật" luôn tách riêng. Chuyện kể ghi nguồn cổ điển; sự thật thiên văn ghi trang Wikipedia.
+- `sky.myth` và nhật ký `y:<tuyến><n>` là dấu của trò chơi sao trước đây; vẫn được giữ và đọc.
 
 ### Các tuyến thần thoại và nguồn (đọc trên theoi.com hoặc Wikipedia, 11/2026)
 
@@ -137,7 +105,6 @@ Chữ nằm trong `sky/skyinfo.js`.
   - theo Apollodorus, *Library* 2.4.3 (bản Frazer), so với Ovid, *Metamorphoses* 4.663–5.249, và Hyginus,
     *De Astronomia* 2.9–2.12 cho các hình;
   - dị bản được nêu: con quái chết thế nào (bằng gươm ở Ovid, hoá đá ở nguồn khác);
-  - chương tìm đường (Algol tới Alpheratz) là phần phỏng theo của trò chơi.
 - **Orion và Bọ Cạp** (2 chương):
   - theo Hyginus 2.26 và 2.34 (Đất sai con bọ cạp);
   - dị bản nêu riêng, không gộp: Ovid, *Fasti* 5.493–544 (Orion chết khi che cho Leto); Aratus,
@@ -148,15 +115,21 @@ Chữ nằm trong `sky/skyinfo.js`.
     10 ("nếu chàng đưa mắt nhìn nàng"). Cả hai được nêu như hai bản khác nhau.
   - Cái chết: Ovid, *Metamorphoses* 11; Apollodorus nói là các Maenad, chôn ở Pieria.
   - Đàn lia lên trời: theo trang Wikipedia *Lyra*, trang này dẫn Ridpath, *Star Tales*. **Chưa đối chiếu
-    với văn bản gốc**; trò chơi có nói. Hyginus 2.7 và Eratosthenes, *Catasterismi* 24 chưa đọc được
+    với văn bản gốc**; trang có nói. Hyginus 2.7 và Eratosthenes, *Catasterismi* 24 chưa đọc được
     (trang lỗi).
-  - Cơ chế ghi nhớ và luật "không ngoảnh lại" ở chế độ thử thách là của trò chơi, có ghi.
 - Chưa làm: Ariadne và Corona Borealis, chuyến đi Argonaut.
 
-Thẻ chương (`sky/myths.js`, `sky/skybook.js`) có hai tab, Chuyện kể và Bầu trời thật. Chuyện kể ghi nguồn
-cổ điển; sự thật thiên văn ghi trang Wikipedia.
+## Đài thiên văn (`js/observatory/`)
 
-### Đài thiên văn
+Đây là một **nơi riêng**, giống [Thuyền Mây](voyage.md): không đổi trời, đồng hồ, mùa, thời tiết hay lửa của thung
+lũng. Nó có thời điểm mô phỏng, nơi và dụng cụ riêng (`obs.*`). Lần quan sát đầu bằng mắt ghi một dòng nhật ký
+(`o:<id>`).
+
+- Khi `obsv.active`, `frame()` trong `main.js` dừng ngay sau khi đọc dt. Khi đóng, đồng hồ khung được đọc lại nên
+  không có gì chạy bù. Phần nối nằm trong `js/app/skyplaces.js`.
+- Phím chỉ đi tới nơi đang mở, nhạc thung lũng nhỏ lại. Mở nơi này thì đóng nơi kia, menu, sổ tay, kính và mô hình.
+- Getter là `.active`. Một object có cả `get open()` lẫn `open()` từng làm mất getter.
+
 
 - Thanh nơi/giờ:
   - nơi mẫu (`PLACES`) hoặc toạ độ nhập tay;
@@ -176,17 +149,15 @@ cổ điển; sự thật thiên văn ghi trang Wikipedia.
 
 ## Lưu trữ
 
-- `sky`: `{ obs, first, myth, read, scope, weave }`.
-- `atlas`: `{ mode, sound, vol, intro, done, cur, works }`.
+- `sky`: `{ obs, first, myth, read, scope }`.
 - `obs`: `{ place, lat, lon, tz, jd, equip, seeing, plan, log }`.
 
 Bản lưu cũ nạp được với các trường này rỗng.
 
 ## Kiểm tra
 
-- `node tests/run.mjs sky` có 23 trường hợp:
-  - tách biệt: khoảng 25 giây chơi rồi so giờ, mùa, thời tiết, mức lửa;
-  - bản lưu cũ, ba cơ chế, luật thử thách, tiếp tục sau tải lại, phím, nhập tệp;
+- `node tests/run.mjs sky`:
+  - tách biệt: giờ, mùa và thời tiết của thung lũng không đổi;
   - luôn trên trời, không bao giờ mọc, mặt trời nửa đêm, đêm địa cực;
   - khoảng ngày, kính đi và về, sổ tăng cường.
 - `node tests/run.mjs acts` đối chiếu thiên văn với sự kiện thật.

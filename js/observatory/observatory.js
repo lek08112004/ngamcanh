@@ -16,9 +16,9 @@
 // Trời (the model), Chòm sao trong không gian (space3d.js), Bài khám phá (lessons.js).
 import { TARGETS, targetById, PLACES, DATE_MIN, DATE_MAX, julian, calendar, nightOf, locateAt, sunAltAt, horizon, moonPos, SKY_NIGHTS } from '../sky/astro.js';
 import { TARGET_INFO } from '../sky/skyinfo.js';
-import { CONSTELLATIONS } from '../sky/game.js';
+import { CONSTELLATIONS } from '../sky/constellations.js';
 import { INSTRUMENTS, viewsOf, instrument } from '../sky/telescope.js';
-import { LINES } from '../atlas/data.js';
+import { MYTH_LINES } from '../sky/myths.js';
 import { createSpace3D } from './space3d.js';
 import { createLessons } from './lessons.js';
 
@@ -31,10 +31,10 @@ const DIRS = ['B', 'BĐB', 'ĐB', 'ĐĐB', 'Đ', 'ĐĐN', 'ĐN', 'NĐN', 'N', 'N
 const dirOf = (az) => DIRS[Math.round(az / 22.5) % 16];
 const KIND = { moon: 'Mặt Trăng', planet: 'Hành tinh', star: 'Sao', double: 'Sao đôi', quad: 'Sao đôi', cluster: 'Cụm mở', globular: 'Cụm cầu', nebula: 'Tinh vân', galaxy: 'Thiên hà' };
 const KINDGROUP = { moon: 'moon', planet: 'planet', star: 'star', double: 'star', quad: 'star', cluster: 'cluster', globular: 'cluster', nebula: 'nebula', galaxy: 'galaxy' };
-/** the myth chapters that link to a target (atlas/data.js `obs`) */
+/** the myth chapters that link to a target (myths.js `obs`) */
 export function storiesOf(id) {
   const out = [];
-  for (const l of LINES) l.chapters.forEach((c, i) => { if ((c.obs || []).includes(id)) out.push({ line: l.id, ch: i, title: `${l.vi} · ${c.title}` }); });
+  for (const l of MYTH_LINES) l.chapters.forEach((c, i) => { if ((c.obs || []).includes(id)) out.push({ line: l.id, ch: i, title: `${l.vi} · ${c.title}` }); });
   return out;
 }
 /** can this instrument show it (dark sky)? the brightest limit and the field */

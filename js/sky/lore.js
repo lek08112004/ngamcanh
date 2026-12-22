@@ -131,7 +131,7 @@ for (const [id, tale] of Object.entries(TALES)) LORE[id].tale = tale;
 
 // Sợi chỉ giữa mặt đất và bầu trời: mỗi chòm sao nối với một loài hoa trong thung lũng, vì
 // chúng cùng mùa, hoặc vì một cái tên chung. Sợi chỉ chỉ hiện ra trong Sổ tay khi bạn đã ép
-// loài hoa ấy và đã nhận ra (hoặc dệt) chòm sao ấy. Các mốc thời gian là thường được ghi lại,
+// loài hoa ấy và đã nhận ra (hoặc thêu) chòm sao ấy. Các mốc thời gian là thường được ghi lại,
 // chưa đối chiếu nguồn.
 export const THREADS = {
   uma: { flower: 'cherry', text: 'Sách cổ Trung Hoa chép: chập tối mà cán gáo Bắc Đẩu chỉ về phương đông thì cả thiên hạ đã vào xuân. Cũng là lúc ba cây anh đào trong vườn trổ hoa: một cái đồng hồ của mùa xuân treo trên trời, một cái nở trên cành.' },
@@ -142,7 +142,7 @@ export const THREADS = {
   leo: { flower: 'sunflower', text: 'Từ khoảng giữa tháng tám tới giữa tháng chín, Mặt Trời đi qua chòm Sư Tử. Đó cũng là lúc ruộng hướng dương chín đĩa hạt: những bông hoa quay theo Mặt Trời, còn Mặt Trời khi ấy đang nằm giữa lòng con sư tử.' },
   sco: { flower: 'poppy', text: 'Antares nghĩa là “đối thủ của sao Hoả”, vì sắc đỏ của nó. Ngôi sao lên cao nhất vào những tối đầu hè, mùa anh túc đỏ nở: hai thứ đỏ nhất của mùa hạ, một dưới đất, một trên trời.' },
 };
-// Điều chỉ người dệt mới biết: một chuyện nữa cho mỗi chòm, mở ra khi bạn tự tay dệt trọn nó.
+// Một chuyện nữa cho mỗi chòm, mở ra khi bạn thêu nó lên buồm (js/voyage/).
 // Viết từ hiểu biết chung, chưa đối chiếu nguồn.
 const DEEP = {
   uma: 'Ở Mỹ thế kỷ 19, người nô lệ gọi Bắc Đẩu là “cái gáo uống nước” và đi theo hướng nó chỉ để trốn lên phương Bắc. Bài hát “Follow the Drinking Gourd” được kể là mang lời chỉ đường ấy, dù các nhà sử học vẫn còn tranh luận bài hát có thật được dùng như vậy hay không.',

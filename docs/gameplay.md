@@ -21,7 +21,7 @@ Mọi phím dưới đây đổi được trong Tuỳ chỉnh → Điều khiể
 | `K` | Lưu góc đang nhìn |
 | `Space` | Thêm củi vào lửa |
 | `C` | Hình chòm sao (ban đêm) |
-| `M` | Thiên đồ (trò chơi sao) |
+| `M` | Thuyền Mây (trò chơi riêng) |
 | `T` / `V` | Tự lia máy / Dạo vườn |
 | `H` / `F` / `O` | Ẩn giao diện / Toàn màn hình / Tắt tiếng |
 | `G` | Vẫy tay (khi đi cùng bạn) |
@@ -88,10 +88,13 @@ Trên điện thoại có cần điều khiển ở góc trái.
   - mùa đông câu qua lỗ băng ở vực và ao: chọn chỗ, giữ `E` để khoan, thả mồi thẳng xuống.
 - **Bách thư cá**: 18 loài sống ở vùng Enontekiö (Lapland) và 8 hồ sơ tham khảo, có mô hình 3D và nguồn.
 - **Kính thiên văn** trên đồi sau trại: bầu trời trong kính được tính toán. Không có cách nào nhìn Mặt Trời.
-- **Thiên đồ** (`M`): một trò chơi sao riêng. Khi chơi, thung lũng tạm dừng và không thay đổi gì. Có ba phần:
-  - dệt chòm sao;
-  - hành trình thần thoại (có nguồn);
-  - xưởng tạo chòm sao tưởng tượng.
+- **Thuyền Mây** (`M`): một trò chơi riêng. Khi chơi, thung lũng tạm dừng và không thay đổi gì.
+  - Lái thuyền trên biển mây qua bảy vùng: `A` `D` bẻ lái, giữ `Space` để lượn rồi vọt lên, `E` thắp đèn, `R` rung
+    chuông, `Esc` về bến.
+  - Đèn vừa thắp tự nối với đèn gần nó. Ba ngọn nối đủ thành một vòng sáng; chuỗi đèn tới đèn lớn thì mở vùng kế.
+  - Nhặt mười tám trang sổ của ông Kim; dùng dầu sao để nâng thuyền, nhuộm buồm, thêu chòm sao lên buồm.
+  - Tự vẽ một hình rồi thêu lên buồm. Không có cách nào để thua.
+- **Thần thoại**: mười chương có nguồn, trong tab Bầu trời của Sổ tay.
 - **Đài thiên văn**: chọn nơi và ngày giờ (1950–2050), xem 25 mục tiêu, kính mô phỏng ba cấu hình, sổ quan
   sát, Hệ Mặt Trời, chòm sao trong không gian, sáu bài khám phá.
 

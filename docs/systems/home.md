@@ -124,7 +124,7 @@ lều), `js/home/pastimes.js` (trà bên lửa, trang trí), `js/home/library.js
   trại của người chơi, và "Sự tích thung lũng Aurora".
   - Sách được dựng từ những gì đã làm (`build(ctx)`), nên lớn dần. Trang khoá nói cách mở.
   - "Sự tích" là **truyện gốc** của dự án, không mượn, kể lại hay phỏng theo thần thoại có thật nào.
-  - Chín trang, mở theo tiến trình: ép hoa, gặp chòm sao, dệt chòm sao, nghỉ ở nhà gỗ, tìm sợi chỉ.
+  - Chín trang, mở theo tiến trình: ép hoa, gặp chòm sao, thêu chòm sao, nghỉ ở nhà gỗ, tìm sợi chỉ.
   - Đất thung lũng đổi thì giữ truyện cho khớp.
 - Dàn trang (`shelfui.js`): hai tầng, bốn nhóm có bảng đồng. Gáy sách vẽ một lần trên canvas (`spineArt`).
   Trang sách có tiêu đề chạy, chữ hoa đầu chương, số trang, mục lục cho sách có từ 4 đề mục.

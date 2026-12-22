@@ -29,7 +29,6 @@
   25% { box-shadow: 0 0 0 2px rgba(255, 208, 138, 0.75), 0 0 44px rgba(255, 208, 138, 0.45); transform: translateY(-3px); }
   100% { box-shadow: 0 0 0 0 rgba(255, 208, 138, 0.0), 0 18px 50px rgba(0, 0, 0, 0.38); }
 }
-body.play .story { opacity: 0; pointer-events: none; transform: translateY(-8px); }
 #storyList { list-style: none; counter-reset: page; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 7px; }
 #storyList li { counter-increment: page; position: relative; padding: 9px 12px 9px 40px; border-radius: 12px; border: 1px solid rgba(200, 235, 255, 0.10); background: rgba(255, 255, 255, 0.03); display: grid; gap: 3px; }
 #storyList li::before {
@@ -63,11 +62,6 @@ body.play .story { opacity: 0; pointer-events: none; transform: translateY(-8px)
 #qStroll[aria-pressed="true"] { border-color: rgba(255, 208, 138, 0.7); background: rgba(255, 208, 138, 0.16); }
 
 /* ---------- modes ---------- */
-body.play .compass { opacity: 0; }
-body.play .dock, body.view .stats, body.view .quest { opacity: 0; pointer-events: none; }
-body.view .stats { transform: translateY(-8px); }
-body.view .quest, body.play .dock { transform: translate(-50%, 10px); }
-body.play #scene { cursor: none; }
 body.view #scene { cursor: grab; }
 body.view.dragging #scene { cursor: grabbing; }
 
@@ -103,17 +97,9 @@ body.zen:not(.idle) #zenExit { opacity: 1; visibility: visible; }
   .story h3 { font-size: 16px; }
   .story .hint { font-size: 12px; }
   #toast { top: calc(max(14px, env(safe-area-inset-top)) + 124px) !important; }
-  .stats { min-width: 0; padding: 10px 12px; border-radius: 14px; }
-  .brand { display: none; }
-  .stat-row { gap: 12px; }
-  .value { font-size: 20px; }
-  .value.small { font-size: 13px; }
-  .combo-track { margin: 8px 0 9px; }
-  .pip { width: 7px; height: 7px; }
   .controls { padding: 5px 6px; gap: 2px; }
   .icon-btn { min-width: 38px; height: 38px; padding: 0 8px; }
   .icon-btn.wide { padding: 0 10px; }
-  .seg button { padding: 0 10px; height: 32px; font-size: 11.5px; }
   #fsBtn { display: none; }
   .dock { padding: 10px 12px 9px; gap: 8px; }
   .dock-row { gap: 8px; }
@@ -121,12 +107,8 @@ body.zen:not(.idle) #zenExit { opacity: 1; visibility: visible; }
   .dock .hint { display: none; }
   .chip { height: 32px; padding: 0 11px; font-size: 11.5px; }
   input[type="range"] { width: 62px; }
-  .quest { padding: 10px 14px; }
-  .quest-name { font-size: 18px; }
   .hint { font-size: 11.5px; }
   #toast { top: calc(max(14px, env(safe-area-inset-top)) + 58px); font-size: 12.5px; width: max-content; }
-  body.play #toast { top: calc(max(14px, env(safe-area-inset-top)) + 172px); }
-  .stats { top: calc(max(14px, env(safe-area-inset-top)) + 54px); }
   #volume { display: none; }
   .chips, .dock-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .chips::-webkit-scrollbar, .dock-actions::-webkit-scrollbar { display: none; }
@@ -134,13 +116,9 @@ body.zen:not(.idle) #zenExit { opacity: 1; visibility: visible; }
   .dock-actions { flex: 1 1 100%; }
   .dock input[type="range"] { flex-basis: 100%; }
 }
-@media (max-width: 400px) {
-  .stat:nth-child(2) { display: none; }
-}
 @media (max-height: 460px) {
   .hint { display: none; }
   .dock-row > .label { display: none; }
-  .quest { padding: 8px 14px; }
   #toast { top: calc(max(14px, env(safe-area-inset-top)) + 58px); }
 }
 @media (prefers-reduced-motion: reduce) {

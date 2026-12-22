@@ -86,7 +86,7 @@ const at = (off, t, fn) => {                    // call fn as if the clock read 
   await probe('bed + running footsteps', (s, off) => { every(s, off, 3.2, 0.33, (t) => at(off, t, () => s.step(false))); });
   await probe('bed + wading', (s, off) => { s.setStream(1); every(s, off, 3.2, 0.5, (t) => at(off, t, () => s.step(true))); });
   await probe('bed + chimes (busy)', (s, off) => { s.setIntensity(1); every(s, off, 3.2, 0.7, (t) => s._bell(440 * Math.pow(2, ((t * 5) % 12) / 12), t, 0.08, 3.5)); });
-  await probe('game: complete + storm', (s, off) => { at(off, 4, () => s.complete()); at(off, 6, () => s.storm()); at(off, 8, () => s.wish()); });
+  await probe('cues: a day complete, a note', (s, off) => { at(off, 4, () => s.complete()); at(off, 8, () => s.node(3)); });
   // fishing: one whole catch, and the worst pile-up (reel clicks + drag + splashes over the bed)
   await probe('fishing: cast, nibbles, bite, fight, landing', (s, off) => {
     s.setStream(1);

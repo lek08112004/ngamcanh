@@ -1,7 +1,7 @@
 # Làm chung với Aurora Vale
 
 Hướng dẫn cho người cùng phát triển: cách chia nhánh, cách gửi thay đổi, những quy tắc không được phá,
-và cách kiểm tra trước khi gửi. Ai làm phần thiên văn (Thiên đồ, Đài thiên văn, kính, bầu trời) đọc thêm
+và cách kiểm tra trước khi gửi. Ai làm phần thiên văn (Đài thiên văn, kính, bầu trời) đọc thêm
 [`docs/astronomy-guide.md`](docs/astronomy-guide.md).
 
 ## 1. Chuẩn bị máy
@@ -58,13 +58,15 @@ npm run verify            # gộp cả bốn lệnh dưới đây
 npm run guard             # không lộ private/, khoá bí mật, file media; action được ghim SHA
 npm run syntax            # mọi module parse được, mọi import đúng file và đúng tên; chỉ store.js đụng localStorage
 npm run lint              # ESLint: tên chưa khai báo, mã không tới được, eval (phải sạch, không cảnh báo)
+npm run test:rules        # luật Thuyền Mây: vùng nào cũng đi hết được
 npm run test:net          # giao thức phòng "Đi cùng bạn"
 ```
 
 Đầy đủ (cần Chrome và máy chủ đang chạy ở cổng 8765), chạy bộ liên quan tới phần mình sửa:
 
 ```bash
-node tests/run.mjs sky         # Thiên đồ, Đài thiên văn, sự tách biệt khỏi thung lũng
+node tests/run.mjs voyage      # Thuyền Mây, chơi từ đầu tới cuối
+node tests/run.mjs sky         # Đài thiên văn, sự tách biệt khỏi thung lũng
 node tests/run.mjs acts        # dữ liệu cá, thiên văn so với sự kiện thật, kính, mô hình, thần thoại
 node tests/run.mjs walk        # đi bộ, va chạm
 node tests/run.mjs             # in danh sách mọi bộ; bảng mô tả ở docs/development.md
@@ -96,7 +98,7 @@ Bộ kiểm tra qua không có nghĩa là trải nghiệm đã tốt: với thay
 
 - `js/main.js`: dựng cảnh và vòng lặp khung hình của thung lũng (đang được tách dần ra `js/app/`).
 - `js/app/`: các phần đã tách khỏi main.js, mỗi file một hàm `createX(ctx)`.
-- `js/atlas/`, `js/observatory/`, `js/sky/`: phần thiên văn.
+- `js/observatory/`, `js/sky/`: phần thiên văn.
 - `tests/`: kiểm thử. `tools/`: công cụ. `supabase/`: cơ sở dữ liệu.
 - Kiến trúc: [`docs/architecture.md`](docs/architecture.md). Mục lục tài liệu: [`docs/README.md`](docs/README.md).
 

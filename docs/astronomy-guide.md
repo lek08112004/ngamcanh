@@ -1,12 +1,12 @@
 # Hướng dẫn làm phần thiên văn
 
-Dành cho người làm Thiên đồ (trò chơi sao), Đài thiên văn, kính thiên văn và mô hình Hệ Mặt Trời. Phương
-pháp, nguồn và phạm vi chính xác: [`systems/sky.md`](systems/sky.md). Quy trình nhánh và kiểm tra:
+Dành cho người làm Đài thiên văn, kính thiên văn, mô hình Hệ Mặt Trời và thần thoại trong Sổ tay. Trò chơi
+Thuyền Mây có tài liệu riêng: [`systems/voyage.md`](systems/voyage.md). Phương pháp, nguồn và phạm vi chính xác: [`systems/sky.md`](systems/sky.md). Quy trình nhánh và kiểm tra:
 [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## 1. Quy tắc quan trọng nhất: tách khỏi thung lũng
 
-Thiên đồ và Đài thiên văn là hai "nơi riêng". Khi một trong hai đang mở:
+Đài thiên văn và Thuyền Mây là hai "nơi riêng". Khi một trong hai đang mở:
 
 - vòng khung hình của thung lũng (`frame()` trong `js/main.js`) dừng ngay đầu, không chạy, không vẽ;
 - khi đóng, đồng hồ khung hình được đọc lại, nên thung lũng không chạy bù;
@@ -15,12 +15,12 @@ Thiên đồ và Đài thiên văn là hai "nơi riêng". Khi một trong hai đ
 Cả hai **không bao giờ** được đổi giờ, mùa, thời tiết, lửa hay bầu trời của thung lũng. Phần nối giữa hai
 bên nằm trong [`js/app/skyplaces.js`](../js/app/skyplaces.js).
 
-`node tests/run.mjs sky` chơi khoảng 25 giây rồi so giờ, mùa, thời tiết và mức lửa. Nếu bạn vô tình đụng
-vào thung lũng, nó sẽ báo.
+`node tests/run.mjs sky` và `voyage` so giờ, mùa và thời tiết trước và sau. Nếu bạn vô tình đụng vào thung lũng,
+chúng sẽ báo.
 
 Có hai bầu trời khác nhau:
 
-- Bầu trời *của thung lũng* (`js/shaders/sky.js`, `js/sky/game.js`) là phong cảnh. Các chòm được sắp cho
+- Bầu trời *của thung lũng* (`js/shaders/sky.js`, `js/sky/figures.js`) là phong cảnh. Các chòm được sắp cho
   đẹp, không đúng vị trí thật.
 - Bầu trời *tính toán* (`js/sky/astro.js`) mới dùng cho kính và Đài thiên văn.
 
@@ -30,19 +30,17 @@ Có hai bầu trời khác nhau:
 |---|---|
 | `js/sky/astro.js` | Phần tính toán (xem danh sách dưới bảng) |
 | `js/sky/skyinfo.js` | Chữ cho từng mục tiêu: `TARGET_INFO[id] = { eye, fact, src, draw }` (qua kính thấy gì, sự thật, nguồn, phần nào là minh hoạ) |
-| `js/sky/constellations.js` | Hình các chòm sao (sao J2000 và đường nối), dùng chung cho lớp phủ chòm sao, Thiên đồ và kính |
+| `js/sky/constellations.js` | Hình các chòm sao (sao J2000 và đường nối), dùng chung cho lớp phủ chòm sao, bản khắc, hình thêu trên buồm và kính |
 | `js/sky/telescope.js` | Kính trên đồi (3D) và thị trường kính (Canvas2D): `INSTRUMENTS`, `viewsOf`, cách vẽ từng loại vật thể (`drawTarget`), lấy nét, seeing, ghi sổ quan sát (`record`) |
 | `js/sky/orrery.js` | Mô hình Hệ Mặt Trời (cảnh three.js riêng), `openAt(jd, onClose)` |
 | `js/observatory/observatory.js` | Đài thiên văn: thanh nơi/giờ, bầu trời quan sát, kính, sổ quan sát, Hệ Mặt Trời, chòm sao trong không gian, bài khám phá |
 | `js/observatory/space3d.js` | Chòm sao ở khoảng cách đo được (`DIST`, có sai số khi nguồn ghi) |
 | `js/observatory/lessons.js` | Sáu bài khám phá |
-| `js/atlas/data.js` | Dữ liệu Thiên đồ: các chòm để dệt (`WEAVES`), các tuyến thần thoại (`LINES`) cùng hồ sơ nguồn và các chương |
-| `js/atlas/atlas.js` | Các màn hình và ba cơ chế chơi, gợi ý ba mức, hoàn tác, lưu giữa chương |
-| `js/atlas/art.js` | Bản khắc kiểu gốm hình đen (canvas) |
-| `js/atlas/workshop.js` | Xưởng thiên đồ: tác phẩm của người chơi, xuất/nhập, kiểm tra tệp |
-| `js/sky/myths.js`, `js/sky/skybook.js` | Thẻ chương thần thoại và tab Bầu trời trong sổ tay |
+| `js/sky/myths.js` | Ba tuyến thần thoại (`MYTH_LINES`): chuyện kể, bầu trời thật, nguồn |
+| `js/sky/skybook.js` | Tab Bầu trời trong Sổ tay: sổ quan sát và các chương thần thoại |
+| `js/sky/plates.js` | Bản khắc của từng chương (canvas) |
 | `js/app/skyplaces.js` | Mở/đóng hai nơi và cách thung lũng tạm dừng |
-| `css/14-atlas.css`, `css/15-observatory.css` | Giao diện của Thiên đồ và Đài thiên văn |
+| `css/09-sky-tools.css`, `css/15-observatory.css` | Giao diện của kính, tab Bầu trời và Đài thiên văn |
 
 `js/sky/astro.js` có:
 
@@ -53,9 +51,8 @@ Có hai bầu trời khác nhau:
 
 **Lưu trữ** (`js/core/store.js`):
 
-- `atlas.*`: chế độ, chương đang dở `atlas.cur`, tác phẩm `atlas.works`;
 - `obs.*`: nơi, giờ, kính, seeing, kế hoạch, sổ `obs.log`;
-- `sky.*`: đã thấy, chương đã chơi, chương đã đọc.
+- `sky.*`: đã thấy, chương đã đọc.
 
 Muốn thêm trường mới thì khai báo trong lược đồ ở đầu `core/store.js`.
 
@@ -73,20 +70,12 @@ Muốn thêm trường mới thì khai báo trong lược đồ ở đầu `core
 
 **Thêm một chương thần thoại**
 
-1. Trong `js/atlas/data.js`, thêm vào `LINES[...].chapters`: `{ cons, title, art, steps, tale, play, sky, obs }`.
-   `steps` là các bước chơi:
-   - `{ kind: 'weave', cons }`;
-   - `{ kind: 'route', from, to, reach, shroud, stars }`;
-   - `{ kind: 'memory', rounds, noReplay }`.
-2. Hồ sơ của tuyến (`file`) gồm:
-   - `follows`: theo nguồn nào;
-   - `variants`: các dị bản, không gộp;
-   - `game`: phần trò chơi sáng tạo;
-   - `sky`: thiên văn;
-   - `src`: nguồn, có đường dẫn.
+1. Trong `js/sky/myths.js`, thêm vào `chapters` của tuyến: `{ cons, title, emblem, lead, tale, sky, skysrc, obs }`.
+   `cons` là id chòm sao, `emblem` là tên cảnh vẽ trong `plates.js`, `obs` là các mục tiêu quan sát liên quan.
+2. Tuyến mới có thêm `lead`, `variant` (theo bản nào, các bản khác nói gì), `ending` và `src` (nguồn, có đường dẫn).
 3. Quy tắc nội dung:
    - chuyện kể phải theo nguồn cổ điển có ghi rõ (theoi.com có bản dịch);
-   - điều gì trò chơi thêm vào phải nói là của trò chơi;
+   - điều gì trang thêm vào phải nói là của trang;
    - không gọi nội dung sáng tạo là thần thoại gốc.
 
 **Thêm một bài khám phá**
@@ -97,12 +86,11 @@ vẽ trong `draw()`. Số liệu tính ra phải nói cách tính. Sơ đồ ph�
 ## 4. Kiểm tra và nhìn
 
 ```bash
-node tests/run.mjs sky     # 23 trường hợp: tách biệt, bản lưu cũ, ba cơ chế, thử thách, tiếp tục sau tải lại,
-                           # nhập tệp, trời địa cực, khoảng ngày, kính
+node tests/run.mjs sky     # tách biệt, trời địa cực, khoảng ngày, kính mở từ Đài
 node tests/run.mjs acts    # thiên văn so với sự kiện thật (trăng tròn, xung đối Sao Mộc, vành Sao Thổ...)
 ```
 
-Trong trình duyệt, với `?debug=1` (chỉ trên localhost), có `__av.atlas`, `__av.obsv`, `__av.scope` và
+Trong trình duyệt, với `?debug=1` (chỉ trên localhost), có `__av.obsv`, `__av.scope` và
 `__av.orrery()`. Ví dụ, mở Đài thiên văn ở mục M13: `__av.obsv.open('sky', 'm13')`.
 
 Thay đổi về hình thì phải nhìn tận mắt: chụp bằng `tools/lib/browser.mjs` với `gpu: true` (xem các ví dụ

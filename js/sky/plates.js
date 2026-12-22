@@ -1,16 +1,79 @@
-// Thiên đồ's pictures, drawn on a canvas (no image files): a deep indigo plate with a bronze Greek
+// The plates of the myth chapters, drawn on a canvas (no image files): a deep indigo plate with a bronze Greek
 // key (meander) border, a terracotta roundel with the chapter's scene in black-figure silhouettes
 // (the manner of Attic vase painting: black shapes, details incised in the clay's colour), and the
 // chapter's constellation in bronze beside it. Each chapter has its own scene. Nothing Egyptian or
 // Norse is mixed in; the shapes are simple, but each says what happens in its chapter.
-import { drawEmblem } from '../sky/skybook.js';
-import { consById } from './data.js';
+import { consById } from './constellations.js';
 
-export const INK = '#1c1511', CLAY = '#b8673c', CLAY2 = '#c97a4a', BRONZE = '#c9a15e', INDIGO = '#121a33', PAPER = '#efe3c6';
-const BLACK_FIGURE = { fill: INK, line: '#e2a273', heavy: INK };
+const INK = '#1c1511', CLAY = '#b8673c', CLAY2 = '#c97a4a', BRONZE = '#c9a15e', INDIGO = '#121a33';
+
+// Each is drawn in a box of half-size u round (cx, cy), y down: black shapes with the details
+// incised in the colour of the clay, thick round-capped strokes for limbs. Simple shapes, but each tells its chapter: a queen on
+// a high-backed throne, a crowned king with a staff, a sea serpent over waves, a young woman
+// chained to a rock, a winged sandal under a curved sword, a hunter with a raised club, a scorpion.
+function drawEmblem(g, emblem, cx, cy, u) {
+  g.save();
+  g.translate(cx, cy);
+  const fill = INK, line = '#e2a273', heavy = INK;
+  g.fillStyle = fill; g.strokeStyle = line; g.lineWidth = Math.max(1.5, u * 0.025); g.lineJoin = 'round'; g.lineCap = 'round';
+  const P = (pts, close = true) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x * u, y * u) : g.moveTo(x * u, y * u))); if (close) g.closePath(); };
+  const shape = (pts) => { P(pts); g.fill(); g.stroke(); };
+  const limb = (pts, w = 0.07) => { const lw = g.lineWidth; g.lineWidth = w * u; g.strokeStyle = heavy; P(pts, false); g.stroke(); g.lineWidth = lw; g.strokeStyle = line; };
+  const head = (x, y, r = 0.11) => { g.beginPath(); g.arc(x * u, y * u, r * u, 0, Math.PI * 2); g.fill(); g.stroke(); };
+  if (emblem === 'throne') {
+    shape([[-0.55, 0.85], [-0.55, -0.85], [-0.38, -0.95], [-0.3, -0.1], [0.45, -0.1], [0.45, 0.85], [0.35, 0.85], [0.35, 0.08], [-0.42, 0.08], [-0.42, 0.85]]);
+    shape([[-0.25, -0.12], [-0.2, -0.55], [0.08, -0.55], [0.12, -0.12], [0.45, -0.05], [0.42, 0.12], [0.02, 0.1], [0.0, 0.6], [-0.12, 0.6], [-0.15, 0.08]]);
+    head(-0.06, -0.7); limb([[0.06, -0.48], [0.35, -0.62], [0.5, -0.75]], 0.06);
+    g.beginPath(); g.ellipse(0.56 * u, -0.8 * u, 0.08 * u, 0.11 * u, 0.3, 0, Math.PI * 2); g.stroke();   // her mirror
+  } else if (emblem === 'crown') {
+    shape([[-0.3, -0.45], [0.3, -0.45], [0.42, 0.9], [-0.42, 0.9]]);
+    head(0, -0.62);
+    shape([[-0.13, -0.74], [-0.13, -0.92], [-0.06, -0.82], [0, -0.96], [0.06, -0.82], [0.13, -0.92], [0.13, -0.74]]);
+    limb([[0.3, -0.3], [0.52, 0.0]], 0.07); limb([[0.58, -0.75], [0.58, 0.9]], 0.035);
+    limb([[-0.3, -0.3], [-0.45, 0.1]], 0.07);
+  } else if (emblem === 'wave') {
+    // the serpent: an arched neck and head, two humps, a fin
+    P([[-0.95, 0.35], [-0.75, 0.05], [-0.5, 0.35], [-0.3, -0.05], [-0.05, 0.35], [0.15, -0.35], [0.3, -0.75], [0.55, -0.85], [0.75, -0.72], [0.62, -0.6], [0.42, -0.55], [0.35, -0.2], [0.28, 0.35]], false);
+    g.lineWidth = 0.13 * u; g.strokeStyle = heavy; g.stroke(); g.lineWidth = Math.max(1.5, u * 0.025); g.strokeStyle = line; g.stroke();
+    shape([[0.05, -0.1], [0.2, -0.5], [0.28, -0.12]]);
+    g.beginPath(); g.arc(0.6 * u, -0.76 * u, 0.025 * u, 0, Math.PI * 2); g.fillStyle = line; g.fill(); g.fillStyle = fill;
+    for (let k = 0; k < 3; k++) { const y = 0.45 + k * 0.18; P(Array.from({ length: 23 }, (_, i) => [-1 + i * 0.09, y + Math.sin(i * 0.9 + k) * 0.05]), false); g.stroke(); }
+  } else if (emblem === 'chain') {
+    shape([[-0.9, 0.9], [-0.7, 0.2], [-0.35, -0.1], [-0.2, 0.35], [-0.35, 0.9]]);          // the rock
+    shape([[0.02, -0.4], [0.24, -0.4], [0.3, 0.85], [-0.04, 0.85]]);                           // her robe
+    head(0.13, -0.56);
+    limb([[0.04, -0.32], [-0.25, -0.62], [-0.45, -0.55]], 0.05); limb([[0.22, -0.32], [0.55, -0.62]], 0.05);
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse((-0.55 - k * 0.09) * u, (-0.52 + k * 0.08) * u, 0.05 * u, 0.03 * u, 0.6, 0, Math.PI * 2); g.stroke(); }
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse((0.65 + k * 0.08) * u, (-0.66 + k * 0.1) * u, 0.05 * u, 0.03 * u, -0.6, 0, Math.PI * 2); g.stroke(); }
+  } else if (emblem === 'sandal') {
+    shape([[-0.7, 0.75], [0.55, 0.72], [0.7, 0.62], [0.6, 0.5], [-0.25, 0.48], [-0.4, 0.2], [-0.62, 0.25]]);   // the sandal
+    for (let k = 0; k < 3; k++) shape([[-0.55, 0.3 - k * 0.04], [-0.95 + k * 0.08, -0.15 - k * 0.12], [-0.6 + k * 0.05, 0.12 - k * 0.06]]);   // its wing
+    P([[0.2, 0.3], [0.3, -0.5], [0.15, -0.85], [0.42, -0.62], [0.38, -0.2], [0.26, 0.3]]); g.fill(); g.stroke();   // the curved blade
+    limb([[0.1, 0.32], [0.38, 0.28]], 0.06);
+  } else if (emblem === 'bow') {
+    shape([[-0.18, -0.35], [0.18, -0.35], [0.26, 0.2], [-0.26, 0.2]]);
+    limb([[-0.12, 0.2], [-0.3, 0.88]], 0.09); limb([[0.12, 0.2], [0.32, 0.88]], 0.09);
+    head(0, -0.52, 0.12);
+    limb([[0.16, -0.3], [0.45, -0.55], [0.55, -0.9]], 0.07);
+    limb([[0.5, -0.65], [0.72, -0.98]], 0.1);                                                    // the club
+    limb([[-0.16, -0.3], [-0.5, -0.4]], 0.07);
+    shape([[-0.5, -0.65], [-0.68, -0.4], [-0.58, -0.05], [-0.45, -0.2], [-0.42, -0.5]]);          // the pelt held out
+    g.beginPath(); g.moveTo(-0.26 * u, 0.02 * u); g.lineTo(0.26 * u, 0.02 * u); g.stroke();          // his belt
+  } else if (emblem === 'sting') {
+    for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse((-0.35 + k * 0.17) * u, 0.3 * u, 0.12 * u, 0.13 * u, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    P([[0.45, 0.3], [0.7, 0.1], [0.8, -0.25], [0.65, -0.55], [0.42, -0.6]], false); g.lineWidth = 0.1 * u; g.strokeStyle = heavy; g.stroke(); g.lineWidth = Math.max(1.5, u * 0.025); g.strokeStyle = line; g.stroke();
+    shape([[0.42, -0.6], [0.3, -0.5], [0.36, -0.72]]);                                         // the sting
+    for (const sgn of [-1, 1]) {
+      limb([[-0.48, 0.3 + sgn * 0.05], [-0.7, 0.3 + sgn * 0.25], [-0.85, 0.3 + sgn * 0.15]], 0.05);
+      shape([[-0.85, 0.3 + sgn * 0.15], [-1.0, 0.3 + sgn * 0.22], [-0.98, 0.3 + sgn * 0.05], [-0.88, 0.3 + sgn * 0.08]]);
+      for (let k = 0; k < 3; k++) limb([[-0.25 + k * 0.17, 0.3 + sgn * 0.12], [-0.2 + k * 0.17, 0.3 + sgn * 0.36]], 0.025);
+    }
+  }
+  g.restore();
+}
 
 /** a Greek key band from x0 to x1 at y, cell size s */
-export function meander(g, x0, x1, y, s, color = BRONZE) {
+function meander(g, x0, x1, y, s, color = BRONZE) {
   g.save(); g.strokeStyle = color; g.lineWidth = Math.max(1, s * 0.16); g.lineJoin = 'miter';
   g.beginPath();
   for (let x = x0; x + s <= x1; x += s) {
@@ -22,7 +85,7 @@ export function meander(g, x0, x1, y, s, color = BRONZE) {
   g.stroke(); g.restore();
 }
 
-/** the scenes that are new with the Orpheus line, in the same drawing language as skybook's */
+/** the scenes of the Orpheus line, in the same drawing language */
 function scene(g, art, cx, cy, u) {
   g.save(); g.translate(cx, cy);
   g.fillStyle = INK; g.strokeStyle = '#e2a273'; g.lineWidth = Math.max(1.2, u * 0.022); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -66,13 +129,13 @@ function scene(g, art, cx, cy, u) {
     g.save(); g.fillStyle = '#f3dca8';
     for (const [x, y, r] of [[-0.62, -0.62, 0.035], [0.66, -0.5, 0.028], [-0.7, 0.3, 0.025], [0.7, 0.42, 0.03], [0.05, -0.82, 0.04]]) { g.beginPath(); g.arc(x * u, y * u, r * u, 0, Math.PI * 2); g.fill(); }
     g.restore();
-  } else if (art === 'lyre') lyre(0, 0, 1.1);
+  }
   g.restore();
 }
 
 /**
  * the chapter's plate on `canvas`: t from 0 to 1 draws it in (the figure's lines last)
- * chapter: { cons, art }; it is drawn whether or not the chapter has been played
+ * chapter: { cons, emblem }
  */
 export function drawPlate(canvas, chapter, t = 1) {
   const g = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
@@ -89,8 +152,8 @@ export function drawPlate(canvas, chapter, t = 1) {
   g.strokeStyle = INK; g.lineWidth = Math.max(2, R * 0.035); g.beginPath(); g.arc(cx, cy, R * 0.97, 0, Math.PI * 2); g.stroke();
   g.save(); g.beginPath(); g.arc(cx, cy, R * 0.93, 0, Math.PI * 2); g.clip();
   g.globalAlpha = Math.min(1, t * 1.6);
-  if (['tortoise', 'lookback', 'starlyre', 'lyre'].includes(chapter.art)) scene(g, chapter.art, cx, cy, R * 0.82);
-  else drawEmblem(g, chapter.art, cx, cy, R * 0.8, 1, BLACK_FIGURE);
+  if (['tortoise', 'lookback', 'starlyre'].includes(chapter.emblem)) scene(g, chapter.emblem, cx, cy, R * 0.82);
+  else drawEmblem(g, chapter.emblem, cx, cy, R * 0.8);
   g.restore();
   // the constellation, in bronze, its real shape
   const def = consById(chapter.cons);

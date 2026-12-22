@@ -21,7 +21,7 @@ không có mạng.
 
 ## Định hướng sản phẩm
 
-- Trải nghiệm chính là cắm trại và ngắm sao. Trò chơi sao (Thiên đồ) là phần phụ.
+- Trải nghiệm chính là cắm trại và ngắm sao. Trò chơi riêng (Thuyền Mây) tách hẳn khỏi thung lũng.
 - Ưu tiên độ chân thực của hoa, núi, nhà gỗ, lều và ánh sáng. Những thứ chủ dự án không chấp nhận:
   khối đa giác lộ mặt, màu phẳng, nhiễu hạt ("vỡ ảnh"). Hoa là chỗ bị soi kỹ nhất: dựng theo cấu tạo
   của cây thật và kiểm tra cận cảnh, không chỉ toàn cảnh.
@@ -41,8 +41,8 @@ không có mạng.
 | `js/home/` | Trong nhà gỗ, ngồi/nằm/nghỉ, pha trà và trang trí, sách trên kệ, mạch truyện, kỷ niệm | đời sống ở trại |
 | `js/animals/` | Bơ, Choco (thân, đầu óc, đồ dùng, bảng tên), người tuyết | |
 | `js/fishing/` | Dữ liệu cá, mô hình, cần câu, thẻ câu, Bách thư cá | |
-| `js/sky/` | Bầu trời tính toán, mục tiêu, kính, mô hình Hệ Mặt Trời, hình chòm sao, thần thoại, trò dệt sao cũ | động cơ thiên văn |
-| `js/atlas/` | Thiên đồ | nơi riêng, xem [`systems/sky.md`](systems/sky.md) |
+| `js/sky/` | Bầu trời tính toán, mục tiêu, kính, mô hình Hệ Mặt Trời, hình chòm sao, thần thoại | động cơ thiên văn |
+| `js/voyage/` | Thuyền Mây | nơi riêng, tải khi mở, xem [`systems/voyage.md`](systems/voyage.md) |
 | `js/observatory/` | Đài thiên văn | nơi riêng |
 | `js/ui/` | Menu, tab sổ tay, kệ sách, tài khoản, album, sổ viết, bản đồ, bảng phím | hộp thoại và bảng |
 | `js/audio/` | Bộ tổng hợp âm thanh và vĩ cầm | |
@@ -61,7 +61,7 @@ export. Nhờ vậy, chuyển file mà sót import thì biết ngay, chưa cần
 | Mảng | Module |
 |---|---|
 | Khởi động | `boot.js` (xem nhanh bản trên mây), `main.js` (nối mọi phần, vòng lặp khung hình) |
-| Tách từ `main.js` | `app/party.js` (đi cùng bạn), `compass.js`, `skylabels.js`, `collision.js`, `stroll.js` (dạo vườn), `notes.js`, `skyplaces.js` (thung lũng nhường chỗ cho Thiên đồ và Đài thiên văn), `quality.js` (mức chất lượng), `meteors.js` |
+| Tách từ `main.js` | `app/party.js` (đi cùng bạn), `compass.js`, `skylabels.js`, `collision.js`, `stroll.js` (dạo vườn), `notes.js`, `skyplaces.js` (thung lũng nhường chỗ cho Thuyền Mây và Đài thiên văn), `quality.js` (mức chất lượng), `meteors.js` |
 | Đồng hồ và thế giới | `core/seasons.js` (`WorldClock`), `world/weather.js`, `core/layout.js` (toạ độ), `world/world.js` (địa hình, suối, trại, lều) |
 | Hình | `main.js` (renderer, chuỗi hậu kỳ), `shaders/*`, `world/flora.js`, `world/world.js`, `home/cabinroom.js`, `world/movers.js` |
 | Camera và di chuyển | `main.js` (đi bộ, chỗ ngồi, tư thế, lấy nét), `core/controls.js` (phím, tốc độ kéo, đảo trục) |
@@ -71,7 +71,7 @@ export. Nhờ vậy, chuyển file mà sót import thì biết ngay, chưa cần
 | Âm thanh | `audio/audio.js` (master, bus thiên nhiên, bus nhạc), `audio/music.js` (vĩ cầm, bộ xếp câu nhạc) |
 | Lưu giữ | `core/store.js` (bản lưu), `core/idb.js` (IndexedDB), `core/cloud.js` (bản trên Supabase, tài khoản) |
 | Chơi chung | `core/net.js` (phòng WebRTC, giao thức v1) |
-| Nơi riêng | `atlas/` (Thiên đồ), `observatory/` (Đài thiên văn). Khi một nơi đang mở, vòng khung hình của thung lũng dừng ngay đầu |
+| Nơi riêng | `voyage/` (Thuyền Mây), `observatory/` (Đài thiên văn). Khi một nơi đang mở, vòng khung hình của thung lũng dừng ngay đầu |
 
 `main.js` vẫn là file lớn nhất (khoảng 4200 dòng). Phần mới đều nằm trong module riêng và được nối
 từ `main.js` qua một object ngữ cảnh nhỏ. Các phần cũ (camera, đi bộ, chỗ ngồi, giao diện đi cùng bạn)

@@ -5,12 +5,12 @@
 // Distances, as read on Wikipedia on 29 Nov 2026 (light years). Where the star's own page gives a
 // measured value with its uncertainty, that is used and shown with an error bar; where only the
 // list page gives a value (no uncertainty, no reference), it is shown as such. No distance is made up.
-import { consById } from '../atlas/data.js';
+import { consById } from '../sky/constellations.js';
 
 const DEG = Math.PI / 180;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const W = (t) => `https://en.wikipedia.org/wiki/${t}`;
-// per constellation, in game.js's star order: [name, ly, minus, plus, source]
+// per constellation, in constellations.js's star order: [name, ly, minus, plus, source]
 export const DIST = {
   ori: { src: W('List_of_stars_in_Orion'), stars: [
     ['Betelgeuse', 548, 140, 90, 'trang Betelgeuse: 408–548 năm ánh sáng (+90/−49), Joyce và cộng sự 2020; Gaia không đo được vì sao quá sáng'],

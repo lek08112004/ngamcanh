@@ -1,6 +1,6 @@
 // The constellation figures: real star positions (J2000, checked against Wikipedia) and the lines
-// that join them. Data only (no three.js), shared by the valley's overlay (game.js), Thiên đồ
-// (atlas/), the telescope, the observatory and the journal.
+// that join them. Data only (no three.js), shared by the valley's overlay (figures.js), Thuyền Mây
+// (voyage/), the telescope, the observatory and the journal.
 const DEG = Math.PI / 180;
 // Star positions: [right ascension (hours), declination (degrees)]
 export const CONSTELLATIONS = [
@@ -49,8 +49,7 @@ export const CONSTELLATIONS = [
 ];
 
 // The constellations of the myth chapters only (myths.js). They are kept out of CONSTELLATIONS so
-// that the labels, the journal's seven stories, the keepsakes and the classic weave order stay as
-// they were. Positions checked against Wikipedia (J2000).
+// that the labels, the journal's seven stories, stay as they were. Positions checked against Wikipedia (J2000).
 export const MYTH_CONS = [
   {
     id: 'cep', name: 'Tiên Vương', latin: 'Cepheus', myth: true,
@@ -74,28 +73,42 @@ export const MYTH_CONS = [
   },
 ];
 
-// The order the sky is woven in, simplest first: a five-star chain, then the shapes with a
-// loop, then the big ones with many branches. CONSTELLATIONS keeps its own order (the labels
-// and the journal use it); only the game walks this list.
-export const WEAVE_ORDER = ['cas', 'cyg', 'lyr', 'uma', 'sco', 'ori', 'leo'];
-// What each step up takes away. `stage` counts every constellation woven in the game, across
-// visits (saved), so the difficulty climbs with you and not with the session:
-//   0-1  faint guide lines show the whole figure, the next good star glows gold
-//   2-3  no guide lines: you must know the shape (the gold hint stays)
-//   3+   a weave tolerates a few wrong strokes (a star not joined to one already lit); one
-//        too many and the threads come loose and the figure must be begun again
-//   4+   no gold hint
-//   5+   dawn is coming: finish before the sky pales for the full bonus
-//   7+   (second round of the sky) unlit stars only show near the firefly; fewer slips allowed
-export function weaveRules(stage) {
-  return {
-    guides: stage < 2,
-    beckon: stage < 4,
-    slips: stage < 3 ? Infinity : stage < 7 ? 3 : 2,
-    dawn: stage < 5 ? 0 : Math.max(55, 100 - 6 * (stage - 5)),
-    hidden: stage >= 7,
-    dust: Math.max(0, Math.min(4, Math.floor(stage / 2))),
-  };
+// rounded visual magnitudes of the figures' stars, in the order the figures list them (Wikipedia, Nov 2026)
+export const MAGS = {
+  uma: [1.8, 2.4, 2.4, 3.3, 1.8, 2.2, 1.9],
+  cas: [2.2, 2.3, 2.2, 2.7, 3.4],
+  ori: [0.5, 1.6, 1.8, 1.7, 2.2, 2.1, 0.1],
+  cyg: [1.3, 2.2, 3.1, 2.5, 2.9],
+  lyr: [0.0, 4.3, 3.5, 3.3, 4.3],
+  leo: [1.4, 3.5, 2.0, 3.4, 3.9, 3.0, 2.6, 2.1, 3.3],
+  sco: [2.6, 2.3, 2.9, 1.0, 2.3, 3.0, 1.9, 1.6],
+  cep: [2.5, 3.2, 3.2, 3.5, 3.4],
+  and: [2.1, 3.3, 2.1, 2.1, 3.9, 4.5],
+  per: [3.8, 2.9, 1.8, 3.0, 2.9, 2.9, 2.1],
+  cet: [2.5, 3.5, 4.1, 3.0, 3.7, 3.5, 2.0, 3.6, 3.4, 3.6],
+};
+// the names of the stars that serve as landmarks and a few others
+export const NAMES = {
+  uma: ['Dubhe', 'Merak', 'Phecda', 'Megrez', 'Alioth', 'Mizar', 'Alkaid'],
+  cas: ['Schedar', 'Caph', 'γ Cas', 'Ruchbah', 'Segin'],
+  ori: ['Betelgeuse', 'Bellatrix', 'Alnitak', 'Alnilam', 'Mintaka', 'Saiph', 'Rigel'],
+  cyg: ['Deneb', 'Sadr', 'Albireo', 'Gienah', 'δ Cyg'],
+  lyr: ['Vega', 'ζ Lyr', 'Sheliak', 'Sulafat', 'δ Lyr'],
+  leo: ['Regulus', 'η Leo', 'Algieba', 'Adhafera', 'Rasalas', 'ε Leo', 'Zosma', 'Denebola', 'Chertan'],
+  sco: ['Acrab', 'Dschubba', 'π Sco', 'Antares', 'ε Sco', 'μ Sco', 'Sargas', 'Shaula'],
+  cep: ['Alderamin', 'Alfirk', 'Errai', 'ι Cep', 'ζ Cep'],
+  and: ['Alpheratz', 'δ And', 'Mirach', 'Almach', 'μ And', 'ν And'],
+  per: ['η Per', 'γ Per', 'Mirfak', 'δ Per', 'ε Per', 'ζ Per', 'Algol'],
+  cet: ['Menkar', 'γ Cet', 'δ Cet', 'Mira', 'ζ Cet', 'τ Cet', 'Diphda', 'ι Cet', 'η Cet', 'θ Cet'],
+};
+
+export const allCons = () => [...CONSTELLATIONS, ...MYTH_CONS];
+export const consById = (id) => allCons().find((c) => c.id === id);
+
+/** every star of a figure as { id, name, ra, dec, mag } */
+export function starsOf(cid) {
+  const c = consById(cid);
+  return c.stars.map(([ra, dec], k) => ({ id: `${cid}${k}`, name: (NAMES[cid] || [])[k] || `${c.latin} ${k + 1}`, ra, dec, mag: (MAGS[cid] || [])[k] ?? 3.5, cons: cid, k }));
 }
 
 // Project each constellation onto a local tangent plane, normalised to a unit box.

@@ -211,7 +211,7 @@ function createConflictDialog(ctx, say) {
     const c = el('div', 'sync-col');
     c.append(el('b', '', head), el('span', '', `Thay đổi lần cuối: ${when(s.t)}${at ? ` · gửi lên lúc ${when(Date.parse(at))}` : ''}`));
     const ul = el('ul');
-    for (const [k, v] of [['Hoa đã ép', s.flowers], ['Trang "Một ngày ở trại"', s.days], ['Chòm sao đã dệt', s.woven], ['Loài cá đã câu', s.fish], ['Mục tiêu đã ngắm qua kính', s.sky], ['Ghi chú bên bàn', s.notes], ['Độ thân với Choco', s.bond]]) ul.append(el('li', '', `${k}: ${v}`));
+    for (const [k, v] of [['Hoa đã ép', s.flowers], ['Trang "Một ngày ở trại"', s.days], ['Chòm sao đã khâu', s.woven], ['Loài cá đã câu', s.fish], ['Mục tiêu đã ngắm qua kính', s.sky], ['Ghi chú bên bàn', s.notes], ['Độ thân với Choco', s.bond]]) ul.append(el('li', '', `${k}: ${v}`));
     c.append(ul);
     return c;
   };

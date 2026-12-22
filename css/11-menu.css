@@ -128,9 +128,8 @@
 .q-btn:focus-visible { outline: 2px solid var(--m-gold); outline-offset: 2px; }
 .q-sub { font-size: 10.5px; color: var(--m-dim); }
 .q-btn[aria-expanded="true"] .q-sub, body.menu-open #qExplore .q-sub { color: var(--m-mint-ink); }
-/* the old dock is only a store for the controls now; the mode switch only shows in the star game */
+/* the old dock is only a store for the controls now */
 #dock { display: none !important; }
-body.view .controls .seg { display: none; }
 body.menu-open #actBtn, body.menu-open #upBtn, body.menu-open #fireBtn, body.menu-open .pet-tag, body.menu-open #stick, body.menu-open .cat-menu, body.menu-open #toast { visibility: hidden; }
 body.zen .menu, body.zen .m-pop { display: none; }
 body.ui-zoomed #journal .journal-card, body.ui-zoomed #book, body.ui-zoomed .catch-card, body.ui-zoomed .fish-hud, body.ui-zoomed #story, body.ui-zoomed #actBtn, body.ui-zoomed #upBtn, body.ui-zoomed .m-pop { zoom: var(--ui-zoom); }

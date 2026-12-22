@@ -249,6 +249,15 @@ void main(){
   if (t >= tMax || a > 0.97) break;
   if (hit == 1 || !out_) { acc += (1.0 - a) * body * 0.96; a = 1.0; break; }        // nothing in the way: the cloud goes on down
   }
+  // at the very edge the sea dissolves into the air: crests there come and go by whole rows of pixels
+  { float k = mix(1.0, smoothstep(0.004, -0.007, rd.y), smoothstep(350.0, 1100.0, t1)); acc *= k; a *= k; }
+  // mist lies against the foot of whatever stands far off, where rays this flat find the cloud only by rows
+  if (tMax < 5000.0 && a < 0.98) {
+    vec3 s = uEye + rd * tMax;
+    float m = smoothstep(70.0, 240.0, tMax) * (1.0 - smoothstep(0.0, 3.0 + tMax * 0.014, s.y - swell(s.xz) - 0.5));
+    if (a <= 0.0) t1 = tMax;
+    acc += (1.0 - a) * m * wash(uAmb * 0.62 + uSunCol * 0.36, lampAt(s).x); a += (1.0 - a) * m;
+  }
   if (a <= 0.0) { gl_FragColor = vec4(0.0); return; }
   vec3 col = a > 0.001 ? acc / a : body;
   gl_FragColor = vec4(inAir(col, rd, t1) * a, a);

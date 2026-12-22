@@ -3,41 +3,29 @@
 <head>
 <meta charset="utf-8">
 <title>Voyage lab</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}canvas{display:block;width:100%;height:100%}</style>
+<link rel="stylesheet" href="../../css/14-voyage.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}canvas#scene{display:block;width:100%;height:100%}</style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.min.js"}}</script>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="scene"></canvas>
 <script type="module">
-// The look of the cloud sea without the valley: ?r=region&q=medium&x=&z=&yaw=&cam=dist,height,look-ahead,turn&lit=A,F&t=s
+// Thuyền Mây without the valley round it: ?q=low|medium|high. The save is a throwaway; every region
+// is open. `voyage.debug` drives it (go, tp, light, run). For looking at the game and timing it.
 import * as THREE from 'three';
-import { createView } from '../../js/voyage/view.js';
-import { buildWorld } from '../../js/voyage/world.js';
-import { createBoat } from '../../js/voyage/boat.js';
-import { cloudH, newBoat, stepBoat } from '../../js/voyage/sail.js';
-import { REGIONS } from '../../js/voyage/data.js';
-import { paint } from '../../js/voyage/light.js';
-const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
-const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), powerPreference: 'high-performance' });
-r.setSize(innerWidth, innerHeight, false);
-const R = REGIONS[num('r', 0)], tier = q.get('q') || 'medium', V = createView(r, tier), W = buildWorld(R, V.U, tier), B = createBoat(V.U);
-V.scene.add(W.scene, B.group); V.glow.add(W.glow); paint(V, R);
-const lit = (q.get('lit') || '').split(',').filter(Boolean), b = newBoat(num('x', 30), num('z', -60), num('yaw', 0) * Math.PI / 180), [cd, ch, cl, ct] = (q.get('cam') || '15,5.5,8,0').split(',').map(Number);
-b.trim = 0.6; b.u = 13; let t = num('t', 20); b.y = cloudH(b.x, b.z, [...R.sea, t]);
-const env = () => ({ R, sea: [...R.sea, t], t, turned: {}, relaxed: true, ups: { sail: 0, keel: 0, wings: 0 }, rocks: W.rocks });
-W.lampsShown(['dock', ...lit].map((id) => [W.flames[id][0], W.flames[id][2], id === 'dock' ? 130 : 230, 1])); for (const id of ['dock', ...lit]) W.glass(id, 1);
-for (let i = 1; i < lit.length; i++) W.link(lit[i - 1] + lit[i], lit[i - 1], lit[i]);
-const times = []; let last = performance.now(), n = 0;
-function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (n > 20) times.push(dt * 1000);
-  if (!q.has('still') || n < 1) for (let i = 0; i < 2; i++) { t += dt / 2; stepBoat(b, { turn: num('turn', 0), trim: 0 }, env(), Math.max(1e-4, dt / 2)); }
-  V.U.uTime.value = t; V.U.uSea.value.set(...R.sea, t); V.U.uBoat.value.set(b.x, b.z, b.yaw, 1); B.pose(b, b.y, 1, dt, t); W.nearRocks(b.x, b.z);
-  W.begin(); for (const id of ['dock', ...lit]) W.point(...W.flames[id], 2.2, 1.1, 0.4, 9);
-  const L = B.lantern.clone().applyMatrix4(B.group.matrixWorld); W.point(L.x, L.y, L.z, 1.6, 0.8, 0.3, 2.4); W.end();
-  const a = b.yaw + ct * Math.PI / 180; V.camera.position.set(b.x - Math.sin(a) * cd, b.y + ch, b.z + Math.cos(a) * cd); V.camera.lookAt(b.x + Math.sin(a) * cl, b.y + 2.6, b.z - Math.cos(a) * cl);
-  V.render(); n++; window.lab = { n, b, times, info: { ...r.info.render }, median: () => [...times].sort((x, y) => x - y)[times.length >> 1] };
-}
-V.warm().then(() => requestAnimationFrame(frame));
+import { createVoyage } from '../../js/voyage/voyage.js';
+const q = new URLSearchParams(location.search), kept = { voyage: { intro: true, great: ['mist', 'bells', 'pillars', 'mirror', 'whirl', 'aurora'] }, game: { woven: ['uma', 'cas'] } };
+const store = { get(p, d) { const [t, f] = p.split('.'), v = kept[t] && kept[t][f]; return v === undefined ? d : v; }, set(p, v) { const [t, f] = p.split('.'); (kept[t] ||= {})[f] = v; } };
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), powerPreference: 'high-performance' });
+renderer.setSize(innerWidth, innerHeight, false);
+const nothing = () => {}, audio = new Proxy({}, { get: (_, k) => (k === 'ctx' ? null : nothing) });
+const v = createVoyage({ renderer, tier: () => q.get('q') || 'medium', store, audio, reduced: false, translate: (k) => k, note: nothing, onLamp: nothing, onWoven: nothing, onDone: nothing, onClose: nothing });
+addEventListener('keydown', (e) => v.key(e, true)); addEventListener('keyup', (e) => v.key(e, false));
+const times = []; let last = performance.now();
+function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (v.active) { v.update(Math.min(0.05, ms / 1000)); times.push(ms); } }
+requestAnimationFrame(frame);
+window.lab = { v, d: v.debug, kept, times, median: () => { const a = times.splice(0).sort((x, y) => x - y); return a[a.length >> 1]; } };
+v.open();
 </script>
 </body>
 </html>

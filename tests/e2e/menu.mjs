@@ -9,10 +9,10 @@ export default async function menuCheck() {
     await b.waitFor('window.__av && __av.started()', 60000, 'the scene to start');
     await sleep(1500);
     // the inventory: every control of the old dock and HUD is inside the menu or its popovers now
-    const ids = ['timeSlider', 'autoDay', 'seasonChips', 'moods', 'timelapse', 'conBtn', 'lampBtn', 'qualityChips', 'priorityChips', 'lensBtn', 'bloomBtn', 'swayBtn', 'tourBtn', 'volume', 'dockMute', 'optFish', 'optScope', 'optWeave', 'tagBtn', 'cloudStatus', 'telemetryBtn', 'resetPic', 'resetSound', 'resetHelp', 'storyCardBtn'];
+    const ids = ['timeSlider', 'autoDay', 'seasonChips', 'moods', 'timelapse', 'conBtn', 'lampBtn', 'qualityChips', 'priorityChips', 'lensBtn', 'bloomBtn', 'swayBtn', 'tourBtn', 'volume', 'dockMute', 'optFish', 'optScope', 'tagBtn', 'cloudStatus', 'telemetryBtn', 'resetPic', 'resetSound', 'resetHelp', 'storyCardBtn'];
     const where = await b.eval(`(${JSON.stringify(ids)}).map((id) => { const e = document.getElementById(id); return id + ':' + (e ? (e.closest('#menu') ? 'menu' : e.closest('.m-pop') ? 'pop' : 'other') : 'missing'); })`);
     check(where.every((w) => /:(menu|pop)$/.test(w)), `every old setting lives in the menu or a popover (${where.filter((w) => !/:(menu|pop)$/.test(w)).join(', ') || 'all there'})`);
-    check(await b.eval(`['qTime', 'qJournal', 'qExplore', 'qFriends', 'qMore', 'soundBtn', 'fsBtn', 'hideBtn', 'segPlay', 'segView'].every((id) => document.getElementById(id))`), 'the quick bar\'s five entries and the corner buttons are all there');
+    check(await b.eval(`['qTime', 'qJournal', 'qExplore', 'qFriends', 'qMore', 'soundBtn', 'fsBtn', 'hideBtn'].every((id) => document.getElementById(id))`), 'the quick bar\'s five entries and the corner buttons are all there');
     // a moved control still works where it is now
     const lens0 = await b.eval(`__av.store.get('settings.lens')`);
     await b.eval(`document.getElementById('qMore').click()`); await sleep(300);

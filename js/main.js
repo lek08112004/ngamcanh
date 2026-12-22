@@ -22,10 +22,12 @@ import { fixedObstacles, settleStep } from './app/collision.js';
 import { createStroll } from './app/stroll.js';
 import { createNotes } from './app/notes.js';
 import { createSkyPlaces } from './app/skyplaces.js';
-import { tiersFor, detectTier, pixelRange, isCoarse, isLowPower } from './app/quality.js';
+import { tiersFor, detectTier, pixelRange, isCoarse } from './app/quality.js';
 import { createMeteors } from './app/meteors.js';
 import { Soundscape } from './audio/audio.js';
-import { StardustGame, CONSTELLATIONS, WEAVE_ORDER } from './sky/game.js';
+import { CONSTELLATIONS, consById } from './sky/constellations.js';
+import { createFigures } from './sky/figures.js';
+import { mythLine } from './sky/myths.js';
 import { LORE, THREADS, SEASON_SKY, starOfFlower } from './sky/lore.js';
 import { Story, CHAPTERS, FLOWERS } from './home/story.js';
 import { store } from './core/store.js';
@@ -68,7 +70,6 @@ import { menuContent } from './ui/menucontent.js';
 import { createTrail } from './world/trail.js';
 import { createFishCamps } from './world/fishcamp.js';
 import { createRiver } from './world/river.js';
-import { lineById as atlasLine } from './atlas/data.js';
 
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -86,7 +87,6 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // the image stays sharp; if frames drop, detail is shed step by step (see adaptQuality).
 // (js/app/quality.js: the tiers, detection, the pixel budget)
 const coarse = isCoarse();
-const lowPower = isLowPower();
 const dpr = window.devicePixelRatio || 1;
 let qualityChoice = store.get('settings.quality', 'auto');
 if (!['auto', 'low', 'medium', 'high'].includes(qualityChoice)) qualityChoice = 'auto';
@@ -528,26 +528,9 @@ function mergeOutput(on) {
   finalPass.material.needsUpdate = true;
 }
 
-/* ------------------------------------------------------------ audio + game */
+/* ------------------------------------------------------------ audio and the figures of the sky */
 const audio = new Soundscape();
-const game = new StardustGame({
-  scene, camera, audio,
-  pixelRatio: shared.uPixelRatio,
-  pitchDeg: PITCH_DEG,
-  lowPower,
-});
-
-// ?debug=1&stage=N: start the star game N constellations in, as if they had been woven (not saved)
-if (query.has('debug') && query.has('stage')) {
-  const n = clamp(Math.floor(Number(query.get('stage')) || 0), 0, 60);
-  game.stage = n; game.cycle = Math.floor(n / WEAVE_ORDER.length); game.index = n % WEAVE_ORDER.length;
-  for (let i = 0; i < Math.min(n, WEAVE_ORDER.length); i++) game.woven.add(WEAVE_ORDER[i]);
-}
-/* ------------------------------------------------------------ (no keepsake stars) */
-// The star game used to leave a star on the valley's sky above every figure woven. The game is a
-// place of its own now (atlas/) and nothing it does is drawn on the valley's sky; the hook stays
-// because the old game still calls it.
-function syncKeepsakes() {}
+const figures = createFigures({ scene, camera, pixelRatio: shared.uPixelRatio, pitchDeg: PITCH_DEG });
 
 /* --------------------------------------------------------- camera / viewing */
 let baseFov = 50;
@@ -803,9 +786,7 @@ function resize() {
   lensPass.uniforms.uTexel.value.set(1 / (w * pixelRatio), 1 / (h * pixelRatio));
   lensPass.uniforms.uMaxBlur.value = 9 * pixelRatio * (h / 1080);
   finalPass.uniforms.uTexel.value.set(1 / (w * pixelRatio), 1 / (h * pixelRatio));
-  game.baseFov = baseFov;
-  game.layout();
-  syncKeepsakes();
+  figures.layout(baseFov);
 }
 addEventListener('resize', resize);
 // The window moved to a screen with another pixel density (or the browser zoom changed it): the
@@ -840,7 +821,6 @@ let lastMove = performance.now();
 function setPointer(e) {
   pointer.x = (e.clientX / innerWidth) * 2 - 1;
   pointer.y = -((e.clientY / innerHeight) * 2 - 1);
-  pointer.touch = e.pointerType === 'touch';
 }
 addEventListener('pointermove', (e) => {
   setPointer(e);
@@ -899,9 +879,9 @@ canvas.addEventListener('wheel', (e) => {
 
 /* ----------------------------------------------------------------- meteors */
 // (js/app/meteors.js)
-const meteors = createMeteors({ skyMat, audio, game, uDay, view });
+const meteors = createMeteors({ skyMat, audio, uDay, view });
 const meteor = meteors.meteor;
-function updateMeteor(dt) { meteors.update(dt, mode); }
+function updateMeteor(dt) { meteors.update(dt); }
 
 /* ------------------------------------------------------------- the seasons */
 // What grows, what colour the trees are, whether it snows. `w` is the season blend.
@@ -991,7 +971,7 @@ function ridgeFor(sx, sz, out) {
 }
 let eyeAdapt = 1;                 // exposure the eye has adapted to (applyDay)
 function applyDay(dt) {
-  clock.hold = mode === 'play' || scope.active || orreryOpen() || atlas.active || obsv.active;   // the star game, the telescope and the model keep the hour
+  clock.hold = scope.active || orreryOpen() || voyage.active || obsv.active;   // the telescope, the model and the places of their own keep the hour
   clock.update(dt);
   weather.update(dt, clock.seasonIndex, clock.hold);
   if (query.has('debug') && query.get('weather') && weather.left < 1e6) weather.left = 1e9;   // (a pinned test weather stays)
@@ -1135,10 +1115,8 @@ function applyDay(dt) {
 // The fire is not a lamp that burns for ever. It burns down over a few minutes and goes out;
 // feeding it takes wood you carry (up to four sticks, picked up by walking past the woodpile
 // beside the tent), and you have to be near it. Once it is out it has to be kindled again.
-// In the star game the fire is only a source of stardust, so there it never runs out.
 const FIRE_REACH = 12, WOOD_MAX = 4, WOODPILE = { x: 7.1, z: -5.4 };
 const fire = { level: 0.5, cooldown: 0, told: false, lastAudio: -1, wood: 3, label: '' };
-const _fireDir = new THREE.Vector3();
 const _proj = new THREE.Vector3();
 const fireBtn = $('fireBtn');
 function stoke(remote) {
@@ -1172,11 +1150,7 @@ function stoke(remote) {
   fireBtn.classList.remove('pop');
   void fireBtn.offsetWidth;
   fireBtn.classList.add('pop');
-  if (mode === 'play') {
-    _fireDir.copy(camp.firePos).sub(camera.position).normalize();
-    game.releaseEmbers(_fireDir, 3);
-    if (!fire.told) { fire.told = true; toast('Tàn lửa bay lên hoá thành bụi sao — hãy đón lấy'); }
-  } else if (!fire.told && !out) {
+  if (!fire.told && !out) {
     fire.told = true;
     toast(`Lửa bùng lên ấm áp. Còn ${fire.wood} thanh củi trong tay; lửa sẽ tàn dần nếu không ai trông`);
   }
@@ -1192,19 +1166,15 @@ canvas.addEventListener('pointerup', (e) => {
 
 /* ---------------------------------------------------------------------- UI */
 const ui = {
-  score: $('score'), best: $('best'), combo: $('combo'), mult: $('mult'),
-  comboBar: $('comboBar'), pips: $('pips'), conName: $('conName'), conLatin: $('conLatin'),
-  conDots: $('conDots'), hint: $('hint'), toast: $('toast'), status: $('status'),
+  toast: $('toast'),
   volume: $('volume'), soundBtn: $('soundBtn'), moods: $('moods'), timelapse: $('timelapse'),
 };
-let mode = 'intro';           // intro | play | view
+let mode = 'intro';           // intro | view
 let zen = false;
 let started = false;
 let showCons = false;
 let timelapse = 0;
 let toastTimer = 0;
-let lastScore = -1;
-let lastStatus = '';
 let wantPhoto = false;
 let shadowStale = false;      // the shadow map was just redrawn: its matrix must be handed to the shaders
 let focusHit = 40;            // how far along the view ray the ground (or a flower) is
@@ -1227,7 +1197,7 @@ function starHint() {
   const left = CONSTELLATIONS.find((c) => !story.seen.has(c.id));
   return left ? left.id : '';
 }
-const consName = (id) => { const c = CONSTELLATIONS.find((x) => x.id === id) || (typeof game !== 'undefined' && game.byId(id) ? game.byId(id).def : null); return c ? c.name : id; };
+const consName = (id) => { const c = consById(id); return c ? c.name : id; };
 const flowerName = (id) => (FLOWERS.find((f) => f.id === id) || { name: id }).name;
 function renderStory(turned) {
   const ch = story.current;
@@ -1256,10 +1226,21 @@ story.onPage = (ch, all) => {
 $('storyFold').addEventListener('click', () => { story.folded = !story.folded; story.save(); renderStory(false); });
 renderStory(false);
 
+// what the diary keeps of Thuyền Mây, once per region (v:<region>)
+const VOYAGE_LOG = {
+  mist: 'Thả thuyền lên biển mây, thắp ngọn đèn lớn ở Vịnh Sương Sớm. Sương tan, thấy cả một vùng đá nổi.',
+  bells: 'Nghe chuông mà lái qua Quần đảo Chuông Gió, thắp xong ngọn đèn lớn thứ hai.',
+  pillars: 'Nối đèn vòng qua từng cột đá trong Rừng Cột Đá, tới tận ngọn đèn lớn.',
+  mirror: 'Thắp những cặp đèn đôi trên Hồ Gương, trời và mây soi vào nhau.',
+  whirl: 'Đi theo chiều cơn bão ngủ ở Vực Gió Xoáy mà lên tới ngọn đèn lớn.',
+  aurora: 'Thuận dòng sáng qua Biển Cực Quang. Đủ sáu ngọn đèn lớn.',
+  last: 'Thắp ngọn hải đăng đầu tiên. Trong buồng đèn còn một cuốn sổ và một trang để trắng.',
+};
 /* the camp diary: short ids in the save, written out here */
 function logText(id) {
   const [k, v] = id.split(':');
-  if (k === 'w') return ['Một đêm dệt sao', `Dệt trọn chòm ${consName(v)}. Một ngôi sao mới sáng lại mãi trên trời trại, ngay phía trên chòm ấy.`];
+  if (k === 'w') return ['Kim và chỉ', `Khâu trọn chòm ${consName(v)}, từng ngôi sao một, như ông Kim ngày trước.`];
+  if (k === 'v') return VOYAGE_LOG[v] ? ['Thuyền Mây', VOYAGE_LOG[v]] : ['', id];
   if (k === 'p') return ['Sổ hoa', `Ép một cành ${flowerName(v).toLowerCase()} vào sổ, kẹp giữa hai trang giấy.`];
   if (k === 'f') return ['Sổ hoa', `Sổ hoa đã có ${v} loài.${v === String(FLOWERS.length) ? ' Đủ cả bốn mùa của thung lũng.' : ''}`];
   if (k === 't') return ['Sợi chỉ', `Tìm ra sợi chỉ nối ${flowerName(THREADS[v].flower).toLowerCase()} dưới đất với chòm ${consName(v)} trên trời.`];
@@ -1275,7 +1256,7 @@ function logText(id) {
   if (k === 'n') return ['Mầm', 'Ghé chào Mầm, người tuyết nhỏ giữ ghế đọc sách dưới gốc anh đào. Nó xin được nghe đọc ké một trang.'];
   if (k === 'h') return ['Trà bên lửa', `Ngồi trên khúc gỗ bên lửa trại pha một ấm trà giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'trại'}, chờ nước reo rồi rót ra chén.`];
   if (k === 'x') return ['Ghế bập bênh', `Ngồi ghế bập bênh bên lò sưởi trong nhà gỗ giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'năm'}, nghe củi tí tách.`];
-  if (k === 'y') { const m = /^([a-z]+)(\d+)$/.exec(v || ''); const line = m && atlasLine(m[1]); const c = line && line.chapters[Number(m[2])]; return c ? ['Thiên đồ', `Chơi xong chương “${c.title}” của tuyến ${line.vi}.`] : ['', id]; }
+  if (k === 'y') { const m = /^([a-z]+)(\d+)$/.exec(v || ''); const line = m && mythLine(m[1]); const c = line && line.chapters[Number(m[2])]; return c ? ['Thần thoại', `Đi hết chương “${c.title}” trong chuyện ${line.vi}.`] : ['', id]; }
   if (k === 'o') { const t = TARGETS.find((x) => x.id === v); return t ? ['Kính thiên văn', `Lần đầu ngắm ${t.vi} qua kính trên đồi sau trại.`] : ['', id]; }
   if (k === 'a') { const f = fishById(v); return f ? ['Câu cá', `Lần đầu câu được ${f.vi.toLowerCase()} (${f.sci}). Ngắm một lúc cho nhớ hình dáng.`] : ['', id]; }
   if (k === 'g') { const f = fishById(v); return f ? ['Bữa bên lửa', `Nướng ${f.vi.toLowerCase()} tự câu trên que cành tươi bên lửa trại, ăn lúc còn bốc khói.`] : ['', id]; }
@@ -1286,7 +1267,7 @@ function logText(id) {
 /** a flower pressed and its constellation picked out (or woven): the thread between them shows */
 function checkThreads() {
   for (const [cid, t] of Object.entries(THREADS)) {
-    if (story.flowers.has(t.flower) && (story.seen.has(cid) || game.woven.has(cid)) && story.note(`t:${cid}`)) {
+    if (story.flowers.has(t.flower) && (story.seen.has(cid) || figures.woven.has(cid)) && story.note(`t:${cid}`)) {
       setTimeout(() => toast(`Sợi chỉ mới: ${flowerName(t.flower)} ↔ chòm ${consName(cid)}. Đọc trong Sổ tay (J)`), 3800);
     }
   }
@@ -1314,7 +1295,7 @@ function readingFor() {
   // something from the book on the table: a tale of a flower you pressed or a sky you wove
   const pool = [];
   for (const id of story.flowers) { const f = FLOWERS.find((x) => x.id === id); if (f) for (const t of f.tales) pool.push([f.name, t]); }
-  for (const id of game.woven) if (LORE[id] && LORE[id].deep) pool.push([`chòm ${consName(id)}`, LORE[id].deep]);
+  for (const id of figures.woven) if (LORE[id] && LORE[id].deep) pool.push([`chòm ${consName(id)}`, LORE[id].deep]);
   if (!pool.length) return '';
   const [who, t] = pool[Math.floor(Math.random() * pool.length)];
   const cut = t.length > 260 ? `${t.slice(0, t.lastIndexOf(' ', 250))}…` : t;
@@ -1696,7 +1677,7 @@ function getUp(was, quiet) {
   if (REDUCED) { walker.eye = 1.6; camTarget.set(x, room.floorY + 1.6, z); camBase.copy(camTarget); view.yaw = view.yawT; view.pitch = view.pitchT; }
   if (!quiet) toast(UP_LINES[was] || 'Bạn đứng dậy');
 }
-/** get up; quiet: no line about it (a door, the star game) */
+/** get up; quiet: no line about it (a door) */
 function endPastime(quiet) {
   if (!pastime.kind) return;
   const was = pastime.kind;
@@ -2103,13 +2084,13 @@ function shelfCtx() {
   const word = SEASONS[si].name.replace('Mùa ', '').toLowerCase();
   return {
     FLOWERS, CONS: CONSTELLATIONS, LORE, THREADS, flowerName, logText,
-    pressed: story.flowers, seen: story.seen, woven: game.woven, log: story.log, done: story.done,
+    pressed: story.flowers, seen: story.seen, woven: figures.woven, log: story.log, done: story.done,
     inSeason: FLOWERS.filter((f) => f.season.toLowerCase().includes(word)),
   };
 }
 // the shelf and the page (shelfui.js): drawing, turning, bookmarks; opening and closing stay here
 const shelf = createShelfUI({ $, store, audio, note: (id) => story.note(id), shelfCtx });
-const { book, bookOf, renderShelf, showShelf, openVolume, turnPage, paintPaper } = shelf;
+const { book, bookOf, renderShelf, showShelf, openVolume, turnPage, jumpPage, paintPaper } = shelf;
 // Private full books live in private/ (git-ignored: never committed or deployed). When
 // the folder is there, its book joins the shelf; when it is not (any public copy), nothing happens.
 import('../private/money/book.js').then(({ default: b }) => {
@@ -2484,7 +2465,7 @@ function updateStory(step) {
   if (nightNow && meteor.active && meteor.head.dot(_fwd) > 0.86) story.mark('meteor');
   // picking out a constellation: hold its middle near the centre of the view
   if (nightNow) {
-    for (const c of game.cons) {
+    for (const c of figures.cons) {
       _cen.set(0, 0, 0);
       for (const d of c.dirs) _cen.add(d);
       const on = _cen.normalize().dot(_fwd) > 0.988;            // within about 9 degrees
@@ -2492,79 +2473,12 @@ function updateStory(step) {
       storyAcc.gaze.set(c.def.id, t);
       if (t > 2.2 && story.spot(c.def.id)) {
         audio.node(story.seen.size + 2);
-        if (!story.mark('star')) toast(`Bạn vừa nhận ra chòm ${c.def.name} (${story.seen.size}/${game.cons.length}). Chuyện của nó có trong Sổ tay.`);
+        if (!story.mark('star')) toast(`Bạn vừa nhận ra chòm ${c.def.name} (${story.seen.size}/${figures.cons.length}). Chuyện của nó có trong Sổ tay.`);
         checkThreads();
         renderStory(false);
       }
     }
   }
-}
-
-function renderHud(s) {
-  if (s.score !== lastScore) {
-    ui.score.textContent = s.score.toLocaleString('vi-VN');
-    if (lastScore >= 0) {
-      ui.score.classList.remove('bump');
-      void ui.score.offsetWidth;
-      ui.score.classList.add('bump');
-    }
-    lastScore = s.score;
-  }
-  ui.best.textContent = s.best.toLocaleString('vi-VN');
-  ui.combo.textContent = s.combo;
-  ui.mult.textContent = `×${s.multiplier.toFixed(1)}`;
-  if (ui.pips.children.length !== s.maxCharge) {
-    ui.pips.innerHTML = '';
-    for (let i = 0; i < s.maxCharge; i++) {
-      const p = document.createElement('span');
-      p.className = 'pip';
-      ui.pips.appendChild(p);
-    }
-  }
-  [...ui.pips.children].forEach((p, i) => p.classList.toggle('on', i < s.charge));
-  ui.conName.textContent = s.name;
-  ui.conLatin.textContent = s.latin;
-  if (ui.conDots.children.length !== s.total) {
-    ui.conDots.innerHTML = '';
-    for (let i = 0; i < s.total; i++) {
-      const d = document.createElement('span');
-      d.className = 'dot';
-      ui.conDots.appendChild(d);
-    }
-  }
-  [...ui.conDots.children].forEach((d, i) => d.classList.toggle('on', i < s.lit));
-  if (s.done) ui.hint.textContent = 'Chòm sao đã hoàn thành. Ngả lưng ngắm cực quang đổi sắc một lát…';
-  else if (s.charge === 0) ui.hint.textContent = 'Lướt đom đóm qua bụi sao đang trôi, hoặc thêm củi để tàn lửa bay lên thành bụi sao.';
-  else if (s.lit === 0) ui.hint.textContent = s.stage >= 2 ? `Chạm vào một ngôi sao của ${s.name}. Không còn nét mờ chỉ hình: hãy nhớ dáng chòm sao (Sổ tay có cách tìm).` : `Chạm vào một ngôi sao của ${s.name} để bắt đầu dệt.`;
-  else ui.hint.textContent = s.beckon ? `Đi tiếp sang ngôi sao ánh vàng liền kề để giữ mạch dệt hoàn hảo (${s.lit}/${s.total}).` : `Đi tiếp sang một ngôi sao nối với sao đã sáng: không còn ánh vàng dẫn đường (${s.lit}/${s.total}).`;
-}
-game.onChange = renderHud;
-game.onToast = toast;
-game.onComplete = (c, first) => {
-  meteor.wait = Math.min(meteor.wait, 1.2);
-  story.mark('weave');
-  if (story.note(`w:${c.def.id}`) && !game.myth) {
-    syncKeepsakes();
-    setTimeout(() => toast(`Một ngôi sao mới sẽ sáng mãi trên trời trại, ngay phía trên chòm ${c.def.name}. Sổ tay vừa mở thêm một chuyện chỉ người dệt mới biết`), 4200);
-  }
-  checkThreads();
-  // every finished constellation turns the sky a new colour
-  mood.index = (mood.index + 1) % 4;
-  mood.timer = 0;
-  syncMoodChips();
-};
-game.onWish = () => {
-  meteor.caught = true;
-  skyMat.uniforms.uMetColor.value.set(1.0, 0.85, 0.5);
-};
-
-function updateStatus() {
-  let html = '';
-  if (game.storm > 0) html += `Bão cực quang ${Math.ceil(game.storm)}s · điểm ×2 `;
-  if (game.freeze > 0) html += `<span class="ice">Giữ chuỗi ${Math.ceil(game.freeze)}s</span> `;
-  if (game.dawn > 0 && game.current.lit.some(Boolean) && !game.current.done) html += `Rạng đông sau ${Math.ceil(game.dawn)}s `;
-  if (Number.isFinite(game.rules.slips) && game.slips > 0 && !game.current.done) html += `· nét lạc ${game.slips}/${game.rules.slips}`;
-  if (html !== lastStatus) { lastStatus = html; ui.status.innerHTML = html; }
 }
 
 /* moods */
@@ -2612,21 +2526,13 @@ function setTour(on) {
   $('tourBtn').setAttribute('aria-pressed', String(on));
   if (on) { goSpot(0, false); view.yaw = wrapYaw(view.yaw); tour.i = 1; tourGo(tour.i); }
 }
-function syncGameMode() {
-  game.setMode(mode === 'play' ? 'play' : mode === 'view' && showCons ? 'show' : 'off');
+function syncFigures() {
+  figures.show(mode === 'view' && showCons);
 }
 function setMode(next) {
-  // (the star game is its own place now, never the valley's sky: "play" opens Thiên đồ)
-  if (next === 'play') { if (started) atlas.open(); next = 'view'; }
   mode = next;
-  document.body.classList.toggle('play', next === 'play');
   document.body.classList.toggle('view', next === 'view');
-  $('segPlay').setAttribute('aria-pressed', String(next === 'play'));
-  $('segView').setAttribute('aria-pressed', String(next === 'view'));
-  if (next !== 'play' && game.myth) { game.endMyth(true); skyBook.hideCards(); }
-  if (next === 'play' && fishing.active) stopFishing(true);
-  if (next === 'play' && scope.active) scope.exit();
-  syncGameMode();
+  syncFigures();
 }
 function setZen(on) {
   zen = on;
@@ -2647,17 +2553,15 @@ function start(next, hide) {
   else if (next === 'view') toast(coarse ? 'Cần điều khiển bên trái để đi bộ · kéo để nhìn quanh' : 'W A S D để đi bộ · Shift để chạy · kéo để nhìn quanh');
 }
 
-$('btnPlay').addEventListener('click', () => { start('view'); atlas.open(); });
+$('btnPlay').addEventListener('click', () => { start('view'); voyage.open(); });
 $('btnView').addEventListener('click', () => start('view'));
-$('segPlay').addEventListener('click', () => setMode('play'));
-$('segView').addEventListener('click', () => setMode('view'));
 $('hideBtn').addEventListener('click', () => setZen(true));
 $('zenExit').addEventListener('click', () => setZen(false));
 $('tourBtn').addEventListener('click', () => setTour(!tour.on));
 $('conBtn').addEventListener('click', () => {
   showCons = !showCons;
   $('conBtn').setAttribute('aria-pressed', String(showCons));
-  syncGameMode();
+  syncFigures();
   toast(showCons ? (clock.phase.id !== 'night' ? 'Chòm sao sẽ hiện khi đêm xuống' : 'Đang hiện 7 chòm sao — bấm vào tên để đọc về từng chòm') : 'Đã ẩn các chòm sao');
 });
 $('photoBtn').addEventListener('click', () => { wantPhoto = true; });
@@ -2725,10 +2629,9 @@ function optChips(boxId, key, def, opts, after) {
 }
 const syncOptFish = optChips('optFish', 'fish.mode', 'relaxed', [['relaxed', 'Thư giãn', 'Tự giật khi lỡ nhịp, tự nhả dây khi cá vùng chạy, dây không đứt'], ['manual', 'Thủ công', 'Tự giật, tự giữ độ căng dây']], (v) => fishing.setMode(v));
 const syncOptScope = optChips('optScope', 'sky.scope', 'assist', [['assist', 'Hỗ trợ', 'Chọn mục tiêu, ống kính tự quay tới và tự lấy nét'], ['manual', 'Tự ngắm', 'Tự tìm bằng kính tìm và tự chỉnh nét']]);
-const syncOptWeave = optChips('optWeave', 'sky.weave', 'relax', [['relax', 'Thư giãn', 'Không giới hạn thời gian, có đường gợi ý'], ['challenge', 'Thử thách', 'Luật như trò dệt sao thường']]);
 $('resetHelp').addEventListener('click', () => {
-  store.set('fish.mode', 'relaxed'); store.set('sky.scope', 'assist'); store.set('sky.weave', 'relax'); fishing.setMode('relaxed');
-  syncOptFish(); syncOptScope(); syncOptWeave();
+  store.set('fish.mode', 'relaxed'); store.set('sky.scope', 'assist'); fishing.setMode('relaxed');
+  syncOptFish(); syncOptScope();
   if (!catTagOn) $('tagBtn').click();
   toast('Phần Trải nghiệm và hỗ trợ đã về mặc định. Tiến trình không đổi');
 });
@@ -2899,7 +2802,7 @@ $('lampBtn').addEventListener('click', () => {
 const labelBox = $('labels');
 const skyLabels = createSkyLabels({ box: labelBox, constellations: CONSTELLATIONS, openJournal: (o, id) => openJournal(o, id), camera });
 function updateLabels() {
-  skyLabels.update(game.mode === 'show' && !zen && uDay.value < 0.5 && journal.classList.contains('hidden'), game.cons);
+  skyLabels.update(figures.group.visible && !zen && uDay.value < 0.5 && journal.classList.contains('hidden'), figures.cons);
 }
 
 /* walking together (opt-in, peer to peer): js/app/party.js */
@@ -2908,7 +2811,7 @@ const partyApp = createParty({ $, store, scene, camera, movers, Q, labelBox, que
 const { party, friends } = partyApp, partyBox = partyApp.box, openParty = partyApp.open;
 
 /* compass and trail guide: js/app/compass.js */
-const compass = createCompass({ $, view, camBase, places: PLACES, trek, saveTrek, audio, toast, uDay, starHint, game });
+const compass = createCompass({ $, view, camBase, places: PLACES, trek, saveTrek, audio, toast, uDay, starHint, figures });
 function setGuide(name, x, z) { compass.setGuide(name, x, z); }
 /* the short walk to the east hill (trail.js): the compass leads stop to stop, the hill shows a card */
 const trailCard = $('trailCard');
@@ -3037,7 +2940,7 @@ function openJournal(open, focusId) {
     cl.innerHTML = '';
     $('campSum').textContent = story.log.length
       ? 'Những gì đã xảy ra ở trại, mới nhất ở trên.'
-      : 'Còn trống. Nhóm lửa, ép hoa, nghỉ trong nhà gỗ, dệt một chòm sao: mỗi việc sẽ để lại một dòng ở đây.';
+      : 'Còn trống. Nhóm lửa, ép hoa, nghỉ trong nhà gỗ, lái Thuyền Mây: mỗi việc sẽ để lại một dòng ở đây.';
     for (const id of [...story.log].reverse()) {
       const [head, body] = logText(id);
       const li = document.createElement('li');
@@ -3102,7 +3005,7 @@ function openJournal(open, focusId) {
         if (cid) {
           const para = document.createElement('p');
           para.className = 'thread';
-          para.textContent = story.seen.has(cid) || game.woven.has(cid)
+          para.textContent = story.seen.has(cid) || figures.woven.has(cid)
             ? `Sợi chỉ tới chòm ${consName(cid)}: ${THREADS[cid].text}`
             : `Có một sợi chỉ nối loài hoa này với một chòm sao. Đêm nào trời quang, hãy tìm chòm ${consName(cid)} (la bàn sẽ chỉ hướng), sợi chỉ sẽ hiện ra ở đây.`;
           det.appendChild(para);
@@ -3111,26 +3014,25 @@ function openJournal(open, focusId) {
       }
       fl.appendChild(li);
     }
-    const n = game.woven.size;
-    $('trekSum').textContent += n ? ` Đã dệt ${n} chòm sao; mỗi chòm để lại một ngôi sao riêng trên trời trại.` : '';
+    const woven = figures.woven, n = CONSTELLATIONS.filter((c) => woven.has(c.id)).length;
     $('journalSum').textContent =
       'Bảy chòm sao của bầu trời đêm nay: chúng từ đâu mà có tên, ngôi sao nào đáng nhìn, và tìm chúng bằng cách nào. Bấm vào từng chòm để mở. '
-      + (n > 0 ? `Bạn đã tự tay dệt ${n}/${CONSTELLATIONS.length} chòm (đánh dấu ✦).` : '');
+      + (n > 0 ? `Bạn đã khâu trọn ${n}/${CONSTELLATIONS.length} chòm (đánh dấu ✦).` : '');
     const list = $('journalList');
     list.innerHTML = '';
     for (const c of CONSTELLATIONS) {
-      const woven = game.woven.has(c.id);
+      const sewn = woven.has(c.id);
       const L = LORE[c.id];
       const li = document.createElement('li');
       li.id = `lore-${c.id}`;
-      if (woven) li.className = 'woven';
+      if (sewn) li.className = 'woven';
       const det = document.createElement('details');
       det.open = c.id === focusId;
       det.addEventListener('toggle', () => { if (det.open) story.mark('lore'); });
       const sum = document.createElement('summary');
       const mark = document.createElement('span');
       mark.className = 'mark';
-      mark.textContent = woven ? '✦' : '✧';
+      mark.textContent = sewn ? '✦' : '✧';
       const head = document.createElement('span');
       head.className = 'jhead';
       const name = document.createElement('span');
@@ -3170,7 +3072,7 @@ function openJournal(open, focusId) {
           ? THREADS[c.id].text
           : `Chòm sao này có một sợi chỉ nối với một loài hoa trong thung lũng. Ép được loài ấy vào Sổ hoa thì sợi chỉ sẽ hiện ra. (Gợi ý: ${FLOWERS.find((x) => x.id === fl).season.toLowerCase()}.)`]);
       }
-      section('Điều chỉ người dệt mới biết', [woven ? L.deep : 'Dệt trọn chòm này trong “Trò dệt sao” để mở thêm một chuyện.']);
+      section('Điều chỉ người khâu sao mới biết', [sewn ? L.deep : 'Thêu chòm này lên buồm trong Thuyền Mây (Xưởng thuyền, một giọt dầu sao) để mở thêm một chuyện.']);
       section('Cách tìm trên trời', [L.find]);
       li.appendChild(det);
       list.appendChild(li);
@@ -3178,10 +3080,12 @@ function openJournal(open, focusId) {
     $('dataStatus').textContent = store.persistent ? '' : 'Trình duyệt đang chặn lưu trữ (chế độ riêng tư?), nên tiến trình sẽ mất khi đóng trang.';
     // which tab: the one asked for, else the one left open last time
     const fishId = focusId && focusId.startsWith('fish') ? focusId.slice(5) : '';
-    const tab = ['data', 'trip', 'mine'].includes(focusId) ? focusId : focusId === 'guide' ? 'guide' : focusId && focusId.startsWith('fish') ? 'fish' : focusId && LORE[focusId] ? 'sky' : focusId === 'sky' ? 'sky' : journalNav.current || 'trip';
+    const myth = focusId && focusId.startsWith('myth:') ? focusId.split(':') : null;
+    const tab = myth ? 'sky' : ['data', 'trip', 'mine'].includes(focusId) ? focusId : focusId === 'guide' ? 'guide' : focusId && focusId.startsWith('fish') ? 'fish' : focusId && LORE[focusId] ? 'sky' : focusId === 'sky' ? 'sky' : journalNav.current || 'trip';
     journal.classList.remove('hidden');
     journalNav.show(tab);
     if (fishId) fishBook.show(fishId);
+    if (myth) skyBook.openChapter(myth[1], Number(myth[2]));
     if (focusId && LORE[focusId]) requestAnimationFrame(() => { const el = $(`lore-${focusId}`); if (el) el.scrollIntoView({ block: 'start' }); });
   } else {
     fishBook.hide();
@@ -3197,16 +3101,6 @@ $('journalBtn').addEventListener('click', () => openJournal(true));
 let skyBook = null;
 function renderSky() { if (skyBook) skyBook.render(); }
 const fishBook = createFishBook($('fishBook'), renderer);
-/* the myth chapters of the star game (myths.js, skybook.js): weaving one chapter at a time */
-function startMythChapter(lineId, ch) {
-  if (!atlasLine(lineId)) return;
-  openJournal(false);
-  atlas.open(`line:${lineId}:${ch}`);
-}
-game.onMyth = (m) => {
-  story.note(`y:${m.line}${m.ch}`);
-  skyBook.chapterDone(m.line, m.ch, { next: () => startMythChapter(m.line, m.ch + 1), home: () => setMode('view') });
-};
 const journalNav = createJournalNav(journal, {
   onShow: (id) => {
     if (id === 'fish') fishBook.show(); else fishBook.hide();
@@ -3214,15 +3108,16 @@ const journalNav = createJournalNav(journal, {
   },
 });
 orreryRef = createOrrery({ renderer, store, audio });
-// Thiên đồ and Đài thiên văn, and how the valley steps aside for them: js/app/skyplaces.js
-const skyPlaces = createSkyPlaces({ store, audio, reduced: REDUCED, scope, orrery: orreryRef, clock, toast: (t) => toast(t),
-  note: (id) => story.note(id), woven: (id) => { game.woven.add(id); story.mark('weave'); story.note(`w:${id}`); checkThreads(); }, keys, frameClock: { getDelta: () => frameClock.getDelta() }, menu: () => menuUi, closeJournal: () => openJournal(false) });
-const { atlas, obsv } = skyPlaces;
+// Thuyền Mây and Đài thiên văn, and how the valley steps aside for them: js/app/skyplaces.js
+const skyPlaces = createSkyPlaces({ store, audio, reduced: REDUCED, scope, orrery: orreryRef, toast: (t) => toast(t), renderer, translate,
+  tier: () => tier, keys, frameClock: { getDelta: () => frameClock.getDelta() }, menu: () => menuUi, openJournal: (...a) => openJournal(...a),
+  leaveFishing: () => { if (fishing.active) stopFishing(true); },
+  onNote: (id) => { story.note(id); if (id === 'v:mist') firstTime('sail', 'Chuyến thuyền đầu tiên. Nó đã vào mục Kỷ niệm trong Sổ tay.'); }, onLamp: () => story.mark('sail'), onWoven: checkThreads });
+const { voyage, obsv } = skyPlaces;
 function openOrrery() {
   openJournal(false); if (menuUi) menuUi.closeMenu();
   if (fishing.active) stopFishing(true);
   if (scope.active) scope.exit();
-  if (mode === 'play') setMode('view');
   orrRet = { yaw: view.yawT, pitch: view.pitchT, fov: view.fovT };
   orreryRef.open(clock.seasonIndex, clock.hour);
 }
@@ -3324,11 +3219,10 @@ const mc = menuContent({
   scope: SCOPE, grill: GRILL, porch: PORCH, tentDoor: life.tent.doorOut, tea: TEA_SEAT, bench: { x: GARDEN_BENCH.x - 1.2, z: GARDEN_BENCH.z + 1.2 },
   strolling: () => stroll.on, stroll: (on) => { if (mode !== 'view') setMode('view'); setStroll(on); },
   touring: () => tour.on, tour: (on) => setTour(on),
-  weave: () => atlas.open('weave'),
-  atlas: (where) => atlas.open(where),
+  voyage: (where) => voyage.open(where),
   observatory: (sec) => obsv.open(sec || 'sky', undefined, clock.seasonIndex),
   orrery: () => openOrrery(),
-  myth: (line, ch) => startMythChapter(line, ch),
+  myth: (line, ch) => openJournal(true, `myth:${line}:${ch}`),
   journal: (tab) => openJournal(true, tab),
   consOn: () => showCons, cons: () => $('conBtn').click(),
   lampOn: () => lanternOn, lamp: () => $('lampBtn').click(),
@@ -3350,7 +3244,7 @@ function optRow(label, key, def, opts, after) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'm-chip'; b.textContent = text;
     b.setAttribute('aria-pressed', String(store.get(key, def) === v));
-    b.addEventListener('click', () => { store.set(key, v); for (const c of row.children) c.setAttribute('aria-pressed', String(c === b)); if (after) after(v); syncOptFish(); syncOptScope(); syncOptWeave(); });
+    b.addEventListener('click', () => { store.set(key, v); for (const c of row.children) c.setAttribute('aria-pressed', String(c === b)); if (after) after(v); syncOptFish(); syncOptScope(); });
     row.append(b);
   }
   return row;
@@ -3359,8 +3253,7 @@ function fishRowLive() { return optRow('Cách câu', 'fish.mode', 'relaxed', [['
 function skyRowsLive() {
   const d = document.createElement('div');
   const l1 = document.createElement('p'); l1.className = 'm-note'; l1.textContent = 'Kính thiên văn:';
-  const l2 = document.createElement('p'); l2.className = 'm-note'; l2.textContent = 'Dệt chương thần thoại:';
-  d.append(l1, optRow('Cách ngắm kính', 'sky.scope', 'assist', [['assist', 'Hỗ trợ: tự quay tới, tự lấy nét'], ['manual', 'Tự ngắm']]), l2, optRow('Cách dệt chương', 'sky.weave', 'relax', [['relax', 'Thư giãn'], ['challenge', 'Thử thách']]));
+  d.append(l1, optRow('Cách ngắm kính', 'sky.scope', 'assist', [['assist', 'Hỗ trợ: tự quay tới, tự lấy nét'], ['manual', 'Tự ngắm']]));
   return d;
 }
 // the menu's content and search come from menucontent.js (built each time a group is shown)
@@ -3392,9 +3285,7 @@ const soundPop = popover(ui.soundBtn, 'soundPop', 'Âm thanh', (pop) => {
 
 skyBook = createSkyBook({
   root: $('obsBook'), obsSum: $('obsSum'), mythSum: $('mythSum'),
-  startChapter: startMythChapter,
   openScopeGuide: () => { openJournal(false); setGuide('Kính thiên văn', SCOPE.x, SCOPE.z + 1.6); toast('La bàn chỉ tới kính thiên văn trên đồi sau trại'); },
-  progress: () => null,
 });
 
 /* the save file: back it up, bring it back, or start over */
@@ -3587,10 +3478,10 @@ syncValley();
 $('journalClose').addEventListener('click', () => openJournal(false));
 journal.addEventListener('click', (e) => { if (e.target === journal) openJournal(false); });
 
-addEventListener('keyup', (e) => { const k = translate(e.key.toLowerCase()); keys.delete(k); if (k === 'e') fishing.reel(false); if (scope.active) scope.key(e, false); });
-addEventListener('blur', () => { keys.clear(); fishing.reel(false); });
+addEventListener('keyup', (e) => { if (voyage.active) { voyage.key(e, false); return; } const k = translate(e.key.toLowerCase()); keys.delete(k); if (k === 'e') fishing.reel(false); if (scope.active) scope.key(e, false); });
+addEventListener('blur', () => { keys.clear(); voyage.letGo(); fishing.reel(false); });
 addEventListener('keydown', (e) => {
-  if (atlas.active) { atlas.key(e); return; }
+  if (voyage.active) { voyage.key(e, true); return; }
   if (obsv.active) { obsv.key(e); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (scope.active && scope.key(e, true)) return;
@@ -3653,7 +3544,7 @@ addEventListener('keydown', (e) => {
     else if (!partyBox.classList.contains('hidden')) openParty(false);
     else if (!journal.classList.contains('hidden')) openJournal(false);
     else if (zen) setZen(false);
-  } else if (k === 'm') atlas.open();
+  } else if (k === 'm') voyage.open();
   else if (k === 'h') setZen(!zen);
   else if (k === 'o') setMuted(!audio.muted);
   else if (k === 'f') toggleFullscreen();
@@ -3712,11 +3603,11 @@ function savePhoto() {
 // ?debug=1 hands the page's state to the developer tools (the suites in tests/ read it).
 if (query.has('debug')) {
   window.__av = {
-    camBase, view, walker, trek, party, friends, fire, tier, story, game, stroll, clock, store, rest, beds, garden, scene, rocks: ROCK_SPOTS,
+    camBase, view, walker, trek, party, friends, fire, tier, story, figures, stroll, clock, store, rest, beds, garden, scene, rocks: ROCK_SPOTS,
     audio, setMuted,
-    atlas, obsv, fishing, grill, doGrill, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, startMythChapter, openOrrery,
+    voyage, obsv, fishing, grill, doGrill, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, openOrrery, openJournal,
     weather, rain, snow, trail, WALLS, BLOCKS, river, groundAt, cloudRetry: () => cloud.retry(), mapUi: () => mapUi, album: () => album, writing: () => writing, leaveCabin, liftVeil, openBook, life, settle, getUp, enterTent, leaveTent, tentIn, openRest, doRest, homeLamp, homeDo, openNotes, poseLim: () => poseLim, enterCabin, book, corgi, petCorgi, cat, catMind, catAct, catThings, toy, catTag, catView, seat, setSeat, openCatMenu, snowman, benchSnow, greetSnowman, indoor, room, enterRoom, leaveRoom, camera, camTarget, terrainH, renderer,
-    actKind: () => actKind, wetAt, streamX, movers: () => (movers ? shared.light.uMoverOn.value : -1), openVolume, turnPage, showShelf, shelf: SHELF, pagesOf: (id) => pagesOf(bookOf(id), shelfCtx()),
+    actKind: () => actKind, wetAt, streamX, movers: () => (movers ? shared.light.uMoverOn.value : -1), openVolume, turnPage, jumpPage, showShelf, shelf: SHELF, pagesOf: (id) => pagesOf(bookOf(id), shelfCtx()),
     started: () => started,
     warm: () => warmState,
     setPixelRatio: (p) => { pixelRatio = p; resize(); },
@@ -3769,14 +3660,6 @@ function warmShaders() {
     renderer.setRenderTarget(prevTarget);
   }
   Promise.all(jobs).then(() => {
-    // the star game's points and lines: their programs exist now, but ANGLE/D3D11 finishes a
-    // program on its first real draw (measured: the first frame of the star game or of a myth
-    // chapter drew in 31-41 ms instead of ~9). Shown for a few frames here (nothing to draw yet, so
-    // nothing appears), that cost is paid behind the intro card instead.
-    if (game.mode === 'off') {
-      game.group.visible = true;
-      setTimeout(() => { if (game.mode === 'off') game.group.visible = false; }, 300);
-    }
     // what compileAsync cannot reach: the depth programs of the stove light's cube shadow (three
     // makes them inside its shadow pass). One draw of the room, off screen, with the dog and the
     // cat casting as they do in there, builds them now, not at the door. Skipped if you are
@@ -3950,9 +3833,9 @@ function frame() {
   if (document.hidden) return;
   const tFrame = diag ? performance.now() : 0;
   const dt = Math.min(raw, 0.05);
-  // Thiên đồ and the observatory are places of their own: while one is open nothing of the valley
+  // Thuyền Mây and the observatory are places of their own: while one is open nothing of the valley
   // runs or is drawn (no clock, weather, fire, animals), and nothing catches up afterwards
-  if (atlas.active || obsv.active) { atlas.update(dt); obsv.update(dt); return; }
+  if (voyage.active || obsv.active) { voyage.update(dt); obsv.update(dt); return; }
   time += dt;
   frames++;
   shared.uTime.value = time;
@@ -3994,7 +3877,7 @@ function frame() {
 
   updateWalk(dt);
   camBase.lerp(camTarget, 1 - Math.exp(-dt * (walker.on ? 12 : 1.3)));
-  const par = mode === 'play' ? 1 : mode === 'intro' ? 0.5 : 0;
+  const par = mode === 'intro' ? 0.5 : 0;
   // the slow drift of the camera is decoration: off with "Máy quay trôi nhẹ", and under reduced motion
   const sway = swayOn && !poseLim ? 1 : 0;          // (none at all while you are settled: a wall or a pillow is near)
   camera.position.set(
@@ -4024,20 +3907,12 @@ function frame() {
   uStarGain.value = mood.stars * (1 - dayAmt) * (1 - dayAmt) * (1 - 0.9 * weather.cloud);
   syncClockFace();
 
-  /* ---- game ---- */
-  if (mode === 'play') {
-    game.setPointer(pointer.x, pointer.y, pointer.touch);
-    ui.comboBar.style.transform = `scaleX(${(game.freeze > 0 && game.combo > 0 ? 1 : game.comboFraction).toFixed(3)})`;
-    updateStatus();
-  }
   updateMeteor(dt);
-  game.update(dt, time);
+  figures.update(time);
   if (zen && performance.now() - lastMove > 2600) document.body.classList.add('idle');
 
   /* ---- aurora intensity drives light, sound and bloom ---- */
-  const level = mode === 'play'
-    ? game.auroraTarget
-    : 1.12 + 0.14 * Math.sin(time * 0.06) + 0.06 * Math.sin(time * 0.17 + 1.3);
+  const level = 1.12 + 0.14 * Math.sin(time * 0.06) + 0.06 * Math.sin(time * 0.17 + 1.3);
   const a = shared.aurora.uAurora;
   a.value += (level * mood.int * (1 - dayAmt) * (1 - 0.85 * weather.cloud) - a.value) * (1 - Math.exp(-dt * 1.4));
   const breathe = 0.9 + 0.1 * Math.sin(time * 0.23);
@@ -4056,8 +3931,8 @@ function frame() {
 
   /* ---- campfire ---- */
   fire.cooldown -= dt;
-  // about three minutes from a good blaze to cold ash (the star game keeps its embers)
-  fire.level = Math.max(mode === 'play' ? 0.3 : 0, fire.level - dt * 0.0034);
+  // about three minutes from a good blaze to cold ash
+  fire.level = Math.max(0, fire.level - dt * 0.0034);
   {
     const f = shared.uFire.value;
     camp.flame.visible = f > 0.03;
@@ -4090,7 +3965,7 @@ function frame() {
       if (hy < terrainH(hx, hz) + cover) { hit = d; break; }
     }
     focusHit = hit;
-    const want = mode === 'play' ? 0 : clamp(hit * 0.6, 0.3, 11);
+    const want = clamp(hit * 0.6, 0.3, 11);
     const u = lensPass.uniforms.uFocus;
     // No hunting: the ray often grazes the top of the planting and flicks between a bloom at 1 m
     // and the valley at 40 m from one frame to the next. A new distance is taken only when it
@@ -4212,7 +4087,7 @@ function frame() {
     $('loader').classList.add('done');
     setTimeout(warmShaders, 600);
     const auto = query.get('auto');
-    if (auto === 'play') { start('view'); atlas.open(); }
+    if (auto === 'play') { start('view'); voyage.open(); }
     else if (auto === 'view') start(auto);
     else if (auto === 'zen') start('view', true);
     else $('intro').classList.remove('hidden');
