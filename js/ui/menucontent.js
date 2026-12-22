@@ -3,7 +3,7 @@
 // suggested (the hour, the season) and can be put aside. "Dẫn đường" only sets the compass on a
 // place (you walk there); "Tới chỗ ngồi" is the old seat jump and says so.
 import { card, heading, grid, list, more, el } from './menu.js';
-import { FISH, SPOTS as FISH_SPOTS, PARTS, partOf } from '../fishing/fishdata.js';
+import { FISH, SPOTS as FISH_SPOTS, PARTS, partOf, takes, fishById, CREEL_MAX } from '../fishing/fishdata.js';
 import { MYTH_LINES } from '../sky/myths.js';
 import { TARGETS } from '../sky/astro.js';
 
@@ -19,7 +19,7 @@ export function menuContent(ctx) {
   let skipSuggest = false;
 
   /* ---------- what can be said about each activity right now ---------- */
-  const fishState = () => frozen() ? 'Mùa đông: mặt nước đóng băng, bản này chưa có câu qua lỗ băng.' : `Đã câu được ${st.get('fish.seen', []).filter((id) => FISH.some((f) => f.id === id)).length}/${FISH.length} loài.`;
+  const fishState = () => `${frozen() ? 'Mùa đông: câu qua lỗ băng ở Vực suối và Ao lặng. ' : ''}Đã câu được ${st.get('fish.seen', []).filter((id) => FISH.some((f) => f.id === id)).length}/${FISH.length} loài.`;
   const scopeState = () => night() ? 'Trời đã tối: ngắm được.' : 'Trời còn sáng: chỉ thấy Mặt Trăng và hành tinh sáng khi chạng vạng; quay lại sau hoàng hôn.';
   const nextChapter = () => {
     const done = st.get('sky.myth', []);
@@ -47,7 +47,7 @@ export function menuContent(ctx) {
       }
       sec.append(grid(
         card({ ic: 'walk', title: 'Dạo thung lũng', desc: 'Máy quay tự đi một vòng qua các vườn hoa; chạm phím bất kỳ để tự đi tiếp.', key: 'V', actions: [{ label: ctx.strolling() ? 'Dừng dạo' : 'Bắt đầu', primary: true, run: () => { ctx.close(); ctx.stroll(!ctx.strolling()); } }] }),
-        card({ ic: 'fish', title: 'Câu cá', desc: 'Ba chỗ trên suối và ao, mười tám loài cá của vùng Lapland.', state: fishState(), warn: frozen(), actions: [{ label: 'Dẫn đường', primary: true, disabled: frozen() ? 'Mặt nước đang đóng băng' : '', run: () => ctx.menu.show('fish') }] }),
+        card({ ic: 'fish', title: 'Câu cá', desc: 'Ba chỗ trên suối và ao, mười tám loài cá của vùng Lapland.', state: fishState(), actions: [{ label: 'Dẫn đường', primary: true, run: () => ctx.menu.show('fish') }] }),
         card({ ic: 'scope', title: 'Kính thiên văn', desc: 'Trên đồi sau trại. Mặt Trăng, hành tinh, sao đôi, cụm sao.', state: scopeState(), actions: [{ label: 'Dẫn đường', primary: true, run: guide('Kính thiên văn', ctx.scope.x, ctx.scope.z + 1.6) }] }),
         card({ ic: 'weave', title: 'Thiên đồ', desc: 'Trò chơi riêng: dệt chòm sao, hành trình thần thoại Hy Lạp, xưởng thiên đồ. Bầu trời thung lũng không đổi.', key: 'M', actions: [{ label: 'Mở', primary: true, run: () => { ctx.close(); ctx.atlas(); } }] }),
         card({ ic: 'orbit', title: 'Đài mô phỏng', desc: 'Mô hình Mặt Trời, tám hành tinh, Trái Đất và Mặt Trăng. Là mô phỏng, không phải cảnh nhìn thật.', actions: [{ label: 'Mở', primary: true, run: () => { ctx.close(); ctx.orrery(); } }] }),
@@ -88,13 +88,18 @@ export function menuContent(ctx) {
       sec.append(heading('Câu cá', fishState()));
       const part = partOf(ctx.hour());
       sec.append(list(ctx.fishSpots.map((s, i) => {
-        const here = FISH.filter((f) => f.bite.spots[s.id]).sort((a, b) => b.bite.spots[s.id] * b.bite.part[part] - a.bite.spots[s.id] * a.bite.part[part]).slice(0, 3).map((f) => f.vi.toLowerCase());
-        return { name: s.name, desc: `${FISH_SPOTS[i].note} ${PARTS[part]} hay gặp: ${here.join(', ')}. ${dist(s.x, s.z)} m.`, actions: [{ label: 'Dẫn đường', primary: true, disabled: frozen() ? 'Mặt nước đang đóng băng' : '', run: guide(s.name, s.x, s.z) }] };
+        const w = (f) => (f.bite.spots[s.id] || 0) * f.bite.part[part] * (frozen() ? takes(f.id, 'ice') : 1);
+        const here = FISH.filter((f) => w(f) > 0).sort((a, b) => w(b) - w(a)).slice(0, 3).map((f) => f.vi.toLowerCase());
+        return { name: s.name, desc: `${FISH_SPOTS[i].note} ${PARTS[part]} hay gặp: ${here.join(', ')}. ${dist(s.x, s.z)} m.`, actions: [{ label: 'Dẫn đường', primary: true, disabled: frozen() && !s.ice ? 'Băng ở ghềnh mỏng, không khoan được' : '', run: guide(s.name, s.x, s.z) }] };
       })));
       sec.append(grid(card({ ic: 'book', title: 'Bách thư cá', desc: 'Hai mươi sáu hồ sơ: mười tám loài sống ở đây và tám loài để tham khảo.', actions: [{ label: 'Mở Bách thư', primary: true, run: () => { ctx.close(); ctx.journal('fish'); } }] })));
+      const creel = st.get('fish.creel', []).map((c) => c.split(':')).filter(([id]) => fishById(id));
+      sec.append(grid(card({ ic: 'fire', title: 'Giỏ cá', desc: creel.length ? `${creel.map(([id, cm]) => `${fishById(id).vi.toLowerCase()} ${cm.replace('.', ',')} cm`).join(', ')}. Mang tới đống lửa đang cháy để nướng.` : 'Đang trống. Con nào đủ cỡ thì có nút "Giữ lại để nướng" lúc vừa lên bờ.', state: `${creel.length}/${CREEL_MAX} con`, actions: [{ label: 'Tới đống lửa', disabled: creel.length ? '' : 'Giỏ chưa có cá', run: guide('Đống lửa', ctx.grill.x, ctx.grill.z) }] })));
       sec.append(heading('Kiểu chơi'), ctx.optFishRow());
       sec.append(more('Cách câu, từng bước',
-        el('p', '', '1. Tới bờ nước, bấm "Câu cá" (phím E). 2. Kéo để đặt vòng sáng lên mặt nước, bấm "Quăng câu". 3. Phao rung khẽ là cá rỉa; chìm hẳn mới "Giật cần". 4. Giữ E (hoặc giữ nút) để thu dây; không cần bấm liên tục. 5. Ngắm cá rồi thả về nước. Esc hoặc bước đi để cất cần bất cứ lúc nào.'),
+        el('p', '', '1. Tới bờ nước, bấm "Câu cá" (phím E). 2. Kéo để đặt vòng sáng lên mặt nước, bấm "Quăng câu". 3. Phao rung khẽ là cá rỉa; chìm hẳn mới "Giật cần". 4. Giữ E (hoặc giữ nút) để thu dây; không cần bấm liên tục. 5. Ngắm cá rồi thả về nước, hoặc giữ lại nếu đủ cỡ. Esc hoặc bước đi để cất cần bất cứ lúc nào.'),
+        el('p', '', 'Ba kiểu mồi (phím 1 2 3 lúc ngắm chỗ thả). Giun dưới phao: chờ phao chìm. Thìa xoay: giữ E kéo về, cá chỉ đuổi khi thìa đang chạy. Ruồi khô: thả cho trôi theo dòng, mặt nước vỡ ra là giật. Mỗi loài thích một kiểu, xem trong Bách thư.'),
+        el('p', '', 'Mùa đông: ở Vực suối và Ao lặng, giữ E khoan một lỗ băng rồi thả mồi nhử thẳng xuống. Cá giữ lại thì nướng ở đống lửa trại: xiên que, trở mặt, gỡ ra ăn.'),
         el('p', '', 'Thư giãn: tự giật khi bạn lỡ nhịp, dây không đứt. Thủ công: có thanh độ căng, căng hay chùng quá lâu thì cá thoát. Cá thoát không làm mất gì.')));
     },
 

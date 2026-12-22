@@ -732,6 +732,11 @@ export class Soundscape {
   /** line running out against the drag: a short buzz */
   drag(pan = 0.25, k = 1) { this._burst(pan, 0.03 * k, 5200, 3800, 0.22, 4, 0); }
 
+  /** one turn of the ice auger: the blade biting, a dry crunch */
+  auger(pan = 0) { this._burst(pan, 0.07, 520, 1500, 0.3, 2.2, 0.02); }
+  /** fat from a fish on a stick hissing on the embers */
+  sizzle(pan = 0, k = 1) { this._burst(pan, 0.025 * k, 6200, 4200, 0.45, 0.8, 0.15); }
+
   /** the rocking chair's runners on the boards: a soft, low creak */
   creak(pan = 0) {
     if (!this.ctx || this.ctx.state !== 'running') return;

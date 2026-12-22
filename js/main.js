@@ -54,8 +54,9 @@ import { MoverShadow } from './world/movers.js';
 import { createPastimes, TEA_SEAT, DECOR } from './home/pastimes.js';
 import { createFishing } from './fishing/fishing.js';
 import { createFishUI } from './fishing/fishui.js';
-import { fishById } from './fishing/fishdata.js';
+import { fishById, BAITS } from './fishing/fishdata.js';
 import { createFishBook } from './fishing/fishbook.js';
+import { createGrill, GRILL } from './fishing/grill.js';
 import { createJournalNav } from './ui/journalnav.js';
 import { createTelescope, SCOPE } from './sky/telescope.js';
 import { step as loadStep, finished as loadFinished } from './core/loading.js';
@@ -681,6 +682,9 @@ const fishing = createFishing({ scene, camera, audio, terrainH, streamX, streamW
 // each fishing place fitted out: plank landing, stool, tackle box, bucket, a spare rod, a net (fishcamp.js)
 const fishCamps = createFishCamps({ spots: fishing.spots, terrainH, streamX, streamW, rich: tier !== 'low' });
 scene.add(fishCamps.group);
+// a kept fish over the camp fire (grill.js)
+const grill = createGrill({ terrainH, audio });
+scene.add(grill.group);
 BLOCKS.push(...fishCamps.blocks);
 CAT_BLOCKS.push(...fishCamps.catBlocks);
 for (const m of fishCamps.snowable) snowy(m);
@@ -947,6 +951,7 @@ function applySeason(w) {
   rain.material.uniforms.uAmount.value = weather.rain * (1 - w[3]);
   cabin.sod.color.copy(SOD_GREEN).lerp(SOD_SNOW, w[3]);
   uSnowCover.value = w[3];
+  fishing.setWinter(w[3]);
   if (snowman.setWinter(w[3]) | benchSnow.setWinter(w[3]) && Q.shadow) renderer.shadowMap.needsUpdate = true;
 }
 
@@ -1272,7 +1277,8 @@ function logText(id) {
   if (k === 'x') return ['Ghế bập bênh', `Ngồi ghế bập bênh bên lò sưởi trong nhà gỗ giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'năm'}, nghe củi tí tách.`];
   if (k === 'y') { const m = /^([a-z]+)(\d+)$/.exec(v || ''); const line = m && atlasLine(m[1]); const c = line && line.chapters[Number(m[2])]; return c ? ['Thiên đồ', `Chơi xong chương “${c.title}” của tuyến ${line.vi}.`] : ['', id]; }
   if (k === 'o') { const t = TARGETS.find((x) => x.id === v); return t ? ['Kính thiên văn', `Lần đầu ngắm ${t.vi} qua kính trên đồi sau trại.`] : ['', id]; }
-  if (k === 'a') { const f = fishById(v); return f ? ['Câu cá', `Lần đầu câu được ${f.vi.toLowerCase()} (${f.sci}). Ngắm một lúc rồi thả nó về nước.`] : ['', id]; }
+  if (k === 'a') { const f = fishById(v); return f ? ['Câu cá', `Lần đầu câu được ${f.vi.toLowerCase()} (${f.sci}). Ngắm một lúc cho nhớ hình dáng.`] : ['', id]; }
+  if (k === 'g') { const f = fishById(v); return f ? ['Bữa bên lửa', `Nướng ${f.vi.toLowerCase()} tự câu trên que cành tươi bên lửa trại, ăn lúc còn bốc khói.`] : ['', id]; }
   if (k === 'e') return ['Đồi phía đông', `Theo lối mòn qua cầu gỗ bắc ngang sông, lên tới đỉnh đồi đông giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'năm'}. Từ trên đó cả trại chỉ bằng đốm lửa.`];
   if (k === 'b') return ['Ghế dưới anh đào', `Ngồi đọc sách dưới cây anh đào giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'vườn'}, hoa nở quanh chân ghế.`];
   return ['', id];
@@ -1865,19 +1871,66 @@ function sipTea() {
 }
 /* ------------------------------------------------ fishing (fishing.js, fishui.js, fishdata.js) */
 function startFishing() {
-  if (clock.weights[3] > 0.5) { toast('Mặt nước đóng băng rồi. Bản này chưa có câu cá qua lỗ băng; mùa xuân quay lại nhé'); return; }
-  const spot = fishing.near(camBase.x, camBase.z);
+  const spot = fishing.near(camBase.x, camBase.z), ice = clock.weights[3] > 0.5;
   if (!spot) return;
+  if (ice && !spot.ice) { toast('Ghềnh chảy xiết nên băng ở đây mỏng, không khoan được. Xuống Vực suối hoặc Ao lặng nhé'); return; }
   audio.init();
   setStroll(false); setTour(false); openCatMenu(false);
   if (seat.on) setSeat(false, true);
   if (pastime.kind) endPastime(true);
   walker.on = false;
   camTarget.set(spot.x, terrainH(spot.x, spot.z) + 1.62, spot.z);
-  view.yawT = spot.yaw; view.pitchT = -24; view.fovT = baseFov;
-  fishUI.begin(spot);
+  view.yawT = view.yaw + wrapYaw(spot.yaw - view.yaw); view.pitchT = -24; view.fovT = baseFov;
+  fishUI.begin(spot, ice);
   document.body.classList.add('fishing');
-  toast(`${spot.name}: ${spot.note} Kéo để chọn chỗ thả phao, E để quăng`);
+  const hole = ice && fishing.holeAt(spot.id);
+  if (hole) sitByHole(spot, hole);
+  else toast(ice ? `${spot.name}: băng dày, bên dưới nước vẫn chảy. Kéo để chọn chỗ, E để đặt mũi khoan` : `${spot.name}: ${spot.note} Kéo để chọn chỗ thả, E để quăng`);
+}
+/** through the ice you sit right by the hole, your back to the bank */
+function sitByHole(spot, hole) {
+  const dx = spot.x - hole.x, dz = spot.z - hole.z, d = Math.hypot(dx, dz) || 1;
+  const x = hole.x + (dx / d) * 1.05, z = hole.z + (dz / d) * 1.05;
+  camTarget.set(x, terrainH(x, z) + 1.2, z);
+  view.yawT = view.yaw + wrapYaw(Math.atan2(-dx, dz) * 180 / Math.PI - view.yaw); view.pitchT = -50;
+}
+/** the season turned while you fished: the ice came or went under the line */
+function checkIce() {
+  const ice = clock.weights[3] > 0.5, S = fishing.state;
+  if (S.ice === ice) return;
+  const { x, z } = S.spot;
+  stopFishing(true);
+  walker.x = x; walker.z = z;                        // back on the bank, whichever way it went
+  toast(ice ? 'Mặt nước vừa đóng băng, bạn thu cần lên bờ. Giờ thì khoan lỗ mà câu được' : 'Băng bắt đầu tan, bạn thu cần về bờ cho an toàn');
+}
+/* a kept fish over the camp fire (grill.js); the creel is in the save until the fish is eaten */
+const nearGrill = (x, z) => Math.hypot(x - GRILL.x, z - GRILL.z) < 1.7 && (grill.active || store.get('fish.creel', []).length > 0);
+function grillLabel() {
+  const st = grill.state.state;
+  if (st === 'done') return 'Gỡ cá ra ăn · E';        // cooked is cooked, fire or no fire
+  if (fire.level < 0.06) return 'Lửa tàn rồi, thêm củi để nướng cá';
+  if (st === 'off') return 'Nướng cá · E';
+  if (st === 'turn') return 'Trở mặt cá · E';
+  return `Đang nướng ${st === 'first' ? 'mặt đầu' : 'mặt sau'} · ${Math.round(grill.progress * 100)}%`;
+}
+function doGrill() {
+  audio.init();
+  const st = grill.state.state;
+  if (st !== 'done' && fire.level < 0.06) { toast('Lửa tàn rồi. Thêm củi (Space) cho cháy lại đã'); return; }
+  if (st === 'off') {
+    const [id, cm] = store.get('fish.creel', [])[0].split(':');
+    if (!grill.start(id, Number(cm))) { store.set('fish.creel', store.get('fish.creel', []).slice(1)); return; }
+    toast(`Xiên ${fishById(id).vi.toLowerCase()} vào que cành tươi, cắm nghiêng bên lửa. Chín một mặt thì trở mặt kia`);
+  } else if (st === 'turn') { grill.turn(); toast('Trở mặt cá. Da phồng lên, mỡ nhỏ xuống than xèo xèo'); }
+  else if (st === 'done') {
+    const { id, cm, charred } = grill.eat(), creel = store.get('fish.creel', []), i = creel.indexOf(`${id}:${cm}`);
+    store.set('fish.creel', creel.filter((_, k) => k !== i));
+    const name = fishById(id).vi.toLowerCase();
+    toast(charred ? `Hơi cháy cạnh, nhưng ${name} vừa câu nướng trên than thì vẫn ngon. Bạn bóc lớp da cháy ra, ăn hết` : `${name[0].toUpperCase()}${name.slice(1)} chín vừa: da giòn, thịt trắng còn bốc hơi, thơm mùi khói`);
+    story.note(`g:${id}`);
+    const f = store.get('me.firsts', []);
+    if (!f.includes('grill')) store.set('me.firsts', [...f, 'grill']);
+  }
 }
 /** put the rod away and stand where you are (quiet: no line, e.g. you walked off) */
 function stopFishing(quiet) {
@@ -1892,6 +1945,13 @@ function stopFishing(quiet) {
     walker.eye = camBase.y - terrainH(camBase.x, camBase.z);
   }
 }
+fishing.on((ev, d) => {
+  if (ev === 'drill') sitByHole(fishing.state.spot, d);
+  if (ev === 'landed' && fishing.state.ice) {
+    const f = store.get('me.firsts', []);
+    if (!f.includes('ice')) store.set('me.firsts', [...f, 'ice']);
+  }
+});
 const fishUI = createFishUI({
   fishing, toast,
   note: (id) => story.note(id),
@@ -2153,6 +2213,7 @@ function updateActions() {
     } else if (Math.hypot(x - PORCH.x, z - PORCH.z) < 3.6) kind = 'enter';
     else if (!book.open && life.pick('tent', x, z, view.yaw)) kind = 'tent';
     else if (nearBench(x, z, 2.2) && !book.open) kind = 'read';
+    else if (nearGrill(x, z) && !book.open && catMenu.classList.contains('hidden')) kind = 'grill';
     else if (kitty && !book.open) kind = 'cat';
     else if (dog && !book.open) kind = 'pet';
     else if (snowmanNear(x, z, 2.0) && !book.open) kind = snowmanNear(x, z, 2.0) === snowman ? 'snow' : 'snow2';
@@ -2169,6 +2230,7 @@ function updateActions() {
   if (sitting === upBtn.classList.contains('hidden')) upBtn.classList.toggle('hidden', !sitting);
   const upText = fishing.active ? 'Cất cần câu' : tentIn.on ? 'Ra khỏi lều' : 'Đứng dậy';
   if (upLabel.textContent !== upText) upLabel.textContent = upText;
+  if (kind === 'grill') { const lab = withKeys(grillLabel()); if (actBtn.textContent !== lab) actBtn.textContent = lab; }
   // while fishing the label follows the line (it changes within a kind: where the cast can go)
   if (fishing.active) { const lab = withKeys(fishUI.action()[1] || ''); if (lab && actBtn.textContent !== lab) actBtn.textContent = lab; }
   syncPoseBar();
@@ -2191,7 +2253,7 @@ function updateActions() {
     if (kind === 'getup') actBtn.textContent = 'Đứng dậy · E';
     if (kind === 'chair') actBtn.textContent = 'Ngồi ghế bập bênh · E';
     if (kind === 'chairread') actBtn.textContent = 'Đọc sách bên lò · E';
-    if (kind === 'fish') actBtn.textContent = clock.weights[3] > 0.5 ? 'Mặt nước đóng băng' : 'Câu cá · E';
+    if (kind === 'fish') actBtn.textContent = clock.weights[3] > 0.5 ? 'Câu băng · E' : 'Câu cá · E';
     if (kind === 'scope') actBtn.textContent = 'Nhìn qua kính · E';
     if (kind.startsWith('f') && kind !== 'fish') actBtn.textContent = fishUI.action()[1];
     actBtn.textContent = withKeys(actBtn.textContent);
@@ -2211,6 +2273,7 @@ function doAction() {
   else if (actKind === 'getup') endPastime();
   else if (actKind === 'sip') sipTea();
   else if (actKind === 'wait') toast(pastimes.tea.state === 'pouring' ? 'Đang rót trà ra chén' : 'Nước đang reo dần, chờ chút nữa là sôi');
+  else if (actKind === 'grill') doGrill();
   else if (actKind === 'fish') startFishing();
   else if (actKind === 'scope') { audio.init(); setStroll(false); setTour(false); scope.enter(clock.seasonIndex, clock.hour); }
   else if (actKind === 'fcast') { const why = fishing.cast(); if (why) toast(why); }
@@ -3258,7 +3321,7 @@ const mc = menuContent({
   places: () => PLACES.map((p) => ({ ...p, found: trek.found.has(p.id) })),
   spots: () => SPOTS, goSpot: (i) => { if (mode !== 'view') setMode('view'); goSpot(i); },
   fishSpots: fishing.spots,
-  scope: SCOPE, porch: PORCH, tentDoor: life.tent.doorOut, tea: TEA_SEAT, bench: { x: GARDEN_BENCH.x - 1.2, z: GARDEN_BENCH.z + 1.2 },
+  scope: SCOPE, grill: GRILL, porch: PORCH, tentDoor: life.tent.doorOut, tea: TEA_SEAT, bench: { x: GARDEN_BENCH.x - 1.2, z: GARDEN_BENCH.z + 1.2 },
   strolling: () => stroll.on, stroll: (on) => { if (mode !== 'view') setMode('view'); setStroll(on); },
   touring: () => tour.on, tour: (on) => setTour(on),
   weave: () => atlas.open('weave'),
@@ -3544,6 +3607,12 @@ addEventListener('keydown', (e) => {
     if (b && !b.disabled) catAct(b.dataset.act);
     return;
   }
+  if (fishing.active && !typing && !e.repeat && !(menuUi && menuUi.open) && journal.classList.contains('hidden') && k >= '1' && k <= '3') {
+    const st = fishing.state;
+    if (st.state === 'landed' && k === '2') fishUI.keep();
+    else if (st.state === 'aim' && !st.ice) fishUI.setBait(BAITS[Number(k) - 1].id);
+    return;                                        // the number keys are the tackle's while you fish
+  }
   if (book.open && !typing && ['arrowleft', 'arrowright', 'a', 'd', 'backspace', 'pageup', 'pagedown'].includes(k)) {
     e.preventDefault();                            // reading: the keys turn pages, they do not walk
     if (k === 'backspace') showShelf();
@@ -3645,7 +3714,7 @@ if (query.has('debug')) {
   window.__av = {
     camBase, view, walker, trek, party, friends, fire, tier, story, game, stroll, clock, store, rest, beds, garden, scene, rocks: ROCK_SPOTS,
     audio, setMuted,
-    atlas, obsv, fishing, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, startMythChapter, openOrrery,
+    atlas, obsv, fishing, grill, doGrill, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, startMythChapter, openOrrery,
     weather, rain, snow, trail, WALLS, BLOCKS, river, groundAt, cloudRetry: () => cloud.retry(), mapUi: () => mapUi, album: () => album, writing: () => writing, leaveCabin, liftVeil, openBook, life, settle, getUp, enterTent, leaveTent, tentIn, openRest, doRest, homeLamp, homeDo, openNotes, poseLim: () => poseLim, enterCabin, book, corgi, petCorgi, cat, catMind, catAct, catThings, toy, catTag, catView, seat, setSeat, openCatMenu, snowman, benchSnow, greetSnowman, indoor, room, enterRoom, leaveRoom, camera, camTarget, terrainH, renderer,
     actKind: () => actKind, wetAt, streamX, movers: () => (movers ? shared.light.uMoverOn.value : -1), openVolume, turnPage, showShelf, shelf: SHELF, pagesOf: (id) => pagesOf(bookOf(id), shelfCtx()),
     started: () => started,
@@ -4086,7 +4155,12 @@ function frame() {
   updateCatTag(dt);
   updatePastime(dt);
   pastimes.animate(time, 1 - dayAmt, REDUCED);
-  if (fishing.active) { fishing.update(dt, time); if (frames % 3 === 0) fishUI.update(); }
+  if (fishing.active) { checkIce(); fishing.update(dt, time); if (frames % 3 === 0) fishUI.update(); }
+  if (grill.active) {
+    const d = indoor.on ? 99 : Math.hypot(camBase.x - GRILL.x, camBase.z - GRILL.z);
+    const ev = grill.update(dt, fire.level, Math.max(0, 1 - d / 9), 0);
+    if (ev && d < 9) toast(ev === 'turn' ? 'Mặt dưới vàng rồi: trở cá (E)' : 'Cá chín rồi, gỡ ra ăn thôi (E)');
+  }
   audio.setDuck(fishing.active);                 // the music steps back while a line is out, so a bite is heard
   if (frames % 6 === 0) updateActions();
   if (frames % 12 === 0) updateStory(Math.min(0.6, (time - storyClock)));

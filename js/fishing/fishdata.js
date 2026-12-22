@@ -26,18 +26,19 @@ const fb = (genus, species) => `https://www.fishbase.se/summary/${genus}-${speci
 /* ---------------------------------------------------------------- where you fish (game rules) */
 // Three places on the existing water (see world.js streamX/streamW): the riffle where the stream
 // runs shallow and quick, the slower pool above the pond, and the pond itself (the stream widening
-// out). `stand` is where you stand on the bank, `face` where you look, `reach` the longest cast.
+// out). `stand` is where you stand on the bank, `face` where you look, `reach` the longest cast,
+// `ice` where the winter ice may be drilled (not over the riffle's quick water).
 export const SPOTS = [
   { id: 'riffle', name: 'Ghềnh suối', note: 'Nước nông chảy xiết trên nền sỏi, lạnh và nhiều ôxy.', z: -60, side: 1, reach: 7 },
-  { id: 'pool', name: 'Vực suối', note: 'Dòng chậm lại, sâu hơn, trước khi đổ vào ao.', z: -80, side: 1, reach: 8 },
-  { id: 'pond', name: 'Ao lặng', note: 'Chỗ dòng suối loang rộng thành ao, mép có cỏ nước.', z: -97, side: 1, reach: 11 },
+  { id: 'pool', name: 'Vực suối', note: 'Dòng chậm lại, sâu hơn, trước khi đổ vào ao.', z: -80, side: 1, reach: 8, ice: true },
+  { id: 'pond', name: 'Ao lặng', note: 'Chỗ dòng suối loang rộng thành ao, mép có cỏ nước.', z: -97, side: 1, reach: 11, ice: true },
 ];
 
 /* ---------------------------------------------------------------- the eighteen of the valley */
 // shape: see fishmodel.js (fam = body family; the other numbers are proportions of total length)
 // look: colours (hex) and the pattern drawn on the body's texture
 // bite: game rules. spots: weight per spot; part: weights for dawn/day/dusk/night; season: spring,
-// summer, autumn (the water is frozen in winter: there is no ice fishing in this version)
+// summer, autumn (in winter the water is frozen and TAKES' ice column is used instead)
 export const FISH = [
   {
     id: 'pike', vi: 'Cá chó phương Bắc', en: 'Northern pike', sci: 'Esox lucius', family: 'Esocidae · họ cá chó',
@@ -317,19 +318,54 @@ export function partOf(hour) {
   return 3;
 }
 
+/* ---------------------------------------------------------------- tackle and the creel (game rules) */
+// Three ways to fish open water and one through the ice. What each species takes, and the length
+// from which a fish may be kept for the fire, are game rules loosely drawn from how these fish are
+// usually caught (pike and perch on spinners, grayling and trout on flies, burbot and perch through
+// the ice in winter). They are not a statement of any country's fishing law.
+export const BAITS = [
+  { id: 'worm', name: 'Giun · phao', note: 'Mồi giun dưới phao: thả rồi chờ phao chìm.' },
+  { id: 'spin', name: 'Thìa xoay', note: 'Mồi thìa kim loại: quăng xa, giữ E kéo về, cá đớp khi thìa đang chạy.' },
+  { id: 'fly', name: 'Ruồi khô', note: 'Ruồi nổi trôi theo dòng; cá ngoi lên đớp, phải giật thật nhanh.' },
+];
+export const ICE = { id: 'ice', name: 'Câu băng', note: 'Khoan một lỗ trên mặt băng, thả mồi nhử xuống và nhấp nhẹ.' };
+// per species: how readily it takes [worm, spinner, fly, a jig through the ice]; 0 = never
+export const TAKES = {
+  pike: [0.6, 2.6, 0.1, 1.0], whitef: [1.2, 0.3, 1.0, 1.4], cisco: [1.0, 0.2, 0.6, 1.0], trout: [1.0, 1.6, 1.6, 0.6],
+  salmon: [1.0, 0.8, 1.6, 0.2], char: [1.0, 1.2, 0.6, 1.4], grayl: [0.8, 0.6, 2.4, 0.5], roach: [1.6, 0.1, 0.4, 0.9],
+  dace: [1.4, 0.2, 1.2, 0.3], ide: [1.3, 0.7, 0.9, 0.4], minnow: [1.4, 0.1, 0.5, 0.2], burbot: [1.4, 0.2, 0, 2.6],
+  stick3: [1.0, 0, 0.2, 0.3], stick9: [1.0, 0, 0.2, 0.3], perch: [1.4, 1.6, 0.2, 2.2], ruffe: [1.5, 0.1, 0, 1.2],
+  bullh: [1.2, 0, 0.1, 0.2], abull: [1.2, 0, 0.1, 0.2],
+};
+const TAKE_COL = { worm: 0, spin: 1, fly: 2, ice: 3 };
+/** how readily a species takes this tackle (game rule) */
+export const takes = (id, tech) => (TAKES[id] || [1, 1, 1, 0])[TAKE_COL[tech] ?? 0];
+// from what length (cm) a fish may be kept for the fire; a species missing here always goes back:
+// young salmon (parr), the char of the hill lakes, and the small fish that are no meal
+export const KEEP_MIN = { pike: 45, whitef: 25, cisco: 14, trout: 35, grayl: 32, roach: 18, ide: 28, burbot: 35, perch: 16 };
+export const CREEL_MAX = 2;
+/** may this fish be kept: '' if yes, otherwise why it goes back */
+export function keepWhy(id, cm) {
+  const min = KEEP_MIN[id];
+  if (!min) return id === 'salmon' ? 'Cá hồi con chưa từng ra biển: luôn thả lại.' : id === 'char' ? 'Cá hồi Bắc Cực ở ao núi được để yên: luôn thả lại.' : 'Loài cá nhỏ này không để nướng: thả lại.';
+  if (cm < min) return `Nhỏ hơn cỡ giữ lại (${min} cm): thả cho nó lớn thêm.`;
+  return '';
+}
+
 /**
  * pick the fish that takes the bait (game rules). recent: ids of the last few fish, which weigh a
  * little less (so a session wanders through the list) and unseen ones a little more; never a
  * guarantee. Returns { fish, cm } with cm inside the species' sizeRange, skewed toward the small end.
  */
-export function drawFish(spotId, season, hour, rnd, recent = [], seen = new Set()) {
+export function drawFish(spotId, season, hour, rnd, recent = [], seen = new Set(), tech = 'worm') {
   const part = partOf(hour);
   const pool = [];
   let total = 0;
   for (const f of FISH) {
     const s = f.bite.spots[spotId];
     if (!s) continue;
-    let w = s * f.bite.part[part] * (f.bite.season[Math.min(season, 2)] || 0);
+    // under the ice the winter column stands in for the season's weight
+    let w = s * f.bite.part[part] * takes(f.id, tech) * (tech === 'ice' ? 1 : f.bite.season[Math.min(season, 2)] || 0);
     const k = recent.indexOf(f.id);
     if (k >= 0) w *= 0.45 + 0.15 * k;          // the most recent weighs least
     if (!seen.has(f.id)) w *= 1.2;

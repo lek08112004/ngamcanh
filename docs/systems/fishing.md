@@ -2,7 +2,8 @@
 
 Mã: `js/fishing/fishdata.js` (dữ liệu, nguồn, chỗ câu, `drawFish()`), `fishmodel.js` (mô hình),
 `fishing.js` (cần, dây, phao, máy trạng thái), `fishui.js` (thẻ câu, đồng hồ căng dây, thẻ cá, ghi vào bản
-lưu), `fishbook.js` (Bách thư cá), `js/world/fishcamp.js` (bến câu).
+lưu), `fishbook.js` (Bách thư cá), `js/world/fishcamp.js` (bến câu),
+`js/fishing/grill.js` (nướng cá ở lửa trại).
 
 ## Danh sách cá và nguồn
 
@@ -19,7 +20,8 @@ lưu), `fishbook.js` (Bách thư cá), `js/world/fishcamp.js` (bến câu).
 - `SPOTS` tính từ `streamX/streamW`: ghềnh z −60, vực z −80, ao z −97. Người đứng trên bờ đông, cách nước 1,25 m.
 - Mồi chỉ rơi được chỗ `isWater` (trong `streamW − 0.35`, z < −36), từ 1,6 m tới `reach`.
 - Phao nằm ở `terrainH`, vì nước được vẽ trên mặt đất.
-- Mùa đông nước đóng băng, không câu được; nút nói rõ vì sao.
+- Mùa đông câu qua lỗ băng ở vực và ao (`ice: true` trong `SPOTS`). Ghềnh chảy xiết, băng mỏng, không khoan được;
+  trò chơi nói rõ vì sao.
 - **Bến câu** (`fishcamp.js`):
   - sàn ván từ sau chỗ đứng 0,7 m ra quá mép nước, cọc ở chỗ sàn cao hơn bờ;
   - ghế xếp, hộp đồ câu mở với mồi giả, xô thiếc, cọc chữ Y gác cần dự phòng, vợt;
@@ -29,10 +31,41 @@ lưu), `fishbook.js` (Bách thư cá), `js/world/fishcamp.js` (bến câu).
   Cỏ chừa sàn ra. Bến nằm trong `BLOCKS` và `CAT_BLOCKS`, có tuyết trên mặt mùa đông, không có bóng nắng
   (nằm ngoài bản đồ đã khớp).
 
+## Mồi và cách câu
+
+`BAITS` và `TAKES` trong `fishdata.js`. Mỗi loài có bốn hệ số: giun, thìa, ruồi, mồi nhử dưới băng; 0 là không bao
+giờ cắn. Đây là luật của trò chơi, phỏng theo cách các loài này thường được câu. `drawFish(..., tech)` nhân hệ số
+vào trọng số; dưới băng, cột băng thay cho trọng số mùa. Mồi chỉ đổi được lúc `aim` (nút trên thẻ câu, phím
+`1` `2` `3`) và được nhớ ở `fish.bait`.
+
+| Mồi | Lúc `wait` |
+| --- | --- |
+| Giun · phao | Phao rung khi cá rỉa, chìm hẳn thì giật. |
+| Thìa xoay | Giữ `E` kéo thìa về 1,1 m/giây; cá chỉ đuổi khi thìa đang chạy và tự mắc câu. Kiểu Thủ công: nới tay trong 0,55 giây cá đớp thì tuột. Về tới bờ mà không có cá thì quăng lại. |
+| Ruồi khô | Trôi theo dòng (`FLOW`: ghềnh 0,5, vực 0,28, ao 0,05 m/giây), hết 5 m thì thu về. Cửa sổ giật ngắn bằng 0,65 lần giun. |
+
+## Câu băng
+
+- `aim` chọn chỗ cách nơi đứng 2,4–4,5 m → `drill` (giữ `E` 3,2 giây, thả tay thì dừng) → `aim` ở miệng lỗ → `cast`
+  thả mồi thẳng xuống. Người chơi ngồi cách lỗ 1,05 m (`sitByHole` trong `main.js`).
+- Cần ngắn 0,75 m. Khi `hooked`, phao đứng yên ở miệng lỗ và `S.dist` là số mét dây dưới băng.
+- Mỗi chỗ một lỗ, giữ tới khi băng tan (`setWinter`), không lưu qua lần tải lại. Khoan dở mà bỏ đi thì không còn lỗ.
+- Mùa đổi giữa lúc đang câu (`checkIce`): cất cần, đưa người chơi về bờ và nói vì sao.
+
+## Giữ cá và nướng
+
+- `keepWhy(id, cm)`: rỗng là giữ được, không thì là lý do phải thả. Cỡ tối thiểu ở `KEEP_MIN`. Cá hồi con, cá hồi
+  Bắc Cực và các loài nhỏ luôn được thả.
+- Giỏ (`fish.creel`, `'id:cm'`) chứa `CREEL_MAX` = 2 con.
+- `grill.js`: que cắm phía đông đống lửa (`GRILL`). `first` → `turn` → `second` → `done`, mỗi mặt 18 giây ở lửa vừa.
+  Lửa tắt thì ngừng chín, cá đã chín vẫn gỡ ra ăn được. Để quá lâu chỉ cháy cạnh. Cá chỉ rời giỏ khi ăn, nên tải lại trang giữa chừng không mất cá.
+- Nhật ký `g:<loài>` một lần mỗi loài; `me.firsts` có `grill` và `ice`.
+
 ## Máy trạng thái (`fishing.js`)
 
 ```
-off → aim → cast → wait → hooked → landed → release → aim
+off → aim → cast → wait → hooked → landed → release | keep → aim
+      aim → drill → aim          (câu băng)
 ```
 
 - `wait`: 0–3 lần rỉa, rồi cắn câu với một cửa sổ để giật: 2,6 giây ở Thư giãn, 1,5 giây ở Thủ công.
@@ -73,4 +106,4 @@ off → aim → cast → wait → hooked → landed → release → aim
 
 ## Lưu trữ
 
-`fish`: `{ seen, first, best, count, mode }`. Bản lưu cũ nạp với các trường này rỗng.
+`fish`: `{ seen, first, best, count, mode, bait, creel }`. Bản lưu cũ nạp với các trường này rỗng.

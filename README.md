@@ -27,7 +27,7 @@ không có giờ phải về.
 ES module không chạy qua `file://`, nên cần một máy chủ tĩnh:
 
 ```bash
-npm run serve        # hoặc: python -m http.server 8765 --bind 127.0.0.1
+npm run serve        # hoặc: node tools/serve.mjs
 ```
 
 Mở <http://127.0.0.1:8765/>. Kiểm thử và công cụ phát triển: [`docs/development.md`](docs/development.md).

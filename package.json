@@ -4,7 +4,7 @@
   "type": "module",
   "description": "A calm camping world in the browser. The site itself needs no build and no dependencies; these scripts are only for working on it.",
   "scripts": {
-    "serve": "python -m http.server 8765 --bind 127.0.0.1",
+    "serve": "node tools/serve.mjs",
     "guard": "node tools/guard.mjs",
     "syntax": "node tools/syntax.mjs",
     "lint": "eslint .",

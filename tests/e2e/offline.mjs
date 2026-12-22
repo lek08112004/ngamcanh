@@ -8,7 +8,7 @@ import { check, errorsOf, launch, sleep } from '../lib/harness.mjs';
 const PORT = 8791;
 const BASE = `http://127.0.0.1:${PORT}`;
 
-const serve = () => spawn('python', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { stdio: 'ignore' });
+const serve = () => spawn(process.execPath, ['tools/serve.mjs', String(PORT)], { stdio: 'ignore' });
 
 export default async function offlineCheck() {
   let server = serve();

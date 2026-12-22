@@ -1,6 +1,7 @@
 // Runs one test suite. Serve the repo root first (npm run serve), then:
 //
 //   node tests/run.mjs <suite> [arg]       e.g. node tests/run.mjs weather
+//   CDP_PORT=9334 node tests/run.mjs ui                  (when the default port is taken)
 //   BASE=http://127.0.0.1:8767 node tests/run.mjs walk     (another copy of the tree)
 //
 // Browser suites live in tests/e2e/<suite>.mjs, one file each, and export a default async

@@ -74,8 +74,9 @@ const SCHEMA = {
   home: { notes: list(12, 300), lamp: bool(true), candle: bool(true), flap: bool(true), tea: str('green', 12) },
   // fishing (fishdata.js): species landed at least once; the first landing of each, as
   // 'id|spot|season|part|cm' (written once, never overwritten); the largest of each 'id:cm';
-  // how many fish were landed in all; relaxed or manual play
-  fish: { seen: list(32), first: list(32), best: list(32), count: num(0, 0, 1e6), mode: str('relaxed', 8) },
+  // how many fish were landed in all; relaxed or manual play; the bait last used; the creel: fish
+  // kept for the camp fire and not eaten yet ('id:cm')
+  fish: { seen: list(32), first: list(32), best: list(32), count: num(0, 0, 1e6), mode: str('relaxed', 8), bait: str('worm', 6), creel: list(4, 16) },
   // the sky (astro.js, telescope.js, myths.js): telescope targets observed (id, once each) and the
   // first observation of each 'id|season|hh'; myth chapters woven ('perseus:2'); the telescope's
   // helper (assist / manual) and the weave of a myth chapter (relaxed / challenge)

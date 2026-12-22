@@ -50,13 +50,13 @@ export default async function menuCheck() {
     await sleep(300);
     const n1 = await b.eval('document.getElementsByTagName("*").length');
     check(Math.abs(n1 - n0) <= 2 && await b.eval('document.querySelectorAll(".m-pop").length') === 2, `20 openings of the menu and the clock panel: the page stays the same size (${n0} → ${n1} elements)`);
-    // winter: fishing says why it cannot be done, and its button is off
+    // winter: fishing goes on through the ice, except over the riffle
     await b.goto(`${BASE}/?auto=view&debug=1&cloud=0&hour=12&season=winter`);
     await b.waitFor('window.__av && __av.started()', 60000, 'the scene to start');
     await sleep(1500);
     await b.eval(`document.getElementById('qExplore').click()`); await sleep(300);
     await b.eval(`document.getElementById('mtab-fish').click()`); await sleep(200);
-    check(await b.eval(`/đóng băng/.test(document.getElementById('mpane-fish').textContent) && [...document.querySelectorAll('#mpane-fish .m-list .m-btn')].every((x) => x.disabled && x.title)`), 'in winter the fishing group says the water is frozen and its buttons are off, with the reason');
+    check(await b.eval(`/lỗ băng/.test(document.getElementById('mpane-fish').textContent) && [...document.querySelectorAll('#mpane-fish .m-list .m-btn')].map((x) => (x.disabled && x.title ? 'off' : 'on')).join() === 'off,on,on'`), 'in winter the fishing group offers the ice at the pool and the pond; the riffle is off, with the reason');
     // the interface size is a display setting: applied and kept
     await b.eval(`document.getElementById('mtab-settings').click(); document.getElementById('mset-help').click(); [...document.querySelectorAll('#mpane-settings .chip')].find((x) => x.textContent === 'Lớn').click()`); await sleep(200);
     check(await b.eval(`__av.store.get('settings.uiScale') === 1.12 && getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom').trim() === '1.12'`), 'the interface text size can be raised (kept per device)');

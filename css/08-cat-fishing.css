@@ -82,6 +82,9 @@ body.zen .cat-menu { opacity: 0; pointer-events: none; }
 .fish-where { font: 600 13px/1.2 var(--serif); color: #f6e6bd; }
 .fish-modes { display: flex; gap: 4px; }
 .fish-modes .chip { height: 26px; padding: 0 10px; font-size: 11.5px; }
+.fish-baits { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.fish-baits .chip { height: 26px; padding: 0 10px; font-size: 11.5px; }
+.fish-baits .chip:disabled { opacity: 0.45; cursor: default; }
 .fish-line { margin: 6px 0 4px; color: rgba(243, 234, 214, 0.9); }
 .fish-keys { margin: 4px 0 0; font-size: 11px; color: rgba(243, 234, 214, 0.55); }
 .fish-meter { position: relative; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
@@ -99,6 +102,7 @@ body.zen .cat-menu { opacity: 0; pointer-events: none; }
 .catch-sci { margin: 2px 0 8px; font-style: italic; color: #5c4a32; }
 .catch-size { margin: 0 0 6px; font-weight: 600; }
 .catch-note { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: #4a3d2a; }
+.catch-keep { margin: 0 0 10px; font-size: 12px; color: #6a5434; }
 .catch-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .catch-card .chip { color: #2b2418; border-color: rgba(107, 74, 46, 0.4); background: rgba(107, 74, 46, 0.08); }
 @media (max-width: 640px) { .catch-card { top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 230px); right: 16px; transform: none; } }

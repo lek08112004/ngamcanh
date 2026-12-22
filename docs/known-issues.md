@@ -72,8 +72,12 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
   - góc sau bếp ban đêm được nâng sáng bằng một đèn ấm yếu, chưa so với thực tế.
 - Nhà gỗ và lều đã chi tiết hơn nhiều nhưng vẫn là khối đơn giản. Cột biển chỉ đường, ghế và thanh rào là
   hộp trơn.
-- Trên mặt nước vẽ trên mặt đất, phao và cá thả ra nằm trên một mặt phẳng, không có khúc xạ. Mùa đông
-  không câu cá trên băng.
+- Trên mặt nước vẽ trên mặt đất, phao và cá thả ra nằm trên một mặt phẳng, không có khúc xạ. Thìa xoay vì
+  thế chạy trên mặt nước, không chìm được.
+- Câu băng: lỗ băng là một đĩa nước sẫm nằm trên mặt băng, không có chiều sâu. Cá nướng chỉ đổi màu, da không
+  phồng hay nứt. Bảng loài thích mồi nào, cỡ giữ lại là luật của trò chơi, không phải luật câu cá thật.
+- Lần mở đầu tiên trên một trình duyệt mới, mức `high` mất khoảng 28 giây tới hình đầu tiên (đo trên Radeon 780M,
+  Chrome headless, hồ sơ trống): phần lớn là biên dịch shader. Những lần sau trình duyệt đã lưu lại.
 
 ## Con vật và nhân vật
 

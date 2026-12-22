@@ -5,6 +5,15 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 
 ## Chưa phát hành
 
+### Câu cá nhiều cách hơn
+- Ba kiểu mồi: giun dưới phao, thìa xoay (giữ `E` kéo về), ruồi khô trôi theo dòng. Mỗi loài thích một kiểu, ghi
+  trong Bách thư cá.
+- Câu băng mùa đông ở Vực suối và Ao lặng: khoan lỗ, cần ngắn, bảng loài riêng. Ghềnh suối băng mỏng, không khoan được.
+- Cá đủ cỡ giữ lại được (giỏ hai con) và nướng ở lửa trại: xiên que, trở mặt, gỡ ra ăn.
+- Mùa đổi giữa lúc đang câu thì cất cần và đưa về bờ, thay vì để phao nằm trên băng.
+- Bộ kiểm thử `fishing`; `CDP_PORT` đổi cổng điều khiển Chrome khi cổng mặc định đang bận.
+- `npm run serve` dùng `tools/serve.mjs` (Node), không cần Python nữa.
+
 ### Màn tải và ngoại tuyến
 - Màn tải có thanh tiến độ thật: đếm module khi tải, rồi sáu bước dựng thung lũng, rồi hình đầu tiên.
   Lỗi tải có nút "Tải lại trang".

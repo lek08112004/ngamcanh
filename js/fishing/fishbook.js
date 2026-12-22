@@ -9,11 +9,18 @@
 // Before you have caught a valley fish its picture is a sepia sketch (CSS), but everything
 // written about it is open from the start: the book never locks knowledge behind play.
 import * as THREE from 'three';
-import { FISH, EXTRA, ALL_FISH, SPOTS, PARTS, SEASON_VI, FISH_SOURCES } from './fishdata.js';
+import { FISH, EXTRA, ALL_FISH, SPOTS, PARTS, SEASON_VI, FISH_SOURCES, BAITS, KEEP_MIN, takes } from './fishdata.js';
 import { buildFish, SWIM } from './fishmodel.js';
 import { store } from '../core/store.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+/** what it takes, whether it bites through the ice, from what length it may be kept (game rules) */
+function baitLine(id) {
+  const best = BAITS.map((b) => [takes(id, b.id), b.name.toLowerCase()]).sort((a, b) => b[0] - a[0]);
+  const likes = best.filter(([v]) => v >= best[0][0] * 0.75).map(([, n]) => n).join(' và ');
+  const ice = takes(id, 'ice');
+  return `Mồi ưa nhất: ${likes}. ${ice >= 1.4 ? 'Hay cắn câu qua lỗ băng mùa đông.' : ice >= 0.4 ? 'Mùa đông thỉnh thoảng gặp dưới băng.' : 'Mùa đông ít khi gặp dưới băng.'} ${KEEP_MIN[id] ? `Giữ lại để nướng được từ ${KEEP_MIN[id]} cm.` : 'Câu được thì luôn thả lại.'}`;
+}
 const spotName = (id) => (SPOTS.find((s) => s.id === id) || { name: id }).name;
 
 export function createFishBook(root, renderer) {
@@ -178,9 +185,9 @@ export function createFishBook(root, renderer) {
       const places = f.habitat.map(spotName).join(', ');
       const pk = f.bite.part.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, i]) => PARTS[i].toLowerCase()).join(' và ');
       const sk = f.bite.season.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0])[0][1];
-      rows.push(sec('Trong Aurora Vale', el('p', '', `Gặp ở: ${places}. Hay cắn câu lúc ${pk}, nhiều nhất vào mùa ${SEASON_VI[sk].toLowerCase()}. Cỡ câu được trong trò chơi: ${f.sizeRange[0]}–${f.sizeRange[1]} cm.`), el('p', 'fb-small', (f.note ? f.note + ' ' : '') + 'Đây là quy ước của trò chơi, không phải kết luận sinh học. Mùa đông mặt nước đóng băng và bản này chưa có câu qua lỗ băng.')));
+      rows.push(sec('Trong Aurora Vale', el('p', '', `Gặp ở: ${places}. Hay cắn câu lúc ${pk}, nhiều nhất vào mùa ${SEASON_VI[sk].toLowerCase()}. Cỡ câu được trong trò chơi: ${f.sizeRange[0]}–${f.sizeRange[1]} cm.`), el('p', '', baitLine(f.id)), el('p', 'fb-small', (f.note ? f.note + ' ' : '') + 'Đây là quy ước của trò chơi, không phải kết luận sinh học hay luật câu cá của nơi nào.')));
       const first = firstOf(f.id), best = bestOf(f.id);
-      rows.push(sec('Sổ của bạn', el('p', '', first ? `Lần đầu câu được ở ${spotName(first.spot)}, ${PARTS[first.part].toLowerCase()} mùa ${SEASON_VI[first.season].toLowerCase()}, dài ${String(first.cm).replace('.', ',')} cm. Con lớn nhất: ${String(best).replace('.', ',')} cm. Mỗi con đều đã được thả về nước.` : 'Chưa câu được. Ra bờ suối hoặc ao lặng, bấm "Câu cá".')));
+      rows.push(sec('Sổ của bạn', el('p', '', first ? `Lần đầu câu được ở ${spotName(first.spot)}, ${PARTS[first.part].toLowerCase()} mùa ${SEASON_VI[first.season].toLowerCase()}, dài ${String(first.cm).replace('.', ',')} cm. Con lớn nhất: ${String(best).replace('.', ',')} cm.` : 'Chưa câu được. Ra bờ suối hoặc ao lặng, bấm "Câu cá".')));
     }
     rows.push(sec('Nguồn', (() => {
       const u = el('ul', 'fb-src');

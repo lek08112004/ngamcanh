@@ -5,11 +5,11 @@ Cách chạy, kiểm thử, các công cụ và những chỗ hay vấp. Quy tr�
 
 ## Chuẩn bị
 
-- Node.js 22 trở lên, Git, Python 3 (chỉ để chạy máy chủ tĩnh), Google Chrome.
+- Node.js 22 trở lên, Git, Google Chrome.
 - `npm ci` chỉ cài công cụ phát triển (ESLint). Bản thân trang không có dependency nào.
 
 ```bash
-npm run serve          # python -m http.server 8765 --bind 127.0.0.1
+npm run serve          # node tools/serve.mjs: http://127.0.0.1:8765
 ```
 
 Mở <http://127.0.0.1:8765/>. ES module không chạy qua `file://`. Trình duyệt giữ module rất lâu:
@@ -40,6 +40,7 @@ BASE=http://127.0.0.1:8767 node tests/run.mjs walk   # chạy với một bản 
 | `story` | Các trang của "Một ngày ở trại" lật khi làm đúng việc; Bấc và Mầm |
 | `cat` | Choco: bảng tên hiện/ẩn, phản ứng, từ chối, giới hạn độ thân, lưu trữ, cửa nhà |
 | `world` | Bản lưu, pha trà, ghế bập bênh, trang trí, góc ngắm, thang chất lượng, dựng sẵn shader, mất WebGL |
+| `fishing` | Ba kiểu mồi, câu băng, giữ cá và giỏ cá, nướng ở lửa trại, băng tan giữa chừng |
 | `acts` | Dữ liệu cá, thiên văn so với sự kiện thật, các trạng thái câu cá, kính, mô hình, thần thoại |
 | `menu` | Mọi nút cũ nằm trong menu và chạy, thế giới không nhận phím, focus, Tab, tìm kiếm |
 | `home` | Nhà gỗ và lều: việc được gợi ý ở đâu, nằm đọc, một dấu trang, pha trà từng bước, ghi chú, nghỉ |

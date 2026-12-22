@@ -81,9 +81,11 @@ Trên điện thoại có cần điều khiển ở góc trái.
   - *Ghi chú bên lửa trại*: cảm nhận khi đọc các sách khoa học phổ thông, không chép nội dung;
   - các cuốn của thung lũng, lớn dần theo những gì bạn làm.
 - **Câu cá** ở ba chỗ (ghềnh, vực, ao lặng):
-  - quăng mồi, chờ phao chìm, giật, giữ `E` để thu dây, ngắm cá rồi thả;
+  - ba kiểu mồi (`1` `2` `3`): giun dưới phao, thìa xoay (giữ `E` kéo về), ruồi khô trôi theo dòng;
+  - chờ cá cắn, giật, giữ `E` để thu dây, ngắm cá rồi thả, hoặc giữ lại nếu đủ cỡ (giỏ chứa hai con);
+  - cá giữ lại thì nướng ở phía đông đống lửa: xiên que, trở mặt, gỡ ra ăn;
   - có kiểu Thư giãn và Thủ công;
-  - mùa đông nước đóng băng.
+  - mùa đông câu qua lỗ băng ở vực và ao: chọn chỗ, giữ `E` để khoan, thả mồi thẳng xuống.
 - **Bách thư cá**: 18 loài sống ở vùng Enontekiö (Lapland) và 8 hồ sơ tham khảo, có mô hình 3D và nguồn.
 - **Kính thiên văn** trên đồi sau trại: bầu trời trong kính được tính toán. Không có cách nào nhìn Mặt Trời.
 - **Thiên đồ** (`M`): một trò chơi sao riêng. Khi chơi, thung lũng tạm dừng và không thay đổi gì. Có ba phần:

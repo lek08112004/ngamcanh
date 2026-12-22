@@ -63,6 +63,7 @@ const PRECACHE = [
   'js/fishing/fishing.js',
   'js/fishing/fishmodel.js',
   'js/fishing/fishui.js',
+  'js/fishing/grill.js',
   'js/home/cabinroom.js',
   'js/home/dwelling.js',
   'js/home/library.js',

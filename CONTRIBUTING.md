@@ -6,7 +6,7 @@ và cách kiểm tra trước khi gửi. Ai làm phần thiên văn (Thiên đ�
 
 ## 1. Chuẩn bị máy
 
-- Node.js 22 trở lên, Git, Python 3 (chỉ để chạy máy chủ tĩnh), Google Chrome (các bộ kiểm tra lái Chrome không giao diện).
+- Node.js 22 trở lên, Git, Google Chrome (các bộ kiểm tra lái Chrome không giao diện).
 - Lấy mã và cài công cụ phát triển (trang web **không** có dependency; `node_modules` chỉ là ESLint):
 
 ```bash
