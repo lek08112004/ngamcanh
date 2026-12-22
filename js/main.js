@@ -3216,7 +3216,7 @@ const journalNav = createJournalNav(journal, {
 orreryRef = createOrrery({ renderer, store, audio });
 // Thiên đồ and Đài thiên văn, and how the valley steps aside for them: js/app/skyplaces.js
 const skyPlaces = createSkyPlaces({ store, audio, reduced: REDUCED, scope, orrery: orreryRef, clock, toast: (t) => toast(t),
-  note: (id) => story.note(id), keys, frameClock: { getDelta: () => frameClock.getDelta() }, menu: () => menuUi, closeJournal: () => openJournal(false) });
+  note: (id) => story.note(id), woven: (id) => { game.woven.add(id); story.mark('weave'); story.note(`w:${id}`); checkThreads(); }, keys, frameClock: { getDelta: () => frameClock.getDelta() }, menu: () => menuUi, closeJournal: () => openJournal(false) });
 const { atlas, obsv } = skyPlaces;
 function openOrrery() {
   openJournal(false); if (menuUi) menuUi.closeMenu();

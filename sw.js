@@ -132,6 +132,7 @@ self.addEventListener('activate', (event) => {
 
 // the page sends what this visit loaded (the CDN files above all): keep the ones not kept yet
 self.addEventListener('message', (event) => {
+  if (event.origin !== self.location.origin) return;
   const d = event.data;
   if (!d || d.type !== 'keep' || !Array.isArray(d.urls)) return;
   event.waitUntil(caches.open(CACHE).then(async (c) => {

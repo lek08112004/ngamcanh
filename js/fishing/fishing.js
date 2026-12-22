@@ -336,7 +336,7 @@ export function createFishing({ scene, camera, audio, terrainH, streamX, streamW
       if (hit) {
         S.aim.copy(hit); S.aim.y = terrainH(hit.x, hit.z) + 0.015;
         aimRing.position.copy(S.aim);
-        aimRing.visible = !!hit && d < reach + 4;
+        aimRing.visible = d < reach + 4;
         aimRing.material.color.set(S.aimOk ? 0xffe2a0 : 0x9aa4aa);
         aimRing.material.opacity = S.aimOk ? 0.75 : 0.35;
       } else aimRing.visible = false;

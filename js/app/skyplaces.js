@@ -9,7 +9,7 @@ import { createAtlas } from '../atlas/atlas.js';
 import { createObservatory } from '../observatory/observatory.js';
 
 export function createSkyPlaces(ctx) {
-  const { store, audio, reduced, scope, orrery, clock, toast, note, keys, frameClock, menu, closeJournal } = ctx;
+  const { store, audio, reduced, scope, orrery, clock, toast, note, woven, keys, frameClock, menu, closeJournal } = ctx;
   let opener = null;                              // what was focused when one of them opened (focus goes back there)
   function enter() {
     opener = document.activeElement;
@@ -32,7 +32,7 @@ export function createSkyPlaces(ctx) {
     onOpen: () => { if (obsv.active) obsv.close(true); enter(); },
     onClose: () => leave(false),
     openTarget: (id) => { atlas.close(); obsv.open('sky', id, clock.seasonIndex); },
-    note,
+    note, onWoven: woven,
   });
   const obsv = createObservatory({
     store, scope, orrery, toast,

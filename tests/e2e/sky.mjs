@@ -39,6 +39,8 @@ export default async function skyCheck() {
     await sleep(300);
     const wd = await b.eval(`({ screen: __av.atlas.screen, done: __av.store.get('atlas.done', []), woven: __av.store.get('game.woven', []), myth: __av.store.get('sky.myth', []) })`);
     check(wd.screen === 'chapter' && wd.done.includes('w:cep') && wd.myth.join() === 'perseus:0', `the whole figure joined: Dệt chòm sao records it (w:cep), the myth chapters are not touched (${JSON.stringify(wd)})`);
+    const told = await b.eval(`({ live: __av.game.woven.has('cep'), page: __av.story.done.has('weave'), log: __av.story.log.includes('w:cep') })`);
+    check(told.live && told.page && told.log, `the valley hears of it at once: the day's page, the diary, the tales (${JSON.stringify(told)})`);
     // route, challenge rule: too long a way is not accepted
     await b.eval('__av.atlas.setMode("challenge"); __av.atlas.startChapter("perseus", 3)'); await sleep(300);
     const R = await b.eval(`(() => { const G = __av.atlas.play.G; return { best: G.best, path: G.path, adj: G.adj, to: G.to, from: G.from, n: G.nodes.length, shroud: [...G.shroud] }; })()`);

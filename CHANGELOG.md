@@ -14,6 +14,10 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 - Bộ kiểm thử `fishing`; `CDP_PORT` đổi cổng điều khiển Chrome khi cổng mặc định đang bận.
 - `npm run serve` dùng `tools/serve.mjs` (Node), không cần Python nữa.
 
+### Sửa lỗi
+- Dệt xong một chòm trong Thiên đồ thì trang "dệt sao" của "Một ngày ở trại" hoàn thành ngay, và Sổ tay mở chuyện
+  của chòm đó mà không cần tải lại. Trước đây trang này không thể hoàn thành.
+
 ### Màn tải và ngoại tuyến
 - Màn tải có thanh tiến độ thật: đếm module khi tải, rồi sáu bước dựng thung lũng, rồi hình đầu tiên.
   Lỗi tải có nút "Tải lại trang".
