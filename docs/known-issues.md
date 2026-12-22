@@ -24,7 +24,6 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
 5. **Việc cần chủ dự án làm**:
    - cài SMTP riêng rồi đặt mẫu Magic Link thành mã (xem [`../supabase/README.md`](../supabase/README.md)); chưa có
      SMTP thì bộ gửi có sẵn chỉ gửi tới địa chỉ của nhóm dự án, nên đăng nhập email chưa dùng được cho người chơi;
-   - xoá các dòng thử `rls-check`;
    - nghe vĩ cầm (`tools/labs/music-preview.html`) và tiếng mưa;
    - thử một phòng giữa hai mạng khác nhau;
 

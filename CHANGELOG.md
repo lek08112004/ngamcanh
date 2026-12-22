@@ -11,7 +11,7 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 - `css/style.css` (2106 dòng) được tách thành 15 file nạp theo thứ tự, cascade không đổi.
 - Bảng phím và điều khiển tách khỏi `main.js` sang `js/ui/controlsui.js`.
 - Supabase: migration 2 đã chạy trên dự án thật, bài kiểm tra RLS hai người dùng 12/12 `ok`, Site URL đặt
-  về `https://ngamcanh.pages.dev`.
+  về `https://ngamcanh.pages.dev`; đã xoá bốn bản lưu thử `rls-check` còn sót.
 - CodeQL chỉ quét mã của site, bỏ qua `tests/` và `tools/` (chỉ chạy trên máy dev, không nằm trong gói deploy).
 - Kiểm thử chuyển sang `tests/`:
   - `tests/run.mjs` chạy từng bộ;

@@ -67,8 +67,8 @@ publishable, rồi kiểm tra:
 - `anon` không thấy gì;
 - có `put_save` hay chưa.
 
-Từ migration 2, script tự xoá dòng thử của mình. Các lần chạy trước đó để lại trên dự án bốn dòng đánh dấu
-`rls-check` cùng người dùng ẩn danh của chúng, vì khi đó chưa có chính sách xoá.
+Từ migration 2, script tự xoá dòng thử của mình. Các dòng `rls-check` do những lần chạy trước để lại
+đã được xoá (22/12/2026).
 
 ## 3. Đăng nhập bằng email (mã, không phải đường link)
 
