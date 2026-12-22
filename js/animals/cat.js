@@ -22,6 +22,8 @@
 // before lying down, a yawn, a head tilt, leaning into a rub, and steering round what is in the
 // way. What it decides to do is catmind.js.
 import * as THREE from 'three';
+import { sculpt, cone, egg, ear, dress } from './sculpt.js';
+import { furShell } from './fur.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -35,7 +37,7 @@ const BODY_Y = 0.205;
 // the flanks, a dark line along the spine, rings round the legs and tail, the lines of a tabby's
 // mask on the crown and cheeks, and a much paler chest, belly, muzzle and feet.
 const BASE = new THREE.Color('#5b4f42'), DARK = new THREE.Color('#15100c'), LIGHT = new THREE.Color('#a39480'), WARM = new THREE.Color('#6b563f');
-const EAR_IN = new THREE.Color('#b08478'), EAR_TIP = new THREE.Color('#231b15');
+const EAR_IN = new THREE.Color('#94695c'), EAR_TIP = new THREE.Color('#231b15');
 const stripe = (v, lo, hi) => smooth(lo, hi, 0.5 + 0.5 * Math.sin(v));
 /** colour of the coat at p (cat space at rest: x right, y up, z forward; metres above the ground) */
 function coat(p, part, out) {
@@ -73,31 +75,6 @@ function coat(p, part, out) {
   return out;
 }
 
-/* ---------- fur shells ---------- */
-// One material per shell (its height in uShell); all share one program. The strand pattern is
-// hashed from the vertex's REST position (the `position` attribute, before skinning), so each
-// hair stays on the same spot of skin while the cat moves. Fewer strands survive further out:
-// hairs taper. Inner shells are darker, as the undercoat is.
-function shellMaterial(base, s, len) {
-  const m = base.clone();
-  m.userData.uShell = { value: s };
-  m.userData.uLen = { value: len };
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uShell = m.userData.uShell;
-    sh.uniforms.uLen = m.userData.uLen;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uShell;\nuniform float uLen;\nattribute float furK;\nvarying vec3 vFurP;\nvarying float vFurK;')
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 furN = objectNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += (furN * uLen * uShell + vec3(0.0, -0.25, -0.35) * uLen * uShell * uShell) * furK;\nvFurP = position * 640.0;\nvFurK = furK;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uShell;\nvarying vec3 vFurP;\nvarying float vFurK;\nfloat furHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vFurK < 0.05 || furHash(floor(vFurP)) < 0.12 + 0.82 * uShell) discard;\ndiffuseColor.rgb *= mix(0.84, 1.0, uShell);')
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) discard;');
-  };
-  m.customProgramCacheKey = () => 'cat-fur-shell';
-  return m;
-}
-
 /* ---------- the model ---------- */
 function build(rich, furShells) {
   const fur = rich
@@ -107,37 +84,26 @@ function build(rich, furShells) {
   root.name = 'cat';
   const bones = [];
   const bone = (parent, x, y, z, name) => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); parent.add(b); bones.push(b); return b; };
-  const pieces = [];   // { geo, bone, part, weight(p) -> [[bone, w], ...] | null }
-  const piece = (b, geo, part, weight = null) => pieces.push({ geo, bone: b, part, weight });
-  const blob = (b, r, x, y, z, sx, sy, sz, part, weight = null, ws = 20, hs = 14) =>
-    piece(b, new THREE.SphereGeometry(r, ws, hs).scale(sx, sy, sz).translate(x, y, z), part, weight);
+  // Everything but the ears is a solid of one melted skin (sculpt.js). At rest no bone is turned but
+  // the ears', so a place given from a bone is that bone's place plus the offset.
+  const solids = [], at0 = (b) => { const p = [0, 0, 0]; for (let q = b; q && q.isBone; q = q.parent) { p[0] += q.position.x; p[1] += q.position.y; p[2] += q.position.z; } return p; };
+  const from = (b, weight) => { if (!weight) return null; const o = new THREE.Vector3(...at0(b)), l = new THREE.Vector3(); return (p) => weight(l.copy(p).sub(o)); };
+  const MELT = { torso: 0.022, neck: 0.024, head: 0.010, legF: 0.013, legH: 0.016, paw: 0.0045, tail: 0.006 };
+  const blob = (b, r, x, y, z, sx, sy, sz, part, weight = null) => { const o = at0(b); solids.push(egg(b, part, [o[0] + x, o[1] + y, o[2] + z], [r * sx, r * sy, r * sz], MELT[part], from(b, weight))); };
   // a limb or tail segment from bone b's origin to (dx, dy, dz): makes the bone at the far end;
   // the skin near each end is shared with the bone on the other side of that joint
-  const _up = new THREE.Vector3(0, 1, 0);
-  // a capsule with rings along its length as well (the coat's bars are vertex colours: a limb
-  // with one long quad from end to end could not carry them)
-  const capsule = (r, len) => {
-    const pts = [], n = Math.max(2, Math.round(len / 0.008));
-    for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + (i / 5) * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r, -len / 2 + Math.sin(a) * r)); }
-    for (let i = 1; i < n; i++) pts.push(new THREE.Vector2(r, -len / 2 + (i / n) * len));
-    for (let i = 0; i <= 5; i++) { const a = (i / 5) * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r, len / 2 + Math.sin(a) * r)); }
-    pts[0].x = 0; pts[pts.length - 1].x = 0;
-    return new THREE.LatheGeometry(pts, 14);
-  };
   const seg = (b, dx, dy, dz, r, part, name) => {
     const end = bone(b, dx, dy, dz, name);
     const dir = new THREE.Vector3(dx, dy, dz), L = dir.length();
     dir.normalize();
-    const geo = capsule(r, Math.max(0.001, L - r * 0.4));
-    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_up, dir));
-    geo.translate(dx / 2, dy / 2, dz / 2);
     const par = b.parent;
-    piece(b, geo, part, (p) => {
+    const o = at0(b);
+    solids.push(cone(b, part, o, r, [o[0] + dx, o[1] + dy, o[2] + dz], r * 0.94, MELT[part], from(b, (p) => {
       const t = clamp(p.dot(dir) / L, 0, 1);
       const a = par && par.isBone ? 0.5 * (1 - smooth(0, 0.38, t)) : 0;
       const e = 0.5 * smooth(0.62, 1, t);
       return [[b, 1 - a - e], [par && par.isBone ? par : b, a], [end, e]];
-    });
+    })));
     return end;
   };
   const halfParent = (b, k = 0.5) => () => [[b, 1 - k], [b.parent, k]];
@@ -147,27 +113,14 @@ function build(rich, furShells) {
   const chest = bone(body, 0, 0, 0, 'chest');
   const loin = bone(body, 0, 0, 0, 'loin');
 
-  // the trunk: one lathe, deep at the chest, a slight waist, round haunches; narrow side to side
-  const prof = [[-0.216, 0], [-0.206, 0.03], [-0.188, 0.05], [-0.155, 0.064], [-0.105, 0.067], [-0.045, 0.066], [0.015, 0.065],
-    [0.075, 0.065], [0.128, 0.064], [0.168, 0.057], [0.198, 0.043], [0.214, 0.022], [0.22, 0]];
-  // (the profile is resampled finely along the body, so the stripes have vertices to sit on)
-  const profPts = new THREE.SplineCurve(prof.map(([z, r]) => new THREE.Vector2(r * 1.05, z * 0.86))).getPoints(60);
-  for (const q of profPts) q.x = Math.max(0, q.x);
-  profPts[0].x = 0; profPts[profPts.length - 1].x = 0;
-  const torso = new THREE.LatheGeometry(profPts, 36).rotateX(Math.PI / 2);
-  {
-    const pos = torso.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      // (rotateX(+90deg) sent the lathe's axis, the profile's z, to +z: tail at -z, chest at +z)
-      v.x *= 0.96; v.y *= 1.12;                                   // round, not deep: a well-fed cat
-      if (v.y < -0.03) v.y -= 0.011 * smooth(-0.15, -0.05, v.z) * smooth(0.035, -0.025, v.z);   // the loose belly
-      if (v.y > 0) v.y += 0.006 * smooth(-0.05, -0.14, v.z);                                 // the haunches sit a little higher
-      pos.setXYZ(i, v.x, v.y, v.z);
-    }
-    torso.computeVertexNormals();
-  }
-  piece(body, torso, 'torso', (p) => { const w = smooth(-0.08, 0.08, p.z); return [[chest, w], [loin, 1 - w]]; });
+  // the trunk: deep at the chest, a loose belly behind it, round haunches; a well-fed cat
+  const spine = (p) => { const w = smooth(-0.08, 0.08, p.z); return [[chest, w], [loin, 1 - w]]; };
+  const trunk = (y, z, rx, ry, rz) => solids.push(egg(body, 'torso', [0, BODY_Y + y, z], [rx, ry, rz], 0.045, spine));
+  trunk(0.000, 0.098, 0.057, 0.069, 0.082);
+  trunk(-0.003, 0.018, 0.0625, 0.072, 0.095);
+  trunk(-0.006, -0.062, 0.066, 0.073, 0.088);
+  trunk(0.006, -0.122, 0.060, 0.064, 0.062);
+  trunk(-0.010, 0.142, 0.040, 0.048, 0.036);
 
   // neck and head
   const neckBase = bone(chest, 0, 0.03, 0.142, 'neck');
@@ -175,23 +128,20 @@ function build(rich, furShells) {
   const head = seg(neckBase, 0, 0.052, 0.042, 0.034, 'neck', 'head');
   head.rotation.order = 'YXZ';
   neckBase.rotation.order = 'YXZ';
-  const H = (r, x, y, z, sx, sy, sz) => blob(head, r, x, y, z, sx, sy, sz, 'head', null, 24, 16);
+  const H = (r, x, y, z, sx, sy, sz) => blob(head, r, x, y, z, sx, sy, sz, 'head');
   H(0.046, 0, 0.012, 0.012, 1.0, 0.9, 1.05);            // cranium
   H(0.043, 0, -0.009, 0.029, 1.36, 0.84, 0.86);         // cheeks, wide as a cat's are
   H(0.0145, 0, 0.0, 0.056, 0.95, 0.8, 1.0);             // the short nose
   for (const sx of [-1, 1]) H(0.0155, sx * 0.0125, -0.018, 0.061, 1, 0.85, 0.9);   // whisker pads
   // the chin hangs on its own little jaw bone, so a yawn really opens the mouth
   const jaw = bone(head, 0, -0.02, 0.03, 'jaw');
-  blob(jaw, 0.0125, 0, -0.011, 0.025, 1, 0.75, 1, 'head', null, 24, 16);   // chin
+  blob(jaw, 0.0125, 0, -0.011, 0.025, 1, 0.75, 1, 'head');   // chin
   // ears: thin, wide-based, rounded at the tip; a pinkish inside with a little hair
   const ears = [-1, 1].map((sx) => {
     const e = bone(head, sx * 0.029, 0.041, 0.004, 'ear');
     e.rotation.set(-0.12, sx * 0.28, -sx * 0.36);
     e.userData.base = e.rotation.clone();
     e.userData.side = sx;
-    const ew = (p) => { const a = 0.5 * (1 - smooth(0, 0.016, p.y)); return [[e, 1 - a], [head, a]]; };
-    piece(e, new THREE.ConeGeometry(0.0272, 0.058, 18, 3).translate(0, 0.027, 0).scale(1, 1, 0.34), 'ear', ew);
-    piece(e, new THREE.ConeGeometry(0.0205, 0.045, 16, 2).translate(0, 0.022, 0).scale(1, 1, 0.22).translate(0, 0.002, 0.0042), 'earIn', ew);
     return e;
   });
 
@@ -199,7 +149,7 @@ function build(rich, furShells) {
   const toes = (pb, front) => {
     blob(pb, 0.0172, 0, -0.002, front ? 0.009 : 0.011, 1.05, 0.6, 1.25, 'paw');
     for (const [tx, tz] of [[-0.0165, 0.017], [-0.006, 0.023], [0.006, 0.023], [0.0165, 0.017]]) {
-      blob(pb, 0.0068, tx * 0.95, -0.003, tz + (front ? 0 : 0.002), 1, 0.85, 1, 'paw', null, 10, 8);
+      blob(pb, 0.0068, tx * 0.95, -0.003, tz + (front ? 0 : 0.002), 1, 0.85, 1, 'paw');
     }
   };
   const legs = [];
@@ -231,77 +181,23 @@ function build(rich, furShells) {
     tb = seg(tb, 0, 0, -0.034, mix(0.0172, 0.0098, i / 8), 'tail', 'tail');
   }
 
-  /* merge every piece into one skinned geometry */
+  /* the skin, and the ears merged into it, as one skinned geometry */
   root.updateMatrixWorld(true);
   const index = new Map(bones.map((b, i) => [b, i]));
-  const P = [], N = [], C = [], SI = [], SW = [], IDX = [], FK = [];
   // how long the fur is on each part (the shells): none on the thin ears, short on face and feet
-  const FUR = { ear: 0, earIn: 0, paw: 0.45, head: 0.6, neck: 0.9, legF: 0.75, legH: 0.85, tail: 1, torso: 1 };
-  const v = new THREE.Vector3(), w = new THREE.Vector3(), col = new THREE.Color();
-  let k = 0;
-  for (const pc of pieces) {
-    const g = pc.geo.index ? pc.geo : pc.geo;
-    const pos = g.attributes.position, nor = g.attributes.normal;
-    const m = pc.bone.matrixWorld;
-    const nm = new THREE.Matrix3().getNormalMatrix(m);
-    const off = P.length / 3;
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      const ws = pc.weight ? pc.weight(v) : [[pc.bone, 1]];
-      const merged = new Map();
-      for (const [b, x] of ws) if (x > 1e-4) merged.set(b, (merged.get(b) || 0) + x);
-      const list = [...merged].sort((a, b) => b[1] - a[1]).slice(0, 4);
-      const sum = list.reduce((s, x) => s + x[1], 0) || 1;
-      for (let j = 0; j < 4; j++) { SI.push(list[j] ? index.get(list[j][0]) : 0); SW.push(list[j] ? list[j][1] / sum : 0); }
-      w.copy(v).applyMatrix4(m);
-      P.push(w.x, w.y, w.z);
-      v.fromBufferAttribute(nor, i).applyMatrix3(nm);
-      // a zero normal (where a lathe or cone closes to a point) would turn into NaN in the shader
-      if (v.lengthSq() < 1e-12) v.copy(w).sub(pc.bone.getWorldPosition(new THREE.Vector3()));
-      if (v.lengthSq() < 1e-12) v.set(0, 1, 0);
-      v.normalize();
-      N.push(v.x, v.y, v.z);
-      coat(w, pc.part, col);
-      FK.push(FUR[pc.part] ?? 1);
-      const j = 0.95 + 0.10 * (Math.sin(w.x * 173 + w.y * 311 + w.z * 241 + k) * 0.5 + 0.5);
-      C.push(col.r * j, col.g * j, col.b * j);
-    }
-    if (g.index) for (let i = 0; i < g.index.count; i++) IDX.push(g.index.getX(i) + off);
-    else for (let i = 0; i < pos.count; i++) IDX.push(i + off);
-    k++;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
-  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
-  geo.setAttribute('furK', new THREE.Float32BufferAttribute(FK, 1));
-  geo.setIndex(IDX);
-  geo.computeBoundingSphere();
-  const skin = new THREE.SkinnedMesh(geo, fur);
-  skin.frustumCulled = false;
-  root.add(skin);
-  root.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(bones);
-  skin.bind(skeleton);
-  const shells = [];
-  for (let i = 1; i <= furShells; i++) {
-    const s = new THREE.SkinnedMesh(geo, shellMaterial(fur, i / furShells, 0.0027));
-    s.frustumCulled = false;
-    s.userData.shell = true;
-    root.add(s);
-    s.bind(skeleton, skin.bindMatrix);
-    shells.push(s);
-  }
+  const FUR = { paw: 0.30, head: 0.42, neck: 1.1, legF: 0.5, legH: 0.7, tail: 1.1, torso: 1 };
+  const sk = sculpt(solids, { cell: rich ? 0.0042 : 0.0065, index, coat, furOf: FUR, soft: 0.006 });
+  for (const e of ears) ear(sk, e, head, index, { h: 0.053, w: 0.0245, cup: 0.010, point: 1.7, fur: [0.10, 0.05], coat });
+  const { skin, shells } = dress(root, bones, sk, fur, Array.from({ length: furShells }, (_, i) => furShell(fur, (i + 1) / furShells, 0.0062, 820)));
+  head.scale.setScalar(1.13);                    // a round, full head (after the skin is bound, so it all grows together)
 
   /* the face: eyes, lids, nose, mouth, whiskers, tongue (plain meshes on the head bone) */
   const lidMat = new THREE.MeshStandardMaterial({ color: BASE.clone().multiplyScalar(0.85), roughness: 0.8 });
   const eyes = [-1, 1].map((sx) => {
     const g = new THREE.Group();
-    g.position.set(sx * 0.0205, 0.0085, 0.0496);
+    g.position.set(sx * 0.0205, 0.0085, 0.0522);
     g.rotation.set(-0.06, sx * 0.21, sx * 0.16);
-    g.scale.set(1, 1, 0.9);
+    g.scale.set(1.12, 1.12, 0.95);
     head.add(g);
     const R = 0.0116;
     const ball = new THREE.SphereGeometry(R, 32, 24);
@@ -377,7 +273,7 @@ function build(rich, furShells) {
   }
   const whGeo = new THREE.BufferGeometry();
   whGeo.setAttribute('position', new THREE.Float32BufferAttribute(wh, 3));
-  const whMat = new THREE.LineBasicMaterial({ color: 0xe8e0d4, transparent: true, opacity: 0.4 });
+  const whMat = new THREE.LineBasicMaterial({ color: 0xe8e0d4, transparent: true, opacity: 0.28 });
   head.add(new THREE.LineSegments(whGeo, whMat));
 
   const meshes = [];

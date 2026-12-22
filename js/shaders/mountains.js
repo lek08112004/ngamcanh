@@ -41,6 +41,9 @@ ${lightGLSL}
 float ridged(vec2 p){ return 1.0 - abs(2.0 * vnoise(p) - 1.0); }
 // Two lattices laid across each other. A single value noise, thresholded and seen at a few
 // pixels to the cell, shows its square grid as blocks; two at an angle do not.
+float vnoise3b(vec3 p){
+  return 0.5 + (vnoise3(p) + vnoise3(vec3(0.80 * p.x - 0.60 * p.z, p.y * 1.13 + 0.35 * p.x, 0.60 * p.x + 0.80 * p.z) * 1.17 + 13.1) - 1.0) * 0.72;
+}
 float rnoise(vec2 p){
   return 0.5 + (vnoise(p) + vnoise(mat2(0.80, -0.60, 0.60, 0.80) * p * 1.19 + 23.7) - 1.0) * 0.72;
 }
@@ -117,6 +120,18 @@ void main(){
   float cliff = smoothstep(0.22, 0.55, slope);
   // gullies: noise stretched tall, so on a cliff it reads as streaks running down the face
   float gully = vnoise3(vec3(xz * 0.15, vWorld.y * 0.022 + big * 2.0));
+  // chutes: dark runs the water has cut, all going down (the noise is squeezed upward, never
+  // turned by the slope: turning it by the baked normal gives blocky static)
+  float chute = smoothstep(0.48, 0.18, vnoise3b(vec3(xz * 0.058 + mid * 0.5, vWorld.y * 0.006))) * 0.75;
+#if MTN_Q > 0
+  float chuteF = smoothstep(0.50, 0.14, vnoise3b(vec3(xz * 0.21 + 9.0, vWorld.y * 0.020 + mid))) * (1.0 - smoothstep(1.2, 3.6, px));
+  chute = max(chute, chuteF * 0.75);
+#endif
+  // ledges: here and there the wall steps back, and the step holds turf or old snow
+  float ledge = smoothstep(0.56, 0.84, vnoise3b(vec3(xz * 0.042 + 3.0, vWorld.y * 0.095 + mid * 2.6 + big * 3.0))) * cliff * (1.0 - smoothstep(1.6, 4.5, px));
+  // scree: pale broken stone in fans below the cliffs
+  float scree = smoothstep(0.20, 0.32, slope) * (1.0 - smoothstep(0.40, 0.56, slope)) * smoothstep(0.44, 0.66, gully * 0.55 + big * 0.45) * smoothstep(60.0, 120.0, vRise);
+  forest *= 1.0 - scree * 0.9;
 #if MTN_Q > 0
   float l1 = 1.0 - smoothstep(0.8, 3.2, px);
   float l2 = 1.0 - smoothstep(0.12, 0.55, px);
@@ -137,13 +152,13 @@ void main(){
   // ridged relief has sharp creases: on a gentle grassy slope, seen at a slant, they read as
   // jagged contour steps, so it is kept for rock faces and let go sooner than the rest
   float lRidge = 1.0 - smoothstep(0.35, 1.4, px);
-  h = mid * 7.0 + gully * 5.0 * cliff + d1 * 2.4 * lRidge * (0.25 + 0.75 * cliff) + strata * 1.3 * cliff * l1;
+  h = mid * 7.0 + gully * 5.0 * cliff + d1 * 2.4 * lRidge * (0.25 + 0.75 * cliff) + strata * 1.3 * cliff * l1 - chute * 3.2 * cliff + ledge * 0.7;
   rockTone = mid * 0.34 + gully * 0.40 * cliff + d1 * 0.20 * l1 + (strata - 0.5) * 0.20 * cliff + 0.05;
 #if MTN_Q > 1
   float d2 = vnoise(vec2(xz.x * 0.83 + xz.y * 0.31, vWorld.y * 1.25 + xz.y * 0.47));
   crack = pow(ridged(xz * 0.31 + vec2(mid * 2.2, vWorld.y * 0.13)), 7.0) * l2;
   h += d2 * 0.30 * l2;
-  rockTone += (d2 - 0.5) * 0.20 * l2;
+  rockTone += (d2 - 0.5) * 0.30 * l2;
 #endif
   // tree crowns in relief only while a crown is several pixels across; beyond that they are
   // colour alone (in relief, cells a pixel or two wide shade as little square scales)
@@ -156,14 +171,17 @@ void main(){
   vec3 rock = mix(vec3(0.026, 0.025, 0.026), vec3(0.128, 0.114, 0.098), clamp(rockTone, 0.0, 1.0));
   rock *= mix(vec3(1.10, 0.97, 0.84), vec3(0.88, 0.95, 1.05), big);          // warm and cold beds
   rock *= 1.0 - 0.35 * crack;
+  rock *= 1.0 - 0.50 * chute * cliff;                                         // chutes are wet and in their own shade
+  rock = mix(rock, vec3(0.150, 0.140, 0.124) * (0.62 + 0.76 * fine) * (0.8 + 0.4 * gully), scree * 0.8);
   rock = mix(rock, vec3(0.085, 0.090, 0.046), smoothstep(0.50, 0.8, treeN) * (1.0 - slope) * 0.55);   // lichen
   vec3 turf = mix(vec3(0.052, 0.078, 0.024), vec3(0.105, 0.092, 0.042), clamp(vRise / 190.0 + (mid - 0.5) * 0.7, 0.0, 1.0));
   turf *= 0.8 + 0.4 * gully;
   turf = mix(turf, vec3(0.150, 0.098, 0.030) * (0.8 + 0.4 * gully), uSeason.z * 0.7);
-  vec3 spruce = mix(vec3(0.010, 0.024, 0.012), vec3(0.030, 0.058, 0.021), smoothstep(0.2, 0.8, crowns * 0.35 + fine * 0.65)) * (0.8 + 0.4 * treeN);
+  vec3 spruce = mix(vec3(0.010, 0.024, 0.012), vec3(0.040, 0.058, 0.024), smoothstep(0.25, 0.75, crowns * 0.40 + fine * 0.60)) * (0.8 + 0.4 * treeN);
   // autumn: birch and larch among the spruce turn gold
   spruce = mix(spruce, vec3(0.150, 0.092, 0.016) * (0.6 + 0.8 * fine), uSeason.z * smoothstep(0.40, 0.62, treeN) * 0.85);
-  vec3 albedo = mix(rock, turf, meadow);
+  vec3 albedo = mix(rock, turf, meadow * (1.0 - 0.75 * scree));
+  albedo = mix(albedo, turf * 0.9, ledge * 0.7 * (1.0 - smoothstep(170.0, 250.0, vRise)));
   albedo = mix(albedo, spruce, forest);
   albedo = mix(albedo, vec3(0.74, 0.79, 0.86), snow);
 

@@ -60,7 +60,7 @@ Trên điện thoại có cần điều khiển ở góc trái.
 
 ## Việc để làm
 
-- **Một ngày ở trại**: mười lăm trang, từ sáng tới đêm. Trang được lật khi bạn thật sự làm việc đó, theo
+- **Một ngày ở trại**: hai mươi trang, từ sáng tới đêm. Trang được lật khi bạn thật sự làm việc đó, theo
   thứ tự nào cũng được.
 - **Lửa trại**: nhặt củi ở đống củi cạnh lều, thêm củi trong vòng 12 m. Lửa cháy hết sau khoảng ba phút.
 - **Sổ hoa**: ban ngày, đứng yên giữa một loài hoa vài giây thì hoa vào túi. Về tới lều, hoa được ép vào
@@ -86,6 +86,8 @@ Trên điện thoại có cần điều khiển ở góc trái.
   - cá giữ lại thì nướng ở phía đông đống lửa: xiên que, trở mặt, gỡ ra ăn;
   - có kiểu Thư giãn và Thủ công;
   - mùa đông câu qua lỗ băng ở vực và ao: chọn chỗ, giữ `E` để khoan, thả mồi thẳng xuống.
+- **Thả đèn trời** (Khám phá, khi trời tối và không mưa): viết một điều ước hoặc để trống, thả ngọn đèn giấy lên, rồi
+  nhìn đèn khắp thung lũng bay theo. Điều ước đọc lại được trong Sổ tay.
 - **Bách thư cá**: 18 loài sống ở vùng Enontekiö (Lapland) và 8 hồ sơ tham khảo, có mô hình 3D và nguồn.
 - **Kính thiên văn** trên đồi sau trại: bầu trời trong kính được tính toán. Không có cách nào nhìn Mặt Trời.
 - **Thuyền Mây** (`M`): một trò chơi riêng. Khi chơi, thung lũng tạm dừng và không thay đổi gì.

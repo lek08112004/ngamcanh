@@ -1,7 +1,7 @@
 /* 10-small-screens.css: phones and small screens. Loaded by index.html in file-number order; the order is the cascade. */
 /* ---------- phones and small screens ---------- */
 body.fishing #stick { display: none !important; }
-body:not(.dock-min) #stick, body.exploring #stick { display: none !important; }
+body:not(.dock-min) #stick { display: none !important; }
 body:not(.dock-min) #actBtn, body:not(.dock-min) #upBtn, body:not(.dock-min) .pet-tag { visibility: hidden; }
 .dock-row .chips.tight { flex-wrap: wrap; }
 @media (max-width: 700px) {

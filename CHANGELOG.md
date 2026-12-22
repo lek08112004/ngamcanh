@@ -5,6 +5,30 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 
 ## Chưa phát hành
 
+### Thung lũng đẹp hơn
+- **Hoa**: cánh có tuổi, vết loang, nếp nhăn và độ trong riêng, bớt bóng; thêm mô hình cận cảnh cho oải hương, cúc hoạ
+  mi, anh túc, cánh bướm, cúc vàng. Bông cánh bướm thu về cỡ hợp lý.
+- **Vườn**: luống chia ba tầng thấp, giữa, cao; mỗi mảng một màu; dải cỏ cắt ngắn giữa các luống cong; hàng rào cây
+  thấp; lối sỏi hết cỏ dại.
+- **Rừng**: vân sam và bạch dương quanh thung lũng, đổi theo mùa.
+- **Núi và đồng cỏ**: vách có rãnh nước, gờ đá, bãi đá vụn; cỏ xa hết phẳng; màu cỏ và lá anh đào bớt gắt.
+- **Bơ và Choco**: thân một lớp da liền thay cho capsule ghép, bộ lông nhìn gần, khuôn mặt mới cho Bơ.
+- **Nhà gỗ**: tường gỗ tròn thật, sàn hiên không còn bị đất vùi (trước đây ngập tới 0,9 m), thùng nước mưa, ghế ván;
+  trong nhà ban ngày sáng hơn.
+- Sửa hàng nút chỗ ngồi chạm nút chính 2 px ở màn hình điện thoại.
+
+### Thả đèn trời
+- Trời tối, viết một điều ước rồi thả ngọn đèn giấy lên; ít giây sau đèn khắp thung lũng bay theo. Điều ước, lần đầu
+  và dòng nhật ký nằm trong Sổ tay. "Một ngày ở trại" thêm trang thứ hai mươi. Bộ kiểm thử `lantern`.
+
+### Giao diện mới cho thung lũng
+- Một kiểu chung với Thuyền Mây: nền mực đêm, chữ kem, vàng đèn. Màn chào tràn cả cảnh, la bàn và thẻ truyện bỏ khung,
+  menu thành ngăn kéo cao hết màn hình, đầu trang Tổng quan có tranh thung lũng theo giờ và mùa.
+- Chữ nhỏ được nâng lên, bỏ tiêu đề viết hoa giãn chữ, bỏ lớp làm mờ sau các bảng.
+- Sửa thanh giờ tràn khỏi bảng "Giờ & mùa"; thanh giờ hiện đúng màu của ngày và đêm; thanh "Trời quay nhanh" không còn tô
+  sẵn 70 % khi đang ở 0; sổ tay không còn bị nhìn xuyên.
+- Gỡ CSS không dùng của bảng Khám phá cũ.
+
 ### Ngắm cảnh trong Thuyền Mây
 - Thắp xong đèn lớn, game dừng cho ngắm: trời chuyển đêm, máy quay bay quanh chuỗi đèn, đèn trời bay lên. Xoay, phóng,
   đổi góc và chụp vào album được. Trang sổ chỉ mở khi bấm, không tự che màn hình sau bảy giây nữa.

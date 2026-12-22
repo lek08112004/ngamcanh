@@ -6,6 +6,7 @@ import { card, heading, grid, list, more, el } from './menu.js';
 import { FISH, SPOTS as FISH_SPOTS, PARTS, partOf, takes, fishById, CREEL_MAX } from '../fishing/fishdata.js';
 import { MYTH_LINES } from '../sky/myths.js';
 import { TARGETS } from '../sky/astro.js';
+import { vista } from './vista.js';
 
 const SEASON = ['mùa xuân', 'mùa hạ', 'mùa thu', 'mùa đông'];
 
@@ -28,13 +29,21 @@ export function menuContent(ctx) {
     return null;
   };
 
+  const lanternCard = () => {
+    const no = ctx.lanternNo();
+    return card({ ic: 'lantern', title: 'Thả đèn trời', desc: 'Viết một điều ước, thắp ngọn đèn giấy rồi thả lên. Khắp thung lũng sẽ có đèn bay theo.', state: no || 'Trời tối rồi: thả được.', actions: [no ? { label: 'Tua tới đêm', run: () => { ctx.close(); ctx.toNight(); } } : { label: 'Thả đèn', primary: true, run: () => { ctx.close(); ctx.lantern(); } }] });
+  };
+
   const build = {
     overview(sec) {
-      sec.append(heading('Hôm nay bạn muốn làm gì?', `${ctx.timeText()} · ${SEASON[ctx.season()]}`));
-      // a suggestion for this moment, with its reason
+      // the valley as it is now, and a suggestion for this moment, with its reason
+      const head = el('div', 'vista-head');
+      head.append(vista({ hour: ctx.hour(), season: ctx.season() }), el('p', 'vista-when', `${ctx.timeText()} · ${SEASON[ctx.season()]}`), el('h3', '', 'Hôm nay bạn muốn làm gì?'));
+      sec.append(head);
       if (!skipSuggest) {
         let s = null;
-        if (night() && !frozen()) s = { t: 'Đêm nay trời tối hẳn: lên đồi sau trại ngắm kính thiên văn.', a: { label: 'Dẫn đường', run: guide('Kính thiên văn', ctx.scope.x, ctx.scope.z + 1.6) } };
+        if (night() && !ctx.lanternNo() && !st.get('me.firsts', []).includes('lantern')) s = { t: 'Trời tối rồi: viết một điều ước và thả ngọn đèn trời đầu tiên.', a: { label: 'Thả đèn', run: () => { ctx.close(); ctx.lantern(); } } };
+        else if (night() && !frozen()) s = { t: 'Đêm nay trời tối hẳn: lên đồi sau trại ngắm kính thiên văn.', a: { label: 'Dẫn đường', run: guide('Kính thiên văn', ctx.scope.x, ctx.scope.z + 1.6) } };
         else if (night()) s = { t: 'Đêm đông dài: ngồi bên lửa, hoặc thả thuyền ra biển mây.', a: { label: 'Ra khơi', run: () => { ctx.close(); ctx.voyage(); } } };
         else if (!frozen() && (ctx.hour() < 9 || ctx.hour() > 16)) s = { t: `${ctx.hour() < 9 ? 'Sáng sớm' : 'Chiều muộn'}: lúc cá hồi và cá hồi cờ hay cắn câu ở ghềnh suối.`, a: { label: 'Dẫn đường', run: guide(FISH_SPOTS[0].name, ctx.fishSpots[0].x, ctx.fishSpots[0].z) } };
         else if (frozen()) s = { t: 'Tuyết đã phủ: ghé chào Bấc, người tuyết sau đống lửa.', a: { label: 'Dẫn đường', run: guide('Bấc', 2.2, -4.6) } };
@@ -44,10 +53,11 @@ export function menuContent(ctx) {
         const go = el('button', 'm-btn primary', s.a.label); go.type = 'button'; go.addEventListener('click', s.a.run);
         const no = el('button', 'm-btn', 'Bỏ qua'); no.type = 'button'; no.addEventListener('click', () => { skipSuggest = true; box.remove(); });
         const row = el('div', 'm-actions'); row.append(go, no); box.append(row);
-        sec.append(box);
+        head.append(box);
       }
       sec.append(grid(
         card({ ic: 'walk', title: 'Dạo thung lũng', desc: 'Máy quay tự đi một vòng qua các vườn hoa; chạm phím bất kỳ để tự đi tiếp.', key: 'V', actions: [{ label: ctx.strolling() ? 'Dừng dạo' : 'Bắt đầu', primary: true, run: () => { ctx.close(); ctx.stroll(!ctx.strolling()); } }] }),
+        lanternCard(),
         card({ ic: 'fish', title: 'Câu cá', desc: 'Ba chỗ trên suối và ao, mười tám loài cá của vùng Lapland.', state: fishState(), actions: [{ label: 'Dẫn đường', primary: true, run: () => ctx.menu.show('fish') }] }),
         card({ ic: 'scope', title: 'Kính thiên văn', desc: 'Trên đồi sau trại. Mặt Trăng, hành tinh, sao đôi, cụm sao.', state: scopeState(), actions: [{ label: 'Dẫn đường', primary: true, run: guide('Kính thiên văn', ctx.scope.x, ctx.scope.z + 1.6) }] }),
         card({ ic: 'boat', title: 'Thuyền Mây', desc: 'Trò chơi riêng: lái thuyền trên biển mây, thắp những ngọn đèn đã tắt, đi tìm sổ của ông Kim. Thung lũng đứng yên chờ.', state: sailState(), key: 'M', actions: [{ label: 'Ra khơi', primary: true, run: () => { ctx.close(); ctx.voyage(); } }] }),
@@ -73,6 +83,7 @@ export function menuContent(ctx) {
       sec.append(grid(
         card({ ic: 'walk', title: 'Dạo vườn', desc: 'Máy quay thong thả đi qua luống hoa và vườn bách hoa.', key: 'V', actions: [{ label: ctx.strolling() ? 'Dừng' : 'Bắt đầu', primary: true, pressed: ctx.strolling(), run: () => { ctx.close(); ctx.stroll(!ctx.strolling()); } }] }),
         card({ ic: 'compass', title: 'Lối lên đồi đông', desc: 'Một lối dạo ngắn (chừng 170 m): đầu lối, cầu gỗ qua sông, sườn đồi, rồi đỉnh đồi nhìn về cả thung lũng. La bàn dẫn từng chặng, bạn tự đi.', state: st.get('me.firsts', []).includes('trail') ? 'Đã lên tới đỉnh.' : '', actions: [{ label: ctx.trailOn() ? 'Thôi đi' : 'Bắt đầu', primary: true, pressed: ctx.trailOn(), run: () => { ctx.close(); ctx.trail(!ctx.trailOn()); } }] }),
+        lanternCard(),
         card({ ic: 'camera', title: 'Tự lia máy', desc: 'Máy quay lướt chậm qua sáu góc đẹp.', key: 'T', actions: [{ label: ctx.touring() ? 'Dừng' : 'Bắt đầu', primary: true, pressed: ctx.touring(), run: () => { ctx.close(); ctx.tour(!ctx.touring()); } }] }),
         card({ ic: 'home', title: 'Nhà gỗ', desc: 'Lên hiên bấm "Vào nhà · E". Trong nhà: nằm đọc sách, ngồi bàn viết ghi chú, ghế bập bênh, pha trà bên bếp lò, nghỉ tới sáng.', actions: [{ label: 'Dẫn đường', primary: true, run: guide('Hiên nhà gỗ', ctx.porch.x, ctx.porch.z) }] }),
         card({ ic: 'tent', title: 'Lều', desc: 'Tới trước cửa lều bấm "Vào lều · E": ngồi, chui vào túi ngủ, đọc dưới đèn, khép mở cửa lều, nghỉ tới mốc giờ.', actions: [{ label: 'Dẫn đường', primary: true, run: guide('Cửa lều', ctx.tentDoor.x, ctx.tentDoor.z) }] }),
@@ -132,6 +143,7 @@ export function menuContent(ctx) {
     const add = (name, group, desc, keys, label, run, extra = {}) => it.push({ name, group, desc, keys, label, run, ...extra });
     add('Dạo vườn', 'Quanh trại', 'Máy quay tự đi qua các vườn hoa', 'dao vuon di bo stroll V', ctx.strolling() ? 'Dừng' : 'Bắt đầu', () => ctx.stroll(!ctx.strolling()));
     add('Lối lên đồi đông', 'Quanh trại', 'Lối dạo ngắn qua cầu gỗ, tới đỉnh đồi nhìn cả thung lũng', 'loi mon di dao doi dong trail duong di bo ngam canh cau go song', ctx.trailOn() ? 'Thôi đi' : 'Bắt đầu', () => ctx.trail(!ctx.trailOn()));
+    add('Thả đèn trời', 'Quanh trại', 'Viết một điều ước rồi thả ngọn đèn giấy lên trời đêm', 'den troi den long uoc dieu uoc tha den lantern wish', ctx.lanternNo() ? 'Tua tới đêm' : 'Thả đèn', () => { ctx.close(); if (ctx.lanternNo()) ctx.toNight(); else ctx.lantern(); });
     add('Tự lia máy', 'Quanh trại', 'Lướt qua sáu góc đẹp', 'tour camera T', ctx.touring() ? 'Dừng' : 'Bắt đầu', () => ctx.tour(!ctx.touring()));
     add('Câu cá', 'Câu cá', 'Ba chỗ câu, cách chơi, Bách thư', 'ca cau fishing', 'Xem', () => {}, { sec: 'fish', open: true });
     for (const s of ctx.fishSpots) add(s.name, 'Câu cá', 'Chỗ câu cá trên suối và ao', 'ca cau suoi ao ghenh vuc', 'Dẫn đường', guide(s.name, s.x, s.z));

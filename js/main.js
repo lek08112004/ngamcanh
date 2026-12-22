@@ -14,6 +14,7 @@ import {
 } from './world/world.js';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 import { createGarden, createBeds, createSignposts, GARDEN_TREES, GARDEN_ARCH, GARDEN_BENCH, BENCH_LANTERN, walkFlowerAt, nearBench, LOD_NEAR } from './world/flora.js';
+import { createForest } from './world/forest.js';
 import { CABIN, CAMP, GARDEN, BOUNDS } from './core/layout.js';
 import { createParty } from './app/party.js';
 import { createCompass } from './app/compass.js';
@@ -68,6 +69,7 @@ import { createOrrery } from './sky/orrery.js';
 import { createMenu, popover, icon as menuIcon } from './ui/menu.js';
 import { menuContent } from './ui/menucontent.js';
 import { createTrail } from './world/trail.js';
+import { createSkyLanterns } from './home/skylantern.js';
 import { createFishCamps } from './world/fishcamp.js';
 import { createRiver } from './world/river.js';
 
@@ -344,10 +346,11 @@ const garden = createGarden(shared, rng, Q.garden, Q.flowerLod);
 shared.uLampLight.value.set(garden.userData.lantern.pos.x, garden.userData.lantern.pos.y, garden.userData.lantern.pos.z, 0);
 const signposts = createSignposts(PLACES);
 const beds = createBeds(shared, rng, Q.tulips, Q.flowerLod);
+const forest = createForest(shared, makeRng(6011), { count: Q.trees, rich: tier === 'high', shades: tier !== 'low', keepOff: PLACES });
 const snow = createSnow(shared, rng, Q.snow);
 const rain = createRain(shared, makeRng(31337), Q.rain);
 scene.add(rain);
-scene.add(garden, signposts, beds, snow);
+scene.add(garden, signposts, beds, forest.group, snow);
 // every instanced flower bed, so the quality ladder can thin them out together
 const flowerBeds = [...beds.children, ...garden.children].filter((c) => c.geometry && c.geometry.isInstancedBufferGeometry)
   .map((m) => ({ geo: m.geometry, total: m.geometry.instanceCount }));
@@ -569,6 +572,7 @@ const BLOCKS = [
   [CAMP.fire.x, CAMP.fire.z, 1.25],
   ...GARDEN_TREES.map(([x, z]) => [x, z, 0.6]),
   ...ROCK_SPOTS.map(([x, z, size]) => [x, z, size * 0.82 + 0.25]),
+  ...forest.trunks,
 ];
 // Things you cannot walk through that are long rather than round (segments [ax, az, bx, bz, r]: the
 // split-rail fences post to post, the two sitting logs, the garden bench), and a few small round
@@ -590,7 +594,7 @@ const groundAt = (x, z) => Math.max(terrainH(x, z), river.heightAt(x, z));
 // Bơ, the camp corgi (corgi.js): lives between the fire and the cabin, sleeps by the fire at
 // night (or by the stove, if you have gone in), and comes over when you arrive.
 await loadStep('Gọi Bơ và Choco về trại', 0.89);
-const corgi = createCorgi({ rich: tier !== 'low', low: tier === 'low', home: { x: -1.5, z: -3.5, r: 7 } });
+const corgi = createCorgi({ rich: tier !== 'low', fur: tier === 'high' ? 8 : tier === 'medium' ? 4 : 0, low: tier === 'low', home: { x: -1.5, z: -3.5, r: 7 } });
 corgi.group.traverse((o) => {
   o.layers.enable(ROOM_LAYER);                 // seen indoors as well as out
   if (o.isMesh) o.receiveShadow = Q.shadow > 0;
@@ -678,6 +682,8 @@ const scope = createTelescope({ scene, terrainH, store, audio, toast: (t) => toa
 // ?debug=1&acts=0: the new activities' objects hidden, to measure what they cost when not in use
 if (query.has('debug') && query.get('acts') === '0') { scope.model.g.visible = false; fishing.group.visible = false; fishCamps.group.visible = false; }
 scene.add(pastimes.group);
+const skyLamps = createSkyLanterns({ rich: tier !== 'low', answers: { low: 36, medium: 72, high: 100 }[tier], ground: terrainH, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+scene.add(skyLamps.group);
 BLOCKS.push(...pastimes.blocks);
 CAT_BLOCKS.push(...pastimes.blocks);
 const trek = { dist: 0, found: new Set(['camp']), saveAt: 0 };
@@ -887,7 +893,7 @@ function updateMeteor(dt) { meteors.update(dt); }
 // What grows, what colour the trees are, whether it snows. `w` is the season blend.
 const CROWN = [                                  // two tones for the cherry crowns, per season
   [[0.70, 0.30, 0.44], [0.86, 0.60, 0.69]],      // blossom
-  [[0.022, 0.085, 0.024], [0.070, 0.180, 0.045]],
+  [[0.030, 0.062, 0.022], [0.088, 0.138, 0.046]],
   [[0.40, 0.065, 0.018], [0.78, 0.34, 0.035]],
 ];
 const LEAF = [CROWN[1], CROWN[1], CROWN[2]];     // the arch is in leaf from spring on
@@ -1260,6 +1266,7 @@ function logText(id) {
   if (k === 'o') { const t = TARGETS.find((x) => x.id === v); return t ? ['Kính thiên văn', `Lần đầu ngắm ${t.vi} qua kính trên đồi sau trại.`] : ['', id]; }
   if (k === 'a') { const f = fishById(v); return f ? ['Câu cá', `Lần đầu câu được ${f.vi.toLowerCase()} (${f.sci}). Ngắm một lúc cho nhớ hình dáng.`] : ['', id]; }
   if (k === 'g') { const f = fishById(v); return f ? ['Bữa bên lửa', `Nướng ${f.vi.toLowerCase()} tự câu trên que cành tươi bên lửa trại, ăn lúc còn bốc khói.`] : ['', id]; }
+  if (k === 'i') return ['Đèn trời', `Thả một ngọn đèn trời giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'đêm'}. Đèn đi rồi, khắp thung lũng có những ngọn khác bay lên theo.`];
   if (k === 'e') return ['Đồi phía đông', `Theo lối mòn qua cầu gỗ bắc ngang sông, lên tới đỉnh đồi đông giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'năm'}. Từ trên đó cả trại chỉ bằng đốm lửa.`];
   if (k === 'b') return ['Ghế dưới anh đào', `Ngồi đọc sách dưới cây anh đào giữa ${SEASONS[Number(v)] ? SEASONS[Number(v)].name.toLowerCase() : 'vườn'}, hoa nở quanh chân ghế.`];
   return ['', id];
@@ -1440,7 +1447,7 @@ function animalsIndoors(sleepy, after) {
     const [x, z] = room.confine(walker.x + (room.dogSpot.x - walker.x) * 0.35, walker.z + (room.dogSpot.z - walker.z) * 0.35, 0.3);
     corgi.place(x, z, Math.atan2(camBase.x - x, camBase.z - z), 'sit', 5);
   }
-  for (const o of corgi.meshes) o.castShadow = Q.shadow > 0;        // into the stove light's shadow
+  for (const o of corgi.meshes) o.castShadow = Q.shadow > 0 && !o.userData.shell;        // into the stove light's shadow
   const comes = after ? cat.inside : !cat.inside && cat.distanceTo(PORCH.x, PORCH.z) < 16;
   // (the rocking chair is free for the cat only if you are not sitting in it)
   const chairFree = pastime.kind !== 'chair';
@@ -1606,6 +1613,55 @@ function firstTime(id, line) {
   if (f.includes(id)) return;
   store.set('me.firsts', [...f, id]);
   toast(line);
+}
+/* "Thả đèn trời" (skylantern.js): after dusk, out of doors, in the dry. You may write a wish first (plain
+   text, kept in the save: me.wishes, 'base36 time|season|text'); the lantern goes up from in front of
+   you and your eyes follow it until you move or drag. One diary line a season ('i:<season>'). */
+const wishBox = $('wishBox'), wishText = $('wishText'), WISH_MAX = 12;
+const wishFollow = { t: 0, x: 0, z: 0 };
+function wishWhyNot() {
+  if (indoor.on || tentIn.on) return 'Ra ngoài trời rồi hãy thả đèn.';
+  if (uDay.value > 0.45) return 'Trời còn sáng quá. Đợi chạng vạng, hoặc tua tới đêm.';
+  if (weather.rain * (1 - clock.weights[3]) > 0.25) return 'Đang mưa, giấy ướt mất. Đợi tạnh đã.';
+  return '';
+}
+function openWish(on) {
+  if (!on) { wishBox.classList.add('hidden'); return; }
+  const no = wishWhyNot();
+  if (no) { toast(no); return; }
+  if (mode !== 'view') setMode('view');
+  setStroll(false); setTour(false);
+  wishText.value = ''; $('wishCount').textContent = '0/80';
+  wishBox.classList.remove('hidden');
+  wishText.focus({ preventScroll: true });
+}
+function letGo() {
+  const text = wishText.value.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  openWish(false);
+  const no = wishWhyNot();
+  if (no) { toast(no); return; }
+  if (!skyLamps.release(camBase.x, camBase.y, camBase.z, view.yaw)) { toast('Trời đang đầy đèn. Ngắm một lát rồi hãy thả thêm.'); return; }
+  audio.init(); audio.node(3);
+  Object.assign(wishFollow, { t: 24, x: camBase.x, z: camBase.z });
+  aim.userAt = -1e9;
+  if (text) store.set('me.wishes', [...store.get('me.wishes', []), `${Date.now().toString(36)}|${clock.seasonIndex}|${text}`].slice(-WISH_MAX));
+  story.note(`i:${clock.seasonIndex}`); story.mark('lantern'); renderStory(false);
+  setTimeout(() => firstTime('lantern', 'Ngọn đèn trời đầu tiên. Nó đã vào mục Kỷ niệm trong Sổ tay.'), 16000);
+}
+wishText.addEventListener('input', () => { $('wishCount').textContent = `${wishText.value.length}/80`; });
+wishText.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); letGo(); } });
+$('wishGo').addEventListener('click', letGo);
+$('wishCancel').addEventListener('click', () => openWish(false));
+function updateSkyLamps(dt) {
+  skyLamps.update(dt, weather.wind, uDay.value, renderer.domElement.height / (2 * Math.tan(view.fov * DEG / 2)));
+  const l = skyLamps.mine, f = wishFollow;
+  if (!l || f.t <= 0) return;
+  f.t -= dt;
+  if (REDUCED || mode !== 'view' || aim.userAt > 0 || Math.hypot(camBase.x - f.x, camBase.z - f.z) > 0.7) { f.t = 0; return; }
+  const dx = l.x - camBase.x, dz = l.z - camBase.z;
+  view.yawT = view.yaw + wrapYaw(Math.atan2(dx, -dz) / DEG - view.yaw);
+  view.pitchT = clamp(Math.atan2(l.y + 0.3 - camBase.y, Math.hypot(dx, dz)) / DEG - 3, -20, f.t > 11 ? 26 : 15);     // up with it, then back to where the others rise
+  aim.soft = Math.max(aim.soft, 0.3);
 }
 function startTea() {
   audio.init();
@@ -2691,15 +2747,8 @@ function syncClockFace() {
   $('qTimeText').textContent = text;
   $('timeLabel').textContent = `${text} · ${clock.season.name}`;
   if (document.activeElement !== timeSlider) timeSlider.value = clock.hour.toFixed(2);
-  timeFill();
 }
 /** the slider's coloured part ends under its knob (it kept the generic 70 % of every range input) */
-function timeFill() {
-  const t = Math.min(1, Math.max(0, parseFloat(timeSlider.value) / 23.98));
-  // the knob's centre travels between half a knob in from each end (18 px knob)
-  const w = timeSlider.clientWidth || 1;
-  timeSlider.style.setProperty('--fill', `${(((9 + t * (w - 18)) / w) * 100).toFixed(2)}%`);
-}
 clock.onPart = (part, byItself) => { syncClockUi(); if (started && !clock.quiet && clock.target === null) toast(`${part.name} — ${part.line}`); };
 clock.onSeason = (se) => {
   syncClockUi();
@@ -2720,7 +2769,7 @@ for (const se of SEASONS) {
   b.addEventListener('click', () => clock.setSeason(se.id));
   $('seasonChips').appendChild(b);
 }
-timeSlider.addEventListener('input', () => { clock.setHour(parseFloat(timeSlider.value)); syncClockFace(); timeFill(); });
+timeSlider.addEventListener('input', () => { clock.setHour(parseFloat(timeSlider.value)); syncClockFace(); });
 $('autoDay').addEventListener('click', () => {
   clock.auto = !clock.auto;
   store.set('settings.flow', clock.auto);
@@ -3217,6 +3266,7 @@ const mc = menuContent({
   hour: () => clock.hour, season: () => clock.seasonIndex, winter: () => clock.weights[3], dark: () => uDay.value < 0.15,
   timeText: () => $('qTimeText').textContent,
   setGuide,
+  lanternNo: () => wishWhyNot(), lantern: () => openWish(true), toNight: () => { setPhase('night'); toast('Tua tới ban đêm'); },
   trailOn: () => trail.on, trail: (on) => { if (mode !== 'view') setMode('view'); if (on) trail.start(); else trail.stop(); },
   places: () => PLACES.map((p) => ({ ...p, found: trek.found.has(p.id) })),
   spots: () => SPOTS, goSpot: (i) => { if (mode !== 'view') setMode('view'); goSpot(i); },
@@ -3278,7 +3328,6 @@ const timePop = popover($('qTime'), 'timePop', 'Giờ và mùa', (pop) => {
   for (const b of jump.querySelectorAll('button')) b.textContent = b.textContent.replace(/^Tới /, '').replace(/^./, (c) => c.toUpperCase());
   jumpRow.append(jl, jump);
   pop.append(h, timeRow, seasonRow, weatherRow, jumpRow, note);
-  requestAnimationFrame(timeFill);                 // measured once it is on screen
 });
 // Âm thanh: a small panel from the speaker button (the volume row moves into it)
 const soundPop = popover(ui.soundBtn, 'soundPop', 'Âm thanh', (pop) => {
@@ -3436,6 +3485,18 @@ function renderMine() {
     for (const t of g.items) { const li = document.createElement('li'); li.textContent = t; ul.append(li); }
     mem.append(h, ul);
   }
+  // what was written on the lanterns, newest first
+  const wishes = $('wishList');
+  wishes.textContent = '';
+  for (const id of [...store.get('me.wishes', [])].reverse()) {
+    const [t, se, ...rest] = id.split('|'), li = document.createElement('li'), p = document.createElement('p'), when = document.createElement('small'), rm = document.createElement('button');
+    p.textContent = rest.join('|');
+    when.textContent = `${new Date(parseInt(t, 36)).toLocaleDateString('vi-VN')}${SEASONS[Number(se)] ? `, ${SEASONS[Number(se)].name.toLowerCase()} trong thung lũng` : ''}`;
+    rm.type = 'button'; rm.className = 'chip'; rm.textContent = 'Xoá'; rm.setAttribute('aria-label', `Xoá điều ước: ${p.textContent}`);
+    rm.addEventListener('click', () => { store.set('me.wishes', store.get('me.wishes', []).filter((x) => x !== id)); renderMine(); });
+    li.append(p, when, rm); wishes.append(li);
+  }
+  $('wishEmpty').hidden = wishes.childElementCount > 0;
   const rows = $('decorRows');
   rows.innerHTML = '';
   for (const [slot, d] of Object.entries(ALL_DECOR)) {
@@ -3537,6 +3598,7 @@ addEventListener('keydown', (e) => {
     else if (!restBox.classList.contains('hidden')) openRest(false);
     else if (!notesBox.classList.contains('hidden')) openNotes(false);
     else if (!homeTip.classList.contains('hidden')) hideHomeTip();
+    else if (!wishBox.classList.contains('hidden')) openWish(false);
     else if (hideTrailCard()) { /* the hill's card */ }
     else if (rest.on) liftVeil();
     else if (teaPicking) { teaPicking = false; poseSig = null; }
@@ -3610,7 +3672,7 @@ if (query.has('debug')) {
   window.__av = {
     camBase, view, walker, trek, party, friends, fire, tier, story, figures, stroll, clock, store, rest, beds, garden, scene, rocks: ROCK_SPOTS,
     audio, setMuted,
-    voyage, obsv, fishing, grill, doGrill, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, openOrrery, openJournal,
+    voyage, obsv, fishing, grill, doGrill, skyLamps, openWish, letGo, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, openOrrery, openJournal,
     weather, rain, snow, trail, WALLS, BLOCKS, river, groundAt, cloudRetry: () => cloud.retry(), mapUi: () => mapUi, album: () => album, writing: () => writing, leaveCabin, liftVeil, openBook, life, settle, getUp, enterTent, leaveTent, tentIn, openRest, doRest, homeLamp, homeDo, openNotes, poseLim: () => poseLim, enterCabin, book, corgi, petCorgi, cat, catMind, catAct, catThings, toy, catTag, catView, seat, setSeat, openCatMenu, snowman, benchSnow, greetSnowman, indoor, room, enterRoom, leaveRoom, camera, camTarget, terrainH, renderer,
     actKind: () => actKind, wetAt, streamX, movers: () => (movers ? shared.light.uMoverOn.value : -1), openVolume, turnPage, jumpPage, showShelf, shelf: SHELF, pagesOf: (id) => pagesOf(bookOf(id), shelfCtx()),
     started: () => started,
@@ -3672,7 +3734,7 @@ function warmShaders() {
     if (Q.shadow && !indoor.on) {
       const t1 = performance.now();
       const was = [...corgi.meshes, ...cat.meshes].map((o) => o.castShadow);
-      for (const o of corgi.meshes) o.castShadow = true;
+      for (const o of corgi.meshes) o.castShadow = !o.userData.shell;
       for (const o of cat.meshes) o.castShadow = !o.userData.shell;
       const prev = renderer.getRenderTarget();
       renderer.setRenderTarget(composer.readBuffer);
@@ -4034,6 +4096,7 @@ function frame() {
   followCat(dt);
   updateCatTag(dt);
   updatePastime(dt);
+  updateSkyLamps(dt);
   pastimes.animate(time, 1 - dayAmt, REDUCED);
   if (fishing.active) { checkIce(); fishing.update(dt, time); if (frames % 3 === 0) fishUI.update(); }
   if (grill.active) {

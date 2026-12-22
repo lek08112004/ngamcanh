@@ -13,10 +13,8 @@
   scrollbar-width: none;
 }
 .quick::-webkit-scrollbar { display: none; }
-.quick .chip { height: 36px; padding: 0 15px; font-size: 12.5px; }
-#qTime { border-color: rgba(255, 208, 138, 0.5); color: var(--ink); }
 .dock { padding-top: 12px; }
-.dock-toggle { position: absolute; right: 12px; top: -40px; height: 30px; background: rgba(10, 22, 34, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.dock-toggle { position: absolute; right: 12px; top: -40px; height: 30px; background: rgba(22, 25, 44, 0.55); }
 body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: none; transform: translate(-50%, 12px); }
 
 /* ---------- walking together ---------- */
@@ -27,7 +25,7 @@ body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: no
   height: 44px;
   padding: 0 14px;
   border-radius: 12px;
-  border: 1px solid rgba(200, 235, 255, 0.22);
+  border: 1px solid rgba(255, 240, 214, 0.22);
   background: rgba(255, 255, 255, 0.06);
   color: var(--ink);
   font: 500 15px/1 var(--sans);
@@ -38,8 +36,8 @@ body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: no
 .name-input:focus-visible { outline: 2px solid rgba(160, 230, 255, 0.7); outline-offset: 2px; }
 #partyCode { width: 132px; text-align: center; letter-spacing: 0.24em; text-transform: uppercase; }
 .party-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.party-row .or { font-size: 12px; color: var(--ink-faint); }
-.party-row .code { font: 600 24px/1 var(--sans); letter-spacing: 0.22em; color: var(--amber); user-select: all; -webkit-user-select: all; }
+.party-row .or { font-size: 12.5px; color: var(--ink-faint); }
+.party-row .code { font: 600 24px/1 var(--sans); letter-spacing: 0.22em; color: var(--accent); user-select: all; -webkit-user-select: all; }
 .party-status { margin: 12px 0 0; min-height: 18px; font-size: 13px; color: var(--ink-dim); }
 .fineprint.left { text-align: left; line-height: 1.6; }
 .friend-label {
@@ -50,10 +48,10 @@ body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: no
   pointer-events: none;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(6, 16, 28, 0.55);
+  background: rgba(22, 25, 44, 0.55);
   border: 1px solid rgba(255, 208, 138, 0.4);
   color: #fff3dc;
-  font: 600 12px/1 var(--sans);
+  font: 600 12.5px/1 var(--sans);
   white-space: nowrap;
   will-change: transform;
 }
@@ -64,16 +62,20 @@ body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: no
   top: max(14px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  width: 280px;
-  padding: 7px 12px 6px;
-  border-radius: 16px;
+  width: min(420px, 40vw);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
   text-align: center;
+  text-shadow: var(--lift);
   transition: opacity 0.7s var(--ease);
 }
 .compass-window {
   position: relative;
-  height: 20px;
+  height: 26px;
   overflow: hidden;
+  border-bottom: 1px solid rgba(255, 240, 214, 0.5);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
 }
@@ -82,15 +84,14 @@ body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: no
   position: absolute;
   top: 0;
   transform: translateX(-50%);
-  font: 600 11px/20px var(--sans);
-  letter-spacing: 0.08em;
-  color: var(--ink-faint);
+  font: 600 13px/22px var(--sans);
+  color: var(--ink-dim);
 }
-#compassStrip .card { color: var(--ink); font-size: 12.5px; }
-#compassStrip .tick { top: 8px; width: 1px; height: 6px; background: rgba(226, 240, 255, 0.28); }
-.compass .needle { position: absolute; left: 50%; bottom: 0; width: 1px; height: 6px; background: var(--aurora); box-shadow: 0 0 6px var(--aurora); }
-.guide { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 3px; font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; }
-#guideArrow { display: inline-block; color: var(--amber); font-size: 13px; line-height: 1; transition: transform 0.25s linear; }
+#compassStrip .card { color: #fff3da; font-size: 16px; }
+#compassStrip .tick { top: 18px; width: 1px; height: 7px; background: rgba(255, 240, 214, 0.6); }
+.compass .needle { position: absolute; left: 50%; bottom: 0; width: 3px; height: 8px; margin-left: -1px; border-radius: 2px 2px 0 0; background: var(--accent); }
+.guide { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 6px; font-size: 14px; color: var(--ink); white-space: nowrap; }
+#guideArrow { display: inline-block; color: var(--accent); font-size: 13px; line-height: 1; transition: transform 0.25s linear; }
 #toast { top: calc(max(14px, env(safe-area-inset-top)) + 78px); }
 
 /* ---------- walking stick (touch) ---------- */
@@ -102,10 +103,8 @@ body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: no
   width: 104px;
   height: 104px;
   border-radius: 50%;
-  border: 1px solid rgba(200, 235, 255, 0.22);
-  background: rgba(10, 22, 34, 0.30);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 240, 214, 0.22);
+  background: rgba(22, 25, 44, 0.30);
   touch-action: none;
   display: none;
 }
@@ -118,24 +117,24 @@ body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: no
   margin: -22px 0 0 -22px;
   border-radius: 50%;
   background: rgba(141, 245, 200, 0.55);
-  box-shadow: 0 0 18px rgba(94, 240, 174, 0.5);
+  box-shadow: 0 0 18px rgba(255, 206, 133, 0.5);
 }
 @media (pointer: coarse) { body.view:not(.zen) #stick { display: block; } }
 
 /* ---------- journal: trek log ---------- */
 /* the guide: collapsible groups of short lines */
 .howto { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 8px 0 4px; }
-.howto details { border-radius: 12px; border: 1px solid rgba(200, 235, 255, 0.10); background: rgba(255, 255, 255, 0.03); }
+.howto details { border-radius: 12px; border: 1px solid rgba(255, 240, 214, 0.10); background: rgba(255, 255, 255, 0.03); }
 .howto summary { cursor: pointer; padding: 10px 14px; font: 400 15px/1.25 var(--serif); color: var(--ink); list-style: none; }
 .howto summary::-webkit-details-marker { display: none; }
-.howto summary::before { content: "\25B8"; display: inline-block; width: 1.1em; color: var(--amber); transition: transform 0.2s; }
+.howto summary::before { content: "\25B8"; display: inline-block; width: 1.1em; color: var(--accent); transition: transform 0.2s; }
 .howto details[open] > summary::before { transform: rotate(90deg); }
 .howto summary:hover { background: rgba(255, 255, 255, 0.04); border-radius: 12px; }
-.howto summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 12px; }
+.howto summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
 .howto ul, .howto ol { margin: 0; padding: 2px 16px 12px 34px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 13px; line-height: 1.55; color: var(--ink-dim); }
 .howto b { color: var(--ink); font-weight: 600; }
 .howto kbd, .fineprint kbd, .journal-sum kbd {
-  font: 600 11px/1 var(--sans); padding: 2px 6px; border-radius: 5px;
+  font: 600 12.5px/1 var(--sans); padding: 2px 6px; border-radius: 5px;
   border: 1px solid rgba(255, 226, 184, 0.35); color: #fff1d6; background: rgba(255, 255, 255, 0.05);
 }
 .howto .keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; padding: 2px 16px 14px 18px; font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
@@ -143,11 +142,11 @@ body.dock-min .dock, body:not(.dock-min) .quick { opacity: 0; pointer-events: no
 .howto .keys dd { margin: 0; }
 @media (max-width: 520px) { .howto .keys { grid-template-columns: 1fr; } .howto .keys dt { text-align: left; } }
 @media (prefers-reduced-motion: reduce) { .howto summary::before { transition: none; } }
-.jsec { margin: 18px 0 0; font: 600 11px/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); }
+.jsec { margin: 18px 0 0; font: 600 12.5px/1 var(--sans); color: var(--accent); }
 #trekList { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 7px; }
-#trekList li { padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(200, 235, 255, 0.10); background: rgba(255, 255, 255, 0.03); display: grid; gap: 3px; }
+#trekList li { padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(255, 240, 214, 0.10); background: rgba(255, 255, 255, 0.03); display: grid; gap: 3px; }
 #trekList li b { font: 400 15px/1.2 var(--serif); color: var(--ink-dim); }
-#trekList li span { font-size: 12px; line-height: 1.45; color: var(--ink-faint); }
+#trekList li span { font-size: 12.5px; line-height: 1.45; color: var(--ink-faint); }
 #trekList li.found { border-color: rgba(255, 208, 138, 0.35); }
 #trekList li.found b { color: var(--ink); }
 #trekList li.found span { color: var(--ink-dim); }

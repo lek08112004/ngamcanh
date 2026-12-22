@@ -2,9 +2,22 @@
 
 Mã: `js/ui/`, các file `css/`, khung trong `index.html`.
 
+## Một kiểu chung
+
+- Thung lũng, menu, sổ tay và Thuyền Mây dùng chung một kiểu: nền mực đêm, chữ màu kem, vàng đèn cho thứ bấm
+  được hoặc đang chọn. Biến màu ở đầu `css/01-base.css` (`--ink`, `--glass`, `--accent`, `--accent-ink`,
+  `--lift`) và `css/11-menu.css` (`--m-*`).
+- Trong cảnh, HUD nhẹ: la bàn và thẻ truyện không có khung, chữ có bóng (`--lift`) để đọc được trên tuyết và trời
+  sáng. Không dùng `backdrop-filter`: nó làm mờ lại cả khung hình 3D mỗi khung.
+- Nút vàng đặc là việc chính của màn đó. Tiêu đề dùng chữ có chân, không viết hoa cả dòng. Chữ nhỏ nhất 12,5 px, trừ
+  phím và thanh nhanh trên điện thoại.
+- Menu hoặc sổ tay mở thì HUD ẩn.
+
 ## Menu (`menu.js`, `menucontent.js`)
 
-- Một hộp thoại bên phải. Dưới 720 px gần như kín màn hình.
+- Một ngăn kéo cao hết màn hình ở bên phải. Dưới 720 px thì kín màn hình.
+- **Tổng quan** mở đầu bằng bức tranh thung lũng lúc này (`vista.js`, SVG vẽ một lần khi mở): màu trời theo giờ, mặt
+  trời hoặc trăng, màu đất và hoa theo mùa, đèn nhà gỗ và lửa khi trời tối. Cạnh đó là một gợi ý hợp giờ.
 - **Các nhóm**: Tổng quan, Quanh trại, Câu cá, Bầu trời, Sổ tay, Tuỳ chỉnh. Tuỳ chỉnh có các nhóm con Thế
   giới, Hình ảnh, Âm thanh, Điều khiển, Hỗ trợ, Dữ liệu.
 - **Tìm kiếm** trên `items()`: tên, nhóm, từ khoá, gõ không dấu được. Không bao giờ tìm trong chữ của sách.

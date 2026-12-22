@@ -67,7 +67,8 @@ const SCHEMA = {
   // what makes the valley yours (reset on its own, see resetMine): the valley's name, up to six
   // favourite views ('x,z,yaw,pitch', metres and degrees), the chosen decorations ('slot:variant')
   // and the first times worth remembering ('tea', 'fireside')
-  me: { valley: str('', 32), views: list(6), decor: list(8), firsts: list(16) },
+  // wishes: written on the sky lanterns, 'base36 time|season|text' (plain text, 80 characters)
+  me: { valley: str('', 32), views: list(6), decor: list(8), firsts: list(16), wishes: list(12, 100) },
   // the cabin and the tent (dwelling.js): your own short notes written at the table, newest first,
   // each 'id|text' (plain text, never read as HTML, 280 characters at most, twelve notes at most);
   // the room's lamp and the candle on the table, the tent's door flap (tied back or let down), and

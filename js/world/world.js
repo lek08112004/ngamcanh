@@ -584,6 +584,8 @@ void main(){
 
 /* ---------- Nordic turf-roof cabin ---------- */
 
+/** the cabin's floor above the ground at its middle (metres) */
+export const CABIN_LIFT = 1.13;
 export function createCabin(rng, shared) {
   const g = new THREE.Group();
   const woodMap = woodTexture(rng);
@@ -704,6 +706,60 @@ float wNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2
       }
     }
   }
+  // the logs themselves, rounded, course on course: a shallow bulge over the flat wall (they stand
+  // out 4 cm, less than the frames of the door and the windows), merged into one mesh
+  {
+    const parts = [], H = 0.33, OUT = 0.042;
+    const log = (len, x, y, z, turn) => {
+      const geo = new THREE.CylinderGeometry(1, 1, len, 10, Math.max(1, Math.round(len / 0.7)), true, -Math.PI / 2, Math.PI);
+      const pos = geo.attributes.position, uv = geo.attributes.uv, nor = geo.attributes.normal, s0 = rng() * 5, v0 = rng();
+      for (let i = 0; i < pos.count; i++) {
+        const along = pos.getY(i), sway = 1 + 0.10 * Math.sin(along * 1.9 + s0) + 0.05 * Math.sin(along * 5.3 + s0 * 2);
+        const h = pos.getX(i), out = pos.getZ(i);
+        pos.setXYZ(i, along, h * H * 0.5, out * OUT * sway);
+        nor.setXYZ(i, 0, h * 0.85, out + 0.35);
+        uv.setXY(i, along * 0.35 + s0, v0 + h * 0.055);
+      }
+      geo.normalizeNormals();
+      geo.rotateY(turn);
+      geo.translate(x, y, z);
+      parts.push(geo);
+    };
+    for (let y = 0.17; y < wallH; y += H) for (const s of [-1, 1]) log(L * 2, s * W, y, 0, s * Math.PI / 2);
+    for (let y = 0.335; y < ridgeH - 0.25; y += H) {
+      const half = y + H * 0.5 < wallH ? W : W * (ridgeH - y - H * 0.5) / (ridgeH - wallH);
+      if (half > 0.15) for (const s of [-1, 1]) log(half * 2, 0, y, s * L, s > 0 ? 0 : Math.PI);
+    }
+    const n = parts.reduce((k, p) => k + p.attributes.position.count, 0), geo = new THREE.BufferGeometry(), idx = [];
+    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+      const all = new Float32Array(n * size);
+      let o = 0;
+      for (const p of parts) { all.set(p.attributes[name].array, o); o += p.attributes[name].array.length; }
+      geo.setAttribute(name, new THREE.BufferAttribute(all, size));
+    }
+    let base = 0;
+    for (const p of parts) { for (let i = p.index.count - 1; i >= 0; i--) idx.push(p.index.getX(i) + base); base += p.attributes.position.count; }
+    geo.setIndex(idx);
+    g.add(new THREE.Mesh(geo, weathered(new THREE.MeshStandardMaterial({ map: woodMap, color: new THREE.Color(1.35, 1.25, 1.12), roughness: 0.93 }))));
+  }
+  // a rain barrel at the corner, under the eave
+  {
+    const pts = [[0, 0], [0.25, 0], [0.29, 0.18], [0.305, 0.38], [0.29, 0.58], [0.25, 0.76], [0.225, 0.76], [0.225, 0.68]].map(([r, h]) => new THREE.Vector2(r, h));
+    const barrel = new THREE.Mesh(new THREE.LatheGeometry(pts, 26), boards);
+    barrel.position.set(-W - 0.42, -0.30, 2.55);
+    g.add(barrel);
+    for (const [h, r] of [[0.13, 0.283], [0.30, 0.304], [0.46, 0.304], [0.63, 0.281]]) {
+      const hoop = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.035, 26, 1, true), iron);
+      hoop.position.set(-W - 0.42, h - 0.30, 2.55);
+      g.add(hoop);
+    }
+    const water = new THREE.Mesh(new THREE.CircleGeometry(0.224, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1a2a30, roughness: 0.08 }));
+    water.position.set(-W - 0.42, 0.385, 2.55);
+    g.add(water);
+  }
+  // a plank bench against the wall, between the door and the corner
+  box(0.62, 0.05, 0.30, boards, -1.86, 0.52, L + 0.22);
+  for (const sx of [-1, 1]) box(0.05, 0.44, 0.26, darkWood, -1.86 + sx * 0.25, 0.29, L + 0.22);
   // a window box under the gable window, and board shutters with iron straps
   box(1.25, 0.16, 0.22, darkWood, 0.95, 0.74, L + 0.14);
   for (const sx of [-1, 1]) {
@@ -825,7 +881,9 @@ float wNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2
   light.position.set(-0.1, 2.0, L + 0.9);
   g.add(light);
 
-  const y = terrainH(CABIN.x, CABIN.z) + 0.25;
+  // the slope rises 0.9 m from the middle of the house to the front of the porch: the house stands
+  // high enough for the whole deck to clear it, on a stone footing that shows at the back
+  const y = terrainH(CABIN.x, CABIN.z) + CABIN_LIFT;
   g.position.set(CABIN.x, y, CABIN.z);
   g.rotation.y = CABIN.yaw;
   g.updateMatrixWorld(true);

@@ -5,16 +5,18 @@ Mã: `js/world/flora.js` (hình học hoa, loài, vườn, cây), `js/core/seaso
 
 ## Mô hình
 
-- **Tulip, hồng và hướng dương** có hai mô hình. Mô hình xa dùng ở mọi mức. Ở `medium`/`high`, trong
+- **Tulip, hồng, hướng dương, oải hương, cúc hoạ mi, anh túc, cánh bướm và cúc vàng** có hai mô hình. Mô hình xa dùng ở mọi mức. Ở `medium`/`high`, trong
   vòng `LOD_NEAR` (7 m) thì thay bằng mô hình cận cảnh. Hai mô hình dùng chung bộ đệm instance; define
   `LOD_NEAR`/`LOD_FAR` làm mỗi vertex shader bỏ hoa của bên kia.
   - Tulip: sáu cánh khép thành chén.
   - Hồng: trồng thành bụi, nhiều cành mỗi gốc, cánh xếp xoắn ốc.
   - Hướng dương: đĩa hạt mang UV hướng tâm, shader vẽ hoa con thành 21 + 34 đường xoắn cắt nhau.
 - `aInfo.x` là loại bộ phận: 0 lá/cuống, 1 cánh tulip, 2 đĩa hạt, 3 cánh hồng, 4 cánh tia (hướng dương,
-  cúc), 5 đĩa vàng.
-- Thuỷ tiên, anh túc, cánh bướm, cúc vàng, giọt tuyết (`daffodilGeo`, `poppyGeo`, `cosmosGeo`, `mumGeo`,
-  `snowdropGeo`) mỗi loài một mô hình, không có bản cận cảnh. Muscari và thạch nam cũng vậy.
+  cúc), 5 đĩa vàng, 6 cánh anh túc, 7 cánh cánh bướm. Phần lẻ (0 tới 0,4) là số riêng của từng cánh: mỗi
+  cánh có tuổi, vết màu loang và độ nhăn khác nhau. Viền cánh nằm ở một chỗ (`outlineAt`), dùng chung cho màu và bóng.
+- Thuỷ tiên, giọt tuyết (`daffodilGeo`, `snowdropGeo`), muscari và thạch nam mỗi loài một mô hình, không có bản
+  cận cảnh.
+- `Geo.ruffle()` làm mép cánh lượn sóng.
 - **Cuống cong**: `Geo.tube` có nhiều vòng. Vertex shader uốn mỗi cây theo `bend * y²` (gió cộng độ nghiêng
   riêng) và nghiêng thứ mọc trên cuống theo độ dốc tại chiều cao đó, nên bông hoa trên cuống nghiêng nhìn
   theo hướng nghiêng. `Geo.petal` đặt mỗi cánh và lá hơi lệch góc và cỡ.
@@ -45,6 +47,12 @@ Mã: `js/world/flora.js` (hình học hoa, loài, vườn, cây), `js/core/seaso
   này, nên Sổ hoa khớp với cái đang trồng.
 - **Lối hoa** (`walkBed`/`walkFlowerAt`): luống sâu hai bên lối từ trại tới cổng hồng, một vòng cung trước
   cổng, một thảm quanh mỗi cây anh đào. Mỗi chỗ có hoa cho **mọi** mùa (các luống `g*` trong `GROW`).
+  - **Ba tầng** tính từ mép vào (`WALK_PLAN`): viền thấp trồng sát vai nhau, tầng giữa, rồi loài cao phía sau.
+    Một tầng có hai loài thì đổi loài theo mảng dài. Mỗi mảng gần như một màu (`patchTone` ở tần số thấp).
+  - Ngoài vòng hồng là các luống cong theo vòng, xen dải cỏ cắt ngắn (`LAWN_IN`, `BED_WIDE`, `LAWN_WIDE`). Luống
+    thấp ở hai mép và cao ở giữa.
+  - Hàng rào cây thấp (`hedges`, luống `gHedge`) chạy sau lưng các luống dọc lối, có chỗ hở để bước qua. Nó
+    không chặn người đi.
   - `walkBed` cũng phủ các loài thấp dưới vòng hồng và mọi chỗ đất trống của vườn ngoài vòng đó. Các lối
     đi, khối oải hương, ruộng hướng dương, cổng và gốc cây được chừa ra.
   - Mật độ `want = 16000 * scale`, khoảng chín cây một mét vuông ở `high`. Vòng hồng trồng 50/62/75 bụi
@@ -53,7 +61,7 @@ Mã: `js/world/flora.js` (hình học hoa, loài, vườn, cây), `js/core/seaso
   thêm. `group.userData.meshes[name]` liệt kê các mesh của mỗi luống.
   - Hướng dương chỉ có vào mùa hè.
   - Mùa đông vòng hồng được nhuộm thành hoa trà đỏ (`uTint`).
-- `underTent()` (`world.js`) lọc các luống **sau khi** đã xếp, nên không có gì mọc trong lều mà mọi cây
+- `underTent()` (`world.js`) lọc các luống **sau khi** đã xếp và trước khi dựng mesh, nên không có gì mọc trong lều mà mọi cây
   khác vẫn ở nguyên chỗ.
 
 ## Ô trồng và bóng
@@ -68,6 +76,14 @@ Mã: `js/world/flora.js` (hình học hoa, loài, vườn, cây), `js/core/seaso
   cùng `uGrow`), nên hoa có trong bản đồ nắng. Hoa đọc bản đồ tại đỉnh của chính nó, lệch về phía mặt trời.
 - Gió: `windBend(..., wind)` trong `tulip.js` (biên độ và các đợt gió theo `uWeather.y`). Vật liệu đổ bóng
   truyền 0, đứng yên.
+
+## Rừng quanh thung lũng
+
+`js/world/forest.js`, `js/shaders/forest.js`. Vân sam và bạch dương, một mô hình mỗi loài, 110/260/420 cây theo
+mức. Mọc dày dần về phía chân núi. `gladness()` chừa trại, vườn, sông, các lối đi, các đồi ngắm và khoảng nhìn về
+phía bắc. Cành vân sam và lá bạch dương được cắt theo điểm ảnh; bạch dương vàng vào mùa thu và trụi lá mùa đông,
+tuyết đọng trên cành vân sam. Bản đồ nắng không tới đây, nên mỗi cây có một mảng bóng mềm trải theo địa hình
+(không có ở `low`). Gốc cây chặn người đi (`forest.trunks` trong `BLOCKS`).
 
 ## Cây và góc ghế
 

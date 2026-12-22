@@ -1,13 +1,13 @@
-// Bơ, the camp corgi. Built like the walking companions, from capsules and spheres hung on
-// pivots, so the legs, head, ears and tail can move; long low body, short legs, upright ears,
-// a stub of a tail. The coat is two-tone, red-gold with a cream belly, bib, socks and blaze:
-// painted into vertex colours from where each vertex sits on the dog, not a bitmap. On medium
-// and high the coat has a sheen (a velvety rim, as short fur has); on low it is plain.
+// Bơ, the camp corgi: a Pembroke, long and low, with short legs, big upright ears and a stub of a tail.
+// One skin melted together over the bones (sculpt.js), red and white in vertex colours, a face set
+// on it, and on medium and high shells of fur when you are close (fur.js); on low it is plain.
 //
 // It walks with a four-beat gait (each foot on its own beat: left hind, left fore, right hind,
 // right fore) and trots on diagonals when it hurries; the body bobs twice a stride, the head
 // counters the bob, the tail wags all the while it is content, and the ears turn to you.
 import * as THREE from 'three';
+import { sculpt, cone, egg, ear, dress, onSkin } from './sculpt.js';
+import { furShell } from './fur.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -17,123 +17,163 @@ const wrap = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 const BODY_Y = 0.27;
 
 /* ---------- the coat ---------- */
-const RED = new THREE.Color('#9c4c18'), SADDLE = new THREE.Color('#6a3311'), CREAM = new THREE.Color('#e4d6bf');
-const TIP = new THREE.Color('#5a3218'), PINK = new THREE.Color('#d9a08e');
+// Red and white, as a Pembroke is marked: red over the back, the cap and the ears; white blaze, muzzle,
+// collar, chest, belly and feet. The border between the two is ragged, as it is in fur.
+const RED = new THREE.Color('#a4551c'), SADDLE = new THREE.Color('#713410'), PALE = new THREE.Color('#c98a4c'), CREAM = new THREE.Color('#d9cdb9');
+const TIP = new THREE.Color('#3f2212'), PINK = new THREE.Color('#9a6a5a');
 /** colour of the coat at p (dog space at rest: x right, y up, z forward, metres above the ground) */
 function coat(p, part, out) {
+  const ax = Math.abs(p.x);
+  const rag = 0.010 * Math.sin(p.z * 71 + p.y * 43) + 0.007 * Math.sin(p.y * 127 + p.x * 90 + 1.7) + 0.004 * Math.sin(p.z * 211 + p.x * 160);
   out.copy(RED);
-  // a darker saddle along the top of the back
-  if (part === 'torso' || part === 'rump' || part === 'neck') out.lerp(SADDLE, 0.5 * smooth(0.33, 0.39, p.y) * smooth(0.10, 0.02, Math.abs(p.x) - 0.02));
   let white = 0;
-  if (part === 'torso' || part === 'rump' || part === 'chest' || part === 'neck') {
-    white = Math.max(white, smooth(0.215, 0.165, p.y));                                // belly
-    white = Math.max(white, smooth(0.17, 0.27, p.z) * smooth(0.47, 0.36, p.y));         // bib: chest and throat
+  if (part === 'body' || part === 'neck' || part === 'legF' || part === 'legH') {
+    out.lerp(SADDLE, 0.75 * smooth(0.325, 0.385, p.y + rag) * smooth(0.10, 0.03, ax));                  // darker down the back
+    out.lerp(PALE, 0.55 * smooth(0.30, 0.23, p.y + rag));                                                // lighter low on the flank
+    out.lerp(PALE, 0.6 * smooth(-0.22, -0.27, p.z) * smooth(0.36, 0.30, p.y));                           // and the breeches behind
+    white = Math.max(white, smooth(0.205, 0.178, p.y + rag));                                            // belly
+    white = Math.max(white, smooth(0.150, 0.200, p.z + rag - Math.max(0, p.y - 0.30) * 0.55));           // chest and throat
+    white = Math.max(white, smooth(0.030, 0.0, Math.abs(p.z - 0.150 - (p.y - 0.36) * 0.4 + rag)) * smooth(0.30, 0.34, p.y));   // the collar, right round the neck
   }
-  if (part === 'head' || part === 'muzzle') {
-    white = Math.max(white, smooth(0.355, 0.40, p.z));                                  // muzzle
-    white = Math.max(white, smooth(0.032, 0.012, Math.abs(p.x)) * smooth(0.30, 0.345, p.z) * smooth(0.545, 0.50, p.y));   // blaze
-    white = Math.max(white, smooth(0.435, 0.405, p.y) * smooth(0.27, 0.31, p.z));       // under the jaw
-  }
-  if (part === 'legF') white = Math.max(0.72, smooth(0.15, 0.09, p.y));                 // forelegs mostly white
-  if (part === 'legH') white = smooth(0.13, 0.07, p.y);                                 // socks behind
+  if (part === 'legF') white = Math.max(white, smooth(0.215, 0.185, p.y + rag));
+  if (part === 'legH') white = Math.max(white, smooth(0.115, 0.080, p.y + rag));
   if (part === 'paw') white = 1;
-  if (part === 'tail') white = smooth(0.335, 0.30, p.y) * 0.6;
-  out.lerp(CREAM, white);
-  if (part === 'ear') out.lerp(TIP, smooth(0.56, 0.64, p.y));                           // dark rims to the ear tips
-  if (part === 'earIn') out.copy(PINK).lerp(CREAM, 0.35);
-  return out;
-}
-function paint(mesh, part, root, seed) {
-  const geo = mesh.geometry;
-  const pos = geo.attributes.position, n = pos.count;
-  const col = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Color();
-  mesh.updateWorldMatrix(true, false);
-  const m = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
-  for (let i = 0; i < n; i++) {
-    v.fromBufferAttribute(pos, i).applyMatrix4(m);
-    coat(v, part, c);
-    // a faint unevenness, as a coat lies a little differently everywhere
-    const j = 0.94 + 0.12 * (Math.sin(v.x * 173 + v.y * 311 + v.z * 241 + seed) * 0.5 + 0.5);
-    col[i * 3] = c.r * j; col[i * 3 + 1] = c.g * j; col[i * 3 + 2] = c.b * j;
+  if (part === 'head') {
+    out.lerp(SADDLE, 0.35 * smooth(0.490, 0.525, p.y));
+    out.lerp(PALE, 0.5 * smooth(0.028, 0.012, Math.hypot(ax - 0.032, p.y - 0.497, (p.z - 0.342) * 0.6)));                // the pale spots over the eyes
+    white = Math.max(white, smooth(0.352, 0.366, p.z + rag * 0.6 - ax * 0.35));                              // muzzle
+    white = Math.max(white, smooth(0.015, 0.008, ax + rag * 0.25 + Math.max(0, p.y - 0.47) * 0.06) * smooth(0.27, 0.31, p.z));   // blaze
+    white = Math.max(white, smooth(0.418, 0.402, p.y + rag * 0.6));                                          // jaw and throat
   }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (part === 'tail') white = 0.5 * smooth(0.335, 0.31, p.y);
+  out.lerp(CREAM, white);
+  if (part === 'ear') { out.copy(RED).lerp(SADDLE, 0.4).lerp(TIP, 0.8 * smooth(0.550, 0.605, p.y)); }
+  if (part === 'earIn') out.copy(PINK).lerp(CREAM, 0.10 + 0.40 * smooth(0.55, 0.52, p.y));
+  return out;
 }
 
 /* ---------- the model ---------- */
-function build(rich) {
+// One skin over fourteen bones (sculpt.js), ears and face set on it, and on medium and high a coat
+// of fur shells up close (fur.js).
+const NECK = [0, 0.05, 0.21], HEAD = [0, 0.13, 0.08];                 // each from the bone before it
+function build(rich, furShells) {
   const fur = rich
-    ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.7, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.75, 0.55, 0.36) })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const black = new THREE.MeshStandardMaterial({ color: 0x0b0807, roughness: 0.22 });
-  const tongueMat = new THREE.MeshStandardMaterial({ color: 0xc45a62, roughness: 0.4 });
-  const collarMat = new THREE.MeshStandardMaterial({ color: 0x9c2230, roughness: 0.6 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xd2a446, roughness: 0.3, metalness: 0.9 });
-
+    ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.86, sheen: 0.28, sheenRoughness: 0.55, sheenColor: new THREE.Color(0.55, 0.40, 0.26) })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x0b0807, roughness: 0.32 });
   const root = new THREE.Group();
   root.name = 'corgi';
-  const body = new THREE.Group();
-  body.position.y = BODY_Y;
-  root.add(body);
-  const painted = [];
-  const add = (parent, geo, mat, part, x, y, z, sx = 1, sy = 1, sz = 1) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.scale.set(sx, sy, sz);
-    parent.add(m);
-    if (part) painted.push([m, part]);
-    return m;
-  };
-  const pivot = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
-  const capZ = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 16).rotateX(Math.PI / 2);
+  const bones = [];
+  const bone = (parent, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); parent.add(b); bones.push(b); return b; };
+  const body = bone(root, 0, BODY_Y, 0);
+  const torso = bone(body, 0, 0, 0);
+  const neck = bone(body, ...NECK);
+  const head = bone(neck, ...HEAD);
+  const S = [];                                                        // the solids, in dog space at rest
+  const mir = (f) => { f(-1); f(1); };
 
-  const torso = add(body, capZ(0.112, 0.30), fur, 'torso', 0, 0, 0, 1, 0.95, 1);
-  add(body, new THREE.SphereGeometry(0.118, 20, 14), fur, 'rump', 0, 0.005, -0.18, 1, 0.95, 0.95);
-  add(body, new THREE.SphereGeometry(0.112, 20, 14), fur, 'chest', 0, -0.005, 0.16, 0.95, 1.05, 1);
-  // neck and head
-  const neck = pivot(body, 0, 0.05, 0.21);
-  add(neck, new THREE.CapsuleGeometry(0.072, 0.08, 6, 14), fur, 'neck', 0, 0.06, 0.045).rotation.x = 0.75;
-  const collar = add(neck, new THREE.TorusGeometry(0.076, 0.011, 8, 28), collarMat, null, 0, 0.035, 0.03);
-  collar.rotation.x = Math.PI / 2 + 0.75;
-  add(neck, new THREE.CylinderGeometry(0.016, 0.016, 0.004, 12), brass, null, 0, -0.03, 0.095).rotation.x = Math.PI / 2 - 0.4;
-  const head = pivot(neck, 0, 0.13, 0.08);
-  add(head, new THREE.SphereGeometry(0.088, 22, 16), fur, 'head', 0, 0, 0, 1, 0.88, 1);
-  add(head, new THREE.SphereGeometry(0.072, 20, 14), fur, 'head', 0, -0.035, 0.035, 1.12, 0.8, 1);
-  add(head, capZ(0.036, 0.05), fur, 'muzzle', 0, -0.04, 0.095, 1.1, 0.85, 1);
-  add(head, new THREE.SphereGeometry(0.019, 12, 10), black, null, 0, -0.026, 0.148, 1.2, 0.85, 0.9);
-  const eyes = [-1, 1].map((sx) => add(head, new THREE.SphereGeometry(0.0125, 12, 10), black, null, sx * 0.040, 0.010, 0.071));
-  const tongue = add(head, new THREE.SphereGeometry(0.03, 12, 8), tongueMat, null, 0, -0.077, 0.112, 0.75, 0.25, 1.1);
-  tongue.visible = false;
-  const ears = [-1, 1].map((sx) => {
-    const e = pivot(head, sx * 0.046, 0.056, -0.014);
-    add(e, new THREE.ConeGeometry(0.043, 0.118, 14).translate(0, 0.059, 0), fur, 'ear', 0, 0, 0, 1, 1, 0.5);
-    add(e, new THREE.ConeGeometry(0.029, 0.08, 12).translate(0, 0.042, 0), fur, 'earIn', 0, 0.004, 0.012, 1, 1, 0.3);
-    e.userData.side = sx;
-    return e;
-  });
-  // legs: a pivot at shoulder or hip, a second at the wrist or hock
+  // the trunk: long and low, a deep forechest, a level back, round behind
+  S.push(egg(torso, 'body', [0, 0.258, 0.135], [0.098, 0.122, 0.125], 0.05));
+  S.push(cone(torso, 'body', [0, 0.264, 0.10], 0.106, [0, 0.276, -0.13], 0.100, 0.05));
+  S.push(egg(torso, 'body', [0, 0.280, -0.175], [0.101, 0.106, 0.105], 0.05));
+  S.push(egg(torso, 'body', [0, 0.248, 0.222], [0.062, 0.078, 0.055], 0.05));               // breastbone and bib
+  // the neck, thick with its ruff
+  S.push(cone(neck, 'neck', [0, 0.318, 0.165], 0.086, [0, 0.418, 0.262], 0.062, 0.05));
+  mir((s) => S.push(egg(neck, 'neck', [s * 0.040, 0.355, 0.225], [0.044, 0.062, 0.050], 0.04)));
+  // the head: a broad flat skull, a clear stop, cheeks that run into a tapering fox's muzzle
+  S.push(egg(head, 'head', [0, 0.468, 0.283], [0.073, 0.054, 0.074], 0.03));
+  mir((s) => S.push(egg(head, 'head', [s * 0.036, 0.437, 0.300], [0.041, 0.040, 0.052], 0.025)));
+  S.push(cone(head, 'head', [0, 0.440, 0.325], 0.036, [0, 0.4315, 0.404], 0.0205, 0.028));
+  S.push(cone(head, 'head', [0, 0.420, 0.322], 0.029, [0, 0.4155, 0.385], 0.0145, 0.012));   // the lower jaw
+  mir((s) => S.push(egg(head, 'head', [s * 0.0125, 0.4265, 0.396], [0.0145, 0.0135, 0.019], 0.010)));   // the lips' pads
+  mir((s) => S.push(egg(head, 'head', [s * 0.028, 0.487, 0.327], [0.019, 0.0115, 0.017], 0.016)));      // brows
+
   const legs = [];
-  for (const [fx, fz, front] of [[-1, 0.16, true], [1, 0.16, true], [-1, -0.17, false], [1, -0.17, false]]) {
-    const hip = pivot(body, fx * (front ? 0.068 : 0.070), front ? -0.03 : -0.02, fz);
-    const part = front ? 'legF' : 'legH';
-    if (!front) add(hip, new THREE.SphereGeometry(0.062, 14, 10), fur, 'legH', 0, -0.035, 0, 0.75, 1.15, 1.05);
-    add(hip, new THREE.CapsuleGeometry(0.036, 0.06, 4, 12), fur, part, 0, -0.055, 0);
-    const knee = pivot(hip, 0, front ? -0.11 : -0.115, 0);
-    add(knee, new THREE.CapsuleGeometry(0.030, 0.05, 4, 12), fur, part, 0, -0.05, 0);
-    add(knee, new THREE.SphereGeometry(0.033, 12, 10), fur, 'paw', 0, -0.10, 0.012, 1, 0.7, 1.25);
-    legs.push({ hip, knee, front, side: fx });
+  for (const [side, front] of [[-1, true], [1, true], [-1, false], [1, false]]) {
+    const hip = bone(body, side * (front ? 0.068 : 0.070), front ? -0.03 : -0.02, front ? 0.16 : -0.17);
+    const knee = bone(hip, 0, front ? -0.11 : -0.115, 0);
+    const x = side * 0.066, L = (a, ra, b, rb, k, part = front ? 'legF' : 'legH', bn = hip) => S.push(cone(bn, part, a, ra, b, rb, k));
+    if (front) {
+      L([x * 0.86, 0.278, 0.142], 0.052, [x, 0.190, 0.148], 0.037, 0.035);                    // shoulder and upper arm
+      L([x, 0.188, 0.150], 0.034, [x * 0.97, 0.130, 0.156], 0.0265, 0.02);
+      L([x * 0.97, 0.130, 0.156], 0.0265, [x, 0.052, 0.166], 0.0235, 0.02, 'legF', knee);
+    } else {
+      L([x * 0.96, 0.262, -0.165], 0.066, [x * 1.08, 0.176, -0.135], 0.044, 0.035);           // the thigh
+      L([x * 1.08, 0.170, -0.135], 0.040, [x * 1.04, 0.128, -0.172], 0.028, 0.02);
+      L([x * 1.04, 0.128, -0.172], 0.028, [x * 1.04, 0.094, -0.200], 0.0215, 0.02, 'legH', knee);   // to the hock
+      L([x * 1.04, 0.094, -0.200], 0.0215, [x * 1.04, 0.042, -0.186], 0.0205, 0.015, 'legH', knee);
+    }
+    // the foot: an oval pad and four toes
+    const fz = front ? 0.178 : -0.172, fx = front ? x : x * 1.04;
+    S.push(egg(knee, 'paw', [fx, 0.024, fz], [0.0275, 0.0205, 0.034], 0.014));
+    for (const [tx, tz] of [[-0.0185, 0.019], [-0.0068, 0.0275], [0.0068, 0.0275], [0.0185, 0.019]]) S.push(egg(knee, 'paw', [fx + tx, 0.0165, fz + tz], [0.0088, 0.0125, 0.0145], 0.0055));
+    legs.push({ hip, knee, front, side });
   }
-  // the tail: a stub that wags side to side, tipped up and back
-  const tailWag = pivot(body, 0, 0.06, -0.285);
-  const tailTilt = pivot(tailWag, 0, 0, 0);
-  tailTilt.rotation.x = -0.75;
-  add(tailTilt, new THREE.CapsuleGeometry(0.038, 0.035, 4, 12), fur, 'tail', 0, 0.035, 0);
+  // the tail: a fluffy stub that wags side to side, tipped up and back
+  const tailWag = bone(body, 0, 0.06, -0.27);
+  const tailTilt = bone(tailWag, 0, 0, 0);
+  S.push(cone(tailTilt, 'tail', [0, 0.326, -0.262], 0.036, [0, 0.362, -0.310], 0.021, 0.025));
+
+  /* the ears: big, upright, cupped forward, rounded at the tip; thin, with a back and an inside */
+  const ears = [-1, 1].map((sx) => { const e = bone(head, sx * 0.046, 0.054, -0.014); e.userData.side = sx; e.rotation.set(0, -sx * 0.1, -sx * 0.30); return e; });
 
   root.updateMatrixWorld(true);
-  let k = 0;
-  for (const [m, part] of painted) paint(m, part, root, k++);
+  const index = new Map(bones.map((b, i) => [b, i]));
+  const furOf = { body: 1, neck: 1.25, head: 0.34, legF: 0.5, legH: 0.7, paw: 0.22, tail: 1.3 };
+  const sk = sculpt(S, { cell: rich ? 0.0072 : 0.0100, index, coat, furOf });
+  for (const e of ears) ear(sk, e, head, index, { h: 0.100, w: 0.045, cup: 0.020, point: 2.4, fur: [0.16, 0.10], coat });
+  const { shells } = dress(root, bones, sk, fur, Array.from({ length: furShells }, (_, i) => furShell(fur, (i + 1) / furShells, 0.0125, 560)));
+
+  /* the face, set on the skin where it really is */
+  const O = [0, 0.45, 0.29];                                          // the head bone's place at rest
+  const add = (geo2, mat, p, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo2, mat); m.position.set(p.x - O[0], p.y - O[1], p.z - O[2]); m.scale.set(sx, sy, sz); head.add(m); return m; };
+  const iris = new THREE.MeshStandardMaterial({ color: 0x2a1408, roughness: 0.12 });
+  const eyes = [-1, 1].map((sx) => {
+    const p = onSkin(S, [sx * 0.020, 0.455, 0.300], [sx * 0.42, 0.21, 1]);
+    const g = new THREE.Group();
+    g.position.set(p.x, p.y - O[1], p.z - O[2] - 0.0050);
+    g.rotation.y = sx * 0.42;
+    g.scale.setScalar(1.14);
+    head.add(g);
+    const rim = new THREE.Mesh(new THREE.SphereGeometry(0.0122, 18, 12), black);                     // the dark skin of the lids
+    rim.scale.set(1.12, 0.92, 0.72);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0106, 18, 14), iris);
+    ball.position.z = 0.0022;
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 14, 10), black);
+    pupil.position.z = 0.0074;
+    pupil.scale.z = 0.95;
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+    glint.position.set(0.0032, 0.0046, 0.0118);
+    g.add(rim, ball, pupil, glint);
+    return g;
+  });
+  const tip = onSkin(S, [0, 0.4335, 0.385], [0, 0.10, 1]);
+  add(new THREE.SphereGeometry(0.0128, 18, 12), black, tip, 1.18, 0.82, 0.72);
+  mir((s) => add(new THREE.SphereGeometry(0.0034, 8, 6), new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1 }), new THREE.Vector3(s * 0.0072, tip.y - 0.0015, tip.z + 0.0068), 1.2, 0.9, 0.7));   // nostrils
+  // the line of the mouth: down from the nose, then back along each lip, turned up at the end
+  const lip = [];
+  for (const [ay, az] of [[-0.10, 1], [-0.32, 1], [-0.52, 1]]) lip.push(onSkin(S, [0, 0.4300, 0.385], [0, ay, az]));
+  add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lip), 8, 0.0011, 5), black, new THREE.Vector3());
+  mir((s) => {
+    const pts = [lip[2]];
+    for (const z of [0.396, 0.380, 0.362, 0.345]) pts.push(onSkin(S, [0, 0.4225 + (z < 0.35 ? 0.0035 : 0), z], [s, -0.16, 0.05]));
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.0012, 5), black, new THREE.Vector3());
+  });
+  const tongue = add(new THREE.SphereGeometry(0.0135, 14, 10), new THREE.MeshStandardMaterial({ color: 0xc45a62, roughness: 0.35 }), new THREE.Vector3(0, 0.4035, 0.394), 0.95, 1.25, 0.32);
+  tongue.visible = false;
+  // a red collar in the ruff, with a brass tag
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.0775, 0.0075, 8, 36), new THREE.MeshStandardMaterial({ color: 0x9c2230, roughness: 0.6 }));
+  collar.scale.set(1.27, 1.22, 1.8);
+  collar.position.set(0, 0.052, 0.006);
+  collar.rotation.x = Math.PI / 2 + 0.76;
+  const tag = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.003, 18), new THREE.MeshStandardMaterial({ color: 0xd2a446, roughness: 0.3, metalness: 0.9 }));
+  tag.position.set(0, -0.012, 0.078);
+  tag.rotation.x = Math.PI / 2 - 0.3;
+  neck.add(collar, tag);
+
   const meshes = [];
   root.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  return { root, body, torso, neck, head, eyes, tongue, ears, legs, tailWag, tailTilt, meshes };
+  return { root, body, torso, neck, head, eyes, tongue, ears, legs, tailWag, tailTilt, shells, meshes };
 }
 
 /* ---------- poses ---------- */
@@ -148,13 +188,13 @@ const POSES = {
 const KEYS = Object.keys(POSES.stand);
 
 /**
- * opts: { rich: sheen on the coat, low: pose at half rate, home: {x, z, r} }
+ * opts: { rich: fine skin and sheen, fur: number of fur shells (0 = none), low: pose at half rate, home: {x, z, r} }
  * update(dt, time, ctx) where ctx = { px, pz: where the player stands, moving: whether they walk,
  *   night, indoor, room (cabinroom api, when indoor), rest: {x, z} the place to lie down outdoors at night,
  *   ground(x, z), blocks: [[x, z, r]], camY: eye height (for the head to look up) }
  */
 export function createCorgi(opts = {}) {
-  const m = build(!!opts.rich);
+  const m = build(!!opts.rich, opts.fur || 0);
   const home = opts.home || { x: 0, z: 0, r: 8 };
   const dog = {
     group: m.root, meshes: m.meshes, name: 'Bơ',
@@ -296,7 +336,6 @@ export function createCorgi(opts = {}) {
   }
 
   /* ---------- the body ---------- */
-  const _sp = {};
   function animate(dt, time, ctx, dP) {
     const p = dog.pose;
     // which resting pose the state asks for; moving always stands
@@ -376,12 +415,14 @@ export function createCorgi(opts = {}) {
     const br = panting ? Math.sin(time * 15) * 0.018 : Math.sin(time * (dog.state === 'sleep' ? 1.3 : 2.2)) * 0.012;
     m.torso.scale.set(1 + br, 0.95 + br, 1);
     m.tongue.visible = panting;
+    // the fur is drawn only where you could see it (with a little slack, so it does not flicker at the edge)
+    const near = Math.hypot(ctx.px - dog.x, ctx.pz - dog.z) < (m.shells.length && m.shells[0].visible ? 4.8 : 4.5);
+    for (const s of m.shells) s.visible = near;
     // eyes: a blink every few seconds, shut when asleep
     dog.blink -= dt;
     if (dog.blink < -0.13) dog.blink = 2.5 + Math.random() * 4;
     const shut = dog.state === 'sleep' || dog.blink < 0;
     for (const e of m.eyes) e.scale.y = shut ? 0.12 : 1;
-    void _sp;
   }
 
   /** for the test tools: walk (run 0) or trot (run 1) to a point, ignoring everything else */

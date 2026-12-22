@@ -40,7 +40,7 @@
   <div id="flash"></div>
 
   <!-- Loading veil -->
-  <div id="loader" data-modules="82" role="progressbar" aria-label="Đang tải Aurora Vale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div id="loader" data-modules="88" role="progressbar" aria-label="Đang tải Aurora Vale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="loader-ring"></div>
     <p id="loaderText">Đang nhóm lửa…</p>
     <div class="loader-bar" aria-hidden="true"><i id="loaderFill"></i></div>
@@ -49,12 +49,12 @@
   </div>
 
   <!-- Intro -->
-  <section id="intro" class="glass hidden" aria-labelledby="introTitle">
+  <section id="intro" class="hidden" aria-labelledby="introTitle">
     <p class="eyebrow">Chuyến cắm trại · 68° vĩ Bắc</p>
     <h1 id="introTitle">Aurora Vale</h1>
     <p class="lede">Lều đã dựng, lửa đã nhóm. Buổi sáng, đi bộ qua luống tulip sang vườn hồng, oải hương và anh đào; đêm xuống, hoa khép cánh và cực quang kéo màn. Một tấm thẻ nhỏ sẽ gợi ý từng việc trong ngày; làm hay không tuỳ bạn.</p>
     <div class="intro-actions">
-      <button id="btnView" class="btn primary" type="button">Vào trại ngắm sao</button>
+      <button id="btnView" class="btn primary" type="button">Vào trại</button>
       <button id="btnPlay" class="btn" type="button">Ra khơi trên Thuyền Mây</button>
     </div>
     <p class="fineprint">Nên đeo tai nghe · Không có thua, không có giờ · Tiến trình tự lưu trên máy này · Hướng dẫn chơi: phím <kbd>?</kbd> hoặc Sổ tay</p>
@@ -210,6 +210,13 @@
     <button id="restCancel" class="chip" type="button">Thôi · Esc</button>
   </div>
   <!-- your own notes, written at the cabin table (plain text, saved with the game) -->
+  <div id="wishBox" class="glass home-card wish-box hidden" role="dialog" aria-labelledby="wishTitle">
+    <h3 id="wishTitle">Thả đèn trời</h3>
+    <label for="wishText">Viết một điều ước lên giấy, hoặc để trống.</label>
+    <input id="wishText" class="name-input" type="text" maxlength="80" autocomplete="off" placeholder="Mong…">
+    <div class="notes-row"><span id="wishCount">0/80</span><button id="wishCancel" class="btn" type="button">Thôi</button><button id="wishGo" class="btn primary" type="button">Thả đèn</button></div>
+    <p class="fineprint">Điều ước nằm cùng tiến trình của bạn, đọc lại ở Sổ tay, mục Thung lũng của bạn. Người khác trong thung lũng không thấy.</p>
+  </div>
   <div id="notesBox" class="glass home-card notes-box hidden" role="dialog" aria-labelledby="notesTitle">
     <p class="eyebrow" id="notesTitle">Ghi chú bên bàn</p>
     <label class="notes-label" for="notesText">Vài dòng của riêng bạn (không bắt buộc, không mở khoá gì)</label>
@@ -369,6 +376,9 @@
         <ul id="viewList" class="view-list"></ul>
         <div id="decorRows"></div>
         <div class="data-row"><button id="decorReset" class="chip" type="button">Đặt lại trang trí</button></div>
+        <h4 class="mine-h">Điều đã ước</h4>
+        <p class="journal-sum" id="wishEmpty">Chưa có điều nào. Khi trời tối, mở Khám phá và chọn "Thả đèn trời".</p>
+        <ul id="wishList" class="wish-list"></ul>
         <h4 class="mine-h">Kỷ niệm</h4>
         <p class="journal-sum">Những điều bạn đã thật sự làm ở thung lũng, mỗi điều ghi một lần.</p>
         <div id="memoryList" class="memory-list"></div>

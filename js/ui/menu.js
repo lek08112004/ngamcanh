@@ -36,6 +36,7 @@ const PATHS = {
   sound: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   mute: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="m16.5 9.5 5 5M21.5 9.5l-5 5"/>',
   lamp: '<path d="M9 18h6M10 21h4"/><path d="M8 13a5 5 0 1 1 8 0c-1 1-1.5 2-1.5 3h-5c0-1-.5-2-1.5-3z"/>',
+  lantern: '<path d="M8 16 6.500 9C6.500 5.500 9 3.500 12 3.500s5.500 2 5.500 5.500L16 16z"/><path d="M12 21c-1.300-1-1.300-2.200 0-3.500 1.300 1.300 1.300 2.500 0 3.500z"/>',
   cloud: '<path d="M7 18a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17 18z"/>',
   disk: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>',
 };
@@ -77,7 +78,7 @@ export function createMenu(cfg) {
   const panel = el('div', 'menu-panel');
   // header
   const head = el('header', 'menu-head');
-  head.innerHTML = `<span class="menu-logo">${icon('compass', 'ic big')}</span><div><h2 id="menuTitle">Khám phá thung lũng</h2><p>Mọi việc có thể làm, ở một nơi</p></div>`;
+  head.innerHTML = `<div><h2 id="menuTitle">Khám phá thung lũng</h2><p>Mọi việc có thể làm, ở một nơi</p></div>`;
   const close = el('button', 'menu-close'); close.type = 'button'; close.setAttribute('aria-label', 'Đóng menu (Esc)'); close.innerHTML = icon('close');
   head.append(close);
   // body: the groups on the left, the content on the right
@@ -291,7 +292,7 @@ export function popover(anchor, id, label, fill) {
   document.body.append(pop);
   let on = false;
   const place = () => {
-    const r = anchor.getBoundingClientRect(), w = Math.min(340, innerWidth - 24);
+    const r = anchor.getBoundingClientRect(), w = Math.min(410, innerWidth - 24);
     pop.style.width = `${w}px`;
     const left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
     pop.style.left = `${left}px`;

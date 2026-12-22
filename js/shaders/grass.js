@@ -65,13 +65,16 @@ float grassFactor(vec2 w){
   float f = 0.28 + 0.72 * min(smoothstep(2.2, 7.7, dF), smoothstep(2.6, 6.1, dT));
   f *= 0.46 + 0.54 * smoothstep(58.0, 72.0, distance(w, vec2(0.0, 8.0)));
   vec2 g = abs(w - vec2(${GARDEN.x.toFixed(1)}, ${GARDEN.z.toFixed(1)})) - vec2(${GARDEN.hx.toFixed(1)}, ${GARDEN.hz.toFixed(1)});
-  if (max(g.x, g.y) < 0.0) f *= 0.5;
+  if (max(g.x, g.y) < 0.0) f *= 0.24;                 // the garden's grass is mown
   // keep the gravel walks clear
   vec2 gc = w - vec2(${GARDEN.x.toFixed(1)}, ${GARDEN.z.toFixed(1)});
   float gr = length(gc);
   if (abs(gr - 2.75) < 0.8 || abs(gr - 7.0) < 0.85 || (gr < 7.4 && min(abs(gc.x), abs(gc.y)) < 0.8)) return 0.0;
+  // (and the walk from the camp to the arch)
+  vec2 wa = w - vec2(3.0, 9.5), wb = vec2(${(GARDEN.x - 7 - 3).toFixed(1)}, ${(GARDEN.z - 9.5).toFixed(1)});
+  if (length(wa - wb * clamp(dot(wa, wb) / dot(wb, wb), 0.0, 1.0)) < 0.92) return 0.0;
   // weeds only between the tulip rows; none on bare rock
-  f *= 1.0 - 0.72 * tulipBed(w);
+  f *= 1.0 - 0.90 * tulipBed(w);
   f *= 1.0 - smoothstep(0.25, 0.6, rockMask(w));
   // the meadow grows tall and uneven: long where it is lush, cropped where it has dried
   f *= 0.70 + 0.60 * cnoise(w * 0.09 + 17.0);

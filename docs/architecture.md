@@ -63,10 +63,10 @@ export. Nhờ vậy, chuyển file mà sót import thì biết ngay, chưa cần
 | Khởi động | `boot.js` (xem nhanh bản trên mây), `main.js` (nối mọi phần, vòng lặp khung hình) |
 | Tách từ `main.js` | `app/party.js` (đi cùng bạn), `compass.js`, `skylabels.js`, `collision.js`, `stroll.js` (dạo vườn), `notes.js`, `skyplaces.js` (thung lũng nhường chỗ cho Thuyền Mây và Đài thiên văn), `quality.js` (mức chất lượng), `meteors.js` |
 | Đồng hồ và thế giới | `core/seasons.js` (`WorldClock`), `world/weather.js`, `core/layout.js` (toạ độ), `world/world.js` (địa hình, suối, trại, lều) |
-| Hình | `main.js` (renderer, chuỗi hậu kỳ), `shaders/*`, `world/flora.js`, `world/world.js`, `home/cabinroom.js`, `world/movers.js` |
+| Hình | `main.js` (renderer, chuỗi hậu kỳ), `shaders/*`, `world/flora.js`, `world/forest.js`, `world/world.js`, `home/cabinroom.js`, `world/movers.js` |
 | Camera và di chuyển | `main.js` (đi bộ, chỗ ngồi, tư thế, lấy nét), `core/controls.js` (phím, tốc độ kéo, đảo trục) |
 | Việc để làm | `home/dwelling.js`, `home/pastimes.js`, `fishing/*`, `world/fishcamp.js`, `sky/telescope.js`, `sky/orrery.js`, `home/library.js` + `ui/shelfui.js`, `world/trail.js` |
-| Nhân vật | `animals/corgi.js`, `animals/cat.js` + `catmind.js` + `catprops.js` + `nametag.js`, `animals/snowman.js` |
+| Nhân vật | `animals/corgi.js`, `animals/sculpt.js` + `fur.js`, `animals/cat.js` + `catmind.js` + `catprops.js` + `nametag.js`, `animals/snowman.js` |
 | Giao diện | `ui/menu.js` + `ui/menucontent.js`, `ui/journalnav.js`, `sky/skybook.js`, `ui/map.js`, `ui/album.js`, `ui/writing.js`, `ui/account.js`, `ui/controlsui.js`, `home/memories.js` |
 | Âm thanh | `audio/audio.js` (master, bus thiên nhiên, bus nhạc), `audio/music.js` (vĩ cầm, bộ xếp câu nhạc) |
 | Lưu giữ | `core/store.js` (bản lưu), `core/idb.js` (IndexedDB), `core/cloud.js` (bản trên Supabase, tài khoản) |

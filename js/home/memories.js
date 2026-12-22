@@ -20,6 +20,7 @@ const FIRSTS = {
   ice: 'Con cá đầu tiên kéo lên qua lỗ băng.',
   grill: 'Bữa cá nướng đầu tiên bên lửa trại.',
   sail: 'Ngọn đèn lớn đầu tiên trên biển mây.',
+  lantern: 'Ngọn đèn trời đầu tiên thả lên từ trại.',
   trail: 'Lần đầu theo lối mòn lên tới đỉnh đồi đông.',
 };
 const seasonName = (v) => { const s = SEASONS[Number(v)] || SEASONS.find((x) => x.id === v); return s ? s.name.toLowerCase() : ''; };

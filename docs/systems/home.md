@@ -6,7 +6,7 @@ lều), `js/home/pastimes.js` (trà bên lửa, trang trí), `js/home/library.js
 
 ## Mạch truyện và việc ở trại
 
-- "Một ngày ở trại" có mười lăm trang. Trang lật khi bạn làm đúng việc đó, theo thứ tự nào cũng được.
+- "Một ngày ở trại" có hai mươi trang. Trang lật khi bạn làm đúng việc đó, theo thứ tự nào cũng được.
 - Lửa trại cháy hết trong khoảng ba phút rồi tắt (`fire.level`). Thêm củi cần gỗ (`fire.wood`, tối đa 4,
   nhặt khi đi qua đống củi cạnh lều) và phải ở trong vòng 12 m.
 - Hoa gặp ban ngày vào túi (`story.satchel`), về tới lều mới được ép vào sổ.
@@ -151,6 +151,20 @@ lều), `js/home/pastimes.js` (trà bên lửa, trang trí), `js/home/library.js
   xoá trang trí.
 - **Kỷ niệm** (`memories.js`, `#memoryList`) chỉ đọc. Dựng từ `me.firsts`, `cat.marks`, `fish.first`,
   `sky.first`, `trek.found`; không lưu thêm gì.
+
+## Thả đèn trời (`skylantern.js`)
+
+- Mở từ menu (Tổng quan, Quanh trại, tìm "den troi"). `wishWhyNot()` trong `main.js` nói lý do khi chưa thả được: đang ở
+  trong nhà hoặc lều, trời còn sáng (`uDay > 0,45`), đang mưa. Ban ngày thẻ trong menu mời tua tới đêm.
+- `#wishBox` nhận một điều ước tối đa 80 ký tự, để trống cũng được.
+- Đèn căng giấy 3,2 giây trước mặt bạn, bay lên và trôi theo hướng nhìn, nhanh hơn khi có gió. Mắt nhìn theo 24 giây;
+  bước đi, kéo chuột hoặc bật giảm chuyển động thì thôi.
+- Từ giây thứ năm, 36 / 72 / 100 ngọn (low / medium / high) bay lên khắp thung lũng. Đó là cảnh, không phải người thật.
+  Mỗi ngọn sống 105 giây. Trời đầy thì phải đợi mới thả thêm.
+- Hai lượt vẽ cho tất cả (`InstancedMesh` giấy và `Points` quầng sáng). Trời không có đèn thì không tính, không vẽ.
+- Lưu: `me.wishes` (`'giờ base36|mùa|chữ'`, 12 điều mới nhất, chữ thuần), nhật ký `i:<mùa>` mỗi mùa một lần,
+  `me.firsts` `lantern`. Điều ước đọc lại và xoá được ở Sổ tay, Thung lũng của bạn. Nó đi theo bản sao lưu và bản
+  trên mây như phần còn lại của tiến trình.
 
 ## Lối lên đồi đông (`js/world/trail.js`)
 

@@ -46,7 +46,7 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
 - **Hoa**:
   - tulip, hồng và hướng dương nhìn được ở khoảng cách một sải tay, nhưng vẫn là mô hình dựng với bóng
     vẽ sẵn, không phải ảnh chụp;
-  - cúc hoạ mi và oải hương không có mô hình cận cảnh; thạch nam hơi gai khi nhìn gần;
+  - thạch nam hơi gai khi nhìn gần;
   - giọt tuyết trắng trên nền tuyết nên khó thấy; vài cánh hoa cánh bướm ngả nâu;
   - hoa trà là mô hình hồng nhuộm đỏ, "cúc hoạ mi" là mô hình cúc;
   - đĩa hướng dương là hoạ tiết xoắn ốc vẽ trên một vòm thấp, không có hoa con dựng thật;
@@ -58,7 +58,8 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
   - bóng cỏ là ước lượng từ trường búi cỏ, nhìn thẳng xuống thấy thành vệt mềm.
 - **Đá và núi**:
   - đá lộ giữa đồng cỏ là mảng vẽ, không phải hình khối, và còn viền bậc thang;
-  - rừng trên núi phóng to vẫn chỉ là hạt, không thành cây.
+  - rừng trên núi phóng to vẫn chỉ là hạt; chỉ rừng trong thung lũng là cây thật;
+  - cành vân sam nhìn sát là những phiến lá xếp mái.
 - **Mùa đông**:
   - tuyết trên vật dựng là màu theo góc bề mặt, không có độ dày;
   - chó, bạn đồng hành, hoa và cành anh đào không mang tuyết;
@@ -84,12 +85,12 @@ Danh sách thật lòng, để người làm tiếp không phải đoán. Việc
 ## Con vật và nhân vật
 
 - **Choco**:
-  - là mô hình thủ tục cẩn thận, không phải mèo quét 3D. Nhìn gần, chân là ống trơn và lông là lớp nhung ngắn;
+  - là mô hình thủ tục cẩn thận, không phải mèo quét 3D. Nhìn sát, lông vẫn là các lớp vỏ;
   - không có IK bàn chân trên dốc; vằn mềm mép, mặt nạ chỉ là vài đường;
   - không nhảy. Chỗ "có nắng" là chỗ cố định, không tính theo nắng thật;
   - tư thế nhào bột, rình, cào, uống, ngáp mới xem qua ảnh tĩnh; xoay vòng và vồ chỉ xem qua nhật ký trạng thái.
 - **Bơ**:
-  - nhìn ở vài mét thì dễ thương, nhìn sát thì lộ capsule;
+  - nhìn sát vào mép thân vẫn thấy lông là các lớp vỏ;
   - tư thế ngồi và nằm là gần đúng;
   - có thể đi xuyên qua bạn đồng hành.
 - **Bấc**:

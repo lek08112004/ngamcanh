@@ -40,8 +40,9 @@ class Geo {
     // set a little off its ideal place and size (the same way each time, so far and close-up
     // models agree): this is what stops a bloom looking stamped out from its centre.
     const n = ++this.petals;
+    kind += 0.4 * ((n * 0.618034) % 1);              // its own number, for the shader (see aInfo in tulip.js)
     const j1 = (Math.sin(n * 12.9898) * 43758.5453) % 1, j2 = (Math.sin(n * 78.233) * 24634.6345) % 1, j3 = (Math.sin(n * 39.425) * 13758.2931) % 1;
-    const wild = kind === 0 ? 2.0 : 1.0;
+    const wild = kind < 0.5 ? 2.0 : 1.0;
     a += j1 * 0.085 * wild;
     R *= 1 + j2 * 0.075 * wild;
     rise *= 1 + j3 * 0.07;
@@ -65,6 +66,14 @@ class Geo {
       const r = rOf(v) + curl * u * u * w + lip * W;
       return [dx * r - dz * u * w, y0 + rise * v - droop * v * v - lip * W * 0.5, dz * r + dx * u * w];
     }, nu, nv, kind, open);
+  }
+  /** the free edge of the petals added since `from` waves in and out like cloth: amp metres at the lip */
+  ruffle(from, amp, waves) {
+    for (let i = from; i < this.count; i++) {
+      const u = this.uv[i * 2], v = this.uv[i * 2 + 1], x = this.p[i * 3], z = this.p[i * 3 + 2], r = Math.hypot(x, z) || 1;
+      const w = amp * v * v * (Math.sin(u * waves + from) + 0.6 * Math.sin(u * waves * 1.9 + 2 + from));
+      this.p[i * 3] += (x / r) * w * 0.6; this.p[i * 3 + 1] += w; this.p[i * 3 + 2] += (z / r) * w * 0.6;
+    }
   }
   /** a stem: several rings up its length, so the shader can bend it into a curve; it tapers toward the top */
   tube(h, r, sides = 5, rings = 5) {
@@ -130,7 +139,7 @@ const TAU = Math.PI * 2;
 function tulipGeo(fine) {
   const g = new Geo();
   const nu = fine ? 7 : 3, nv = fine ? 9 : 4;
-  g.tube(0.66, 0.016, fine ? 8 : 5);
+  g.tube(0.66, 0.0125, fine ? 8 : 5);
   // broad strap leaves that clasp the stem and arch outward, the way a tulip's do
   const ln = fine ? 5 : 3, lv = fine ? 8 : 4;
   g.petal({ kind: 0, a: 0.5, y0: 0.02, R: 0.20, rise: 0.50, W: 0.070, curl: -0.55, droop: 0.10, nu: ln, nv: lv });
@@ -145,7 +154,7 @@ function tulipGeo(fine) {
 }
 function roseGeo(fine) {
   const g = new Geo();
-  g.tube(0.70, 0.014, fine ? 8 : 5);
+  g.tube(0.70, 0.0095, fine ? 8 : 5);
   g.petal({ kind: 0, a: 0.3, y0: 0.22, R: 0.14, rise: 0.05, W: 0.042 });
   g.petal({ kind: 0, a: 2.5, y0: 0.38, R: 0.13, rise: 0.05, W: 0.040 });
   g.petal({ kind: 0, a: 4.6, y0: 0.52, R: 0.12, rise: 0.04, W: 0.036 });
@@ -169,28 +178,34 @@ function roseGeo(fine) {
     g.petal({
       kind: 3, broad: true, a: k * 2.39996, y0: 0.728 - 0.022 * t, r0: 0.002 + 0.012 * t,
       // the furled heart sits a little below the cup of petals round it, as in a real bloom
-      R: 0.014 + 0.030 * t + 0.050 * t * t, rise: 0.105 + 0.110 * t - 0.125 * t * t, W: 0.030 + 0.044 * t,
+      R: 0.014 + 0.030 * t + 0.050 * t * t, rise: 0.105 + 0.110 * t - 0.125 * t * t, W: 0.030 + 0.052 * t,
       curl: -0.95 + 0.85 * t, roll: 0.9 * t * t * t, droop: 0.02 * t * t, prof: t < 0.5 ? 'cup' : 'open',
       open: 0.05 + 0.25 * t, nu: t < 0.3 ? 4 : 6, nv: t < 0.3 ? 5 : 6,
     });
   }
   return g.build();
 }
-/** lavender: one flowering stalk, or a bush of several leaning out from one root */
-function lavenderGeo(stalks = 1) {
+/** lavender: a bush of slim spikes leaning out from one root */
+function lavenderGeo(stalks, fine) {
   const g = new Geo();
   for (let st = 0; st < stalks; st++) {
     const from = g.count;
-    g.tube(0.56, 0.008, 4);
-    g.petal({ kind: 0, a: 0.6 + st, y0: 0.04, R: 0.16, rise: 0.16, W: 0.012, nu: 2, nv: 3 });
-    g.petal({ kind: 0, a: 3.6 + st, y0: 0.06, R: 0.14, rise: 0.14, W: 0.011, nu: 2, nv: 3 });
-    for (let k = 0; k < 8; k++) {
-      const y = 0.57 + k * 0.056, R = 0.032 * (1 - k * 0.08);
-      for (let j = 0; j < 3; j++) g.petal({ a: k * 0.9 + (j / 3) * TAU, y0: y, r0: 0.004, R, rise: 0.036, W: 0.017, curl: -0.3, nu: 2, nv: 3 });
+    g.tube(0.56 + (fine ? 0.44 : 0.36), 0.0055, fine ? 4 : 3, fine ? 5 : 2);
+    for (let k = 0; k < (fine ? 5 : 2); k++) g.petal({ kind: 0, a: 0.6 + st + k * 2.2, y0: 0.03 + k * 0.03, R: 0.15 - k * 0.008, rise: 0.18, W: fine ? 0.009 : 0.011, nu: 2, nv: fine ? 3 : 2 });
+    // the spike: whorls of slim ribbed calyces, close together at the top and with a gap low down, each
+    // pointing up and out; close by, small two-lipped flowers stand open here and there among them
+    const whorls = fine ? 9 : 6;
+    for (let k = 0; k < whorls; k++) {
+      const t = k / (whorls - 1), y = 0.54 + (k === 0 ? 0 : 0.075) + 0.33 * Math.pow(t, 0.92), n = fine ? 6 : 3, big = 1 - 0.42 * t;
+      for (let j = 0; j < n; j++) {
+        const a = k * 0.83 + (j / n) * TAU;
+        g.petal({ kind: 1, a, y0: y, r0: 0.004, R: 0.021 * big, rise: 0.040 * big, W: (fine ? 0.0086 : 0.0165) * big, curl: -1.1, nu: 2, nv: fine ? 3 : 2 });
+        if (fine && (j * 5 + k * 3) % 7 < 2) g.petal({ kind: 6, a: a + 0.2, y0: y + 0.026 * big, r0: 0.016 * big, R: 0.016, rise: 0.006, W: 0.012, curl: 0.4, nu: 2, nv: 2 });
+      }
     }
     if (st > 0) {
-      const yaw = (st / (stalks - 1)) * TAU, tilt = 0.30 + 0.10 * (st % 2);
-      g.transform(from, new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationZ(tilt)).multiply(new THREE.Matrix4().makeScale(1, 0.86 + 0.1 * (st % 3), 1)));
+      const yaw = (st / (stalks - 1)) * TAU + 0.5 * (st % 2), tilt = 0.16 + 0.12 * (st % 3);
+      g.transform(from, new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationZ(tilt)).multiply(new THREE.Matrix4().makeScale(1, 0.80 + 0.1 * (st % 3), 1)));
     }
   }
   return g.build();
@@ -216,13 +231,17 @@ function sunflowerGeo(fine) {
   g.transform(head, new THREE.Matrix4().makeTranslation(0, 0.905, 0.03).multiply(new THREE.Matrix4().makeRotationX(1.13)));
   return g.build();
 }
-function daisyGeo() {
+function daisyGeo(fine) {
   const g = new Geo();
-  g.tube(0.90, 0.009, 4);
-  g.petal({ kind: 0, a: 1.0, y0: 0.10, R: 0.22, rise: 0.10, W: 0.028, nv: 3 });
-  g.petal({ kind: 0, a: 4.0, y0: 0.16, R: 0.19, rise: 0.10, W: 0.026, nv: 3 });
-  for (let k = 0; k < 16; k++) g.petal({ kind: 4, a: (k / 16) * TAU, y0: 0.915, r0: 0.034, R: 0.150, rise: 0.012, W: 0.022, droop: 0.03, open: 1, nv: 3 });
-  g.dome(0.915, 0.044, 0.030, 9, 5, 2);
+  g.tube(0.90, 0.007, fine ? 6 : 4, 6);
+  for (let k = 0; k < (fine ? 6 : 3); k++) g.petal({ kind: 0, a: 1.0 + k * 2.4, y0: 0.04 + k * 0.10, R: 0.20 - k * 0.018, rise: 0.09, W: 0.026 - k * 0.002, droop: 0.03, nu: fine ? 4 : 3, nv: fine ? 5 : 3 });
+  const head = g.count;
+  // two rows of rays, the back row a shade longer; they hang a little as the bloom ages
+  const n = fine ? 13 : 9;
+  for (let k = 0; k < n; k++) g.petal({ kind: 4, a: (k / n) * TAU, y0: 0, r0: 0.030, R: 0.128, rise: 0.012, W: fine ? 0.020 : 0.026, droop: 0.030, curl: 0.5, nu: fine ? 4 : 3, nv: fine ? 5 : 3 });
+  for (let k = 0; k < n; k++) g.petal({ kind: 4, a: ((k + 0.5) / n) * TAU, y0: 0.005, r0: 0.030, R: 0.114, rise: 0.022, W: fine ? 0.018 : 0.024, droop: 0.026, curl: 0.5, nu: fine ? 4 : 3, nv: fine ? 5 : 3 });
+  g.dome(0.004, 0.040, 0.026, fine ? 20 : 9, 5, fine ? 4 : 2);
+  g.transform(head, new THREE.Matrix4().makeTranslation(0, 0.905, 0).multiply(new THREE.Matrix4().makeRotationX(0.30)));
   return g.build();
 }
 
@@ -240,49 +259,67 @@ function daffodilGeo() {
   return g.build();
 }
 /** field poppy: four tissue-thin petals in a shallow bowl round a dark heart, on a wiry stem */
-function poppyGeo() {
+function poppyGeo(fine) {
   const g = new Geo();
-  g.tube(0.80, 0.007, 4, 6);
-  for (const [a, y] of [[0.8, 0.06], [2.9, 0.12], [5.0, 0.20]]) g.petal({ kind: 0, a, y0: y, R: 0.17, rise: 0.10, W: 0.030, droop: 0.05, nv: 4 });
-  const head = g.count;
-  for (let k = 0; k < 2; k++) g.petal({ kind: 3, broad: true, a: k * Math.PI, y0: 0, r0: 0.010, R: 0.120, rise: 0.070, W: 0.115, curl: -0.22, roll: 0.25, nu: 5, nv: 5 });
-  for (let k = 0; k < 2; k++) g.petal({ kind: 3, broad: true, a: k * Math.PI + Math.PI / 2, y0: 0.006, r0: 0.008, R: 0.100, rise: 0.085, W: 0.100, curl: -0.30, nu: 5, nv: 5 });
-  g.dome(0.004, 0.024, 0.030, 8, 2, 2);
+  g.tube(0.80, 0.0055, fine ? 6 : 4, 6);
+  for (const [a, y] of fine ? [[0.8, 0.03], [2.1, 0.07], [2.9, 0.12], [4.2, 0.16], [5.0, 0.22], [6.0, 0.28]] : [[0.8, 0.06], [2.9, 0.12], [5.0, 0.20]]) g.petal({ kind: 0, a, y0: y, R: 0.16 - y * 0.2, rise: 0.12, W: 0.022, droop: 0.06, nu: 3, nv: 4 });
+  const head = g.count, nu = fine ? 11 : 5, nv = fine ? 9 : 5;
+  // two wide petals under two narrower ones, cupped, the lip of each waving in and out like cloth
+  for (let k = 0; k < 4; k++) {
+    const from = g.count, inner = k > 1;
+    g.petal({ kind: 6, broad: true, a: k * Math.PI + (inner ? Math.PI / 2 + 0.15 : 0), y0: inner ? 0.006 : 0, r0: 0.008, R: inner ? 0.082 : 0.098, rise: inner ? 0.098 : 0.080, W: inner ? 0.094 : 0.112, curl: inner ? -0.42 : -0.32, roll: 0.35, open: 0.25, nu, nv });
+    g.ruffle(from, 0.013, 7 + k * 2);
+  }
+  // the green seed box with its flat lid, in a ring of dark stamens
+  g.dome(0.004, 0.017, 0.040, fine ? 12 : 7, 2, fine ? 3 : 2);
+  if (fine) for (let k = 0; k < 18; k++) g.petal({ kind: 2, a: k * 2.39996, y0: 0.004, r0: 0.012, R: 0.024, rise: 0.034 + 0.008 * (k % 3), W: 0.0024, nu: 2, nv: 3 });
   g.transform(head, new THREE.Matrix4().makeTranslation(0, 0.80, 0).multiply(new THREE.Matrix4().makeRotationX(0.35)));
   // a bud still hanging its head on a side shoot
+  const shoot = g.count;
+  g.tube(0.30, 0.004, 3, 3);
+  g.transform(shoot, new THREE.Matrix4().makeTranslation(0, 0.34, 0.01).multiply(new THREE.Matrix4().makeRotationZ(-0.26)));
   const bud = g.count;
-  for (let k = 0; k < 3; k++) g.petal({ kind: 0, a: (k / 3) * TAU, y0: 0, r0: 0.004, R: 0.020, rise: 0.060, W: 0.022, curl: -0.7, prof: 'egg', nv: 4 });
-  g.transform(bud, new THREE.Matrix4().makeTranslation(0.075, 0.60, 0.02).multiply(new THREE.Matrix4().makeRotationZ(-2.5)));
+  for (let k = 0; k < 3; k++) g.petal({ kind: 0, a: (k / 3) * TAU, y0: 0, r0: 0.004, R: 0.020, rise: 0.060, W: 0.022, curl: -0.7, prof: 'egg', nu: fine ? 4 : 3, nv: fine ? 6 : 4 });
+  g.transform(bud, new THREE.Matrix4().makeTranslation(0.080, 0.63, 0.01).multiply(new THREE.Matrix4().makeRotationZ(-2.5)));
   return g.build();
 }
 /** cosmos: eight broad rays round a small gold eye, on thin branching stems with thread leaves */
-function cosmosGeo() {
+function cosmosGeo(fine) {
   const g = new Geo();
   const bloom = (x, y, z, tilt, yaw, sc) => {
     const from = g.count;
-    for (let k = 0; k < 8; k++) g.petal({ kind: 4, a: (k / 8) * TAU, y0: 0, r0: 0.020, R: 0.130 * sc, rise: 0.030, W: 0.048 * sc, droop: 0.02, curl: 0.2, open: 0, nu: 3, nv: 4 });
-    g.dome(0.004, 0.024 * sc, 0.016, 7, 5, 2);
+    for (let k = 0; k < 8; k++) g.petal({ kind: 7, a: (k / 8) * TAU, y0: 0.003 * (k % 2), r0: 0.014, R: 0.096 * sc, rise: 0.026, W: 0.040 * sc, droop: 0.022, curl: -0.18, nu: fine ? 7 : 3, nv: fine ? 7 : 4 });
+    if (fine) g.ruffle(from, 0.004, 5);
+    g.dome(0.003, 0.016 * sc, 0.013, fine ? 16 : 7, 5, fine ? 3 : 2);
     g.transform(from, new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationX(tilt)));
   };
-  g.tube(0.92, 0.007, 4, 6);
-  for (let k = 0; k < 9; k++) g.petal({ kind: 0, a: k * 2.4, y0: 0.10 + k * 0.07, R: 0.13 - k * 0.006, rise: 0.06, W: 0.006, droop: 0.03, nu: 2, nv: 3 });
+  g.tube(0.92, 0.0052, fine ? 6 : 4, 6);
+  // thread leaves in feathery tufts at the joints
+  for (let k = 0; k < (fine ? 26 : 9); k++) g.petal({ kind: 0, a: k * 2.4, y0: 0.10 + (fine ? Math.floor(k / 3) * 0.075 : k * 0.07), R: 0.13 - (fine ? k * 0.002 : k * 0.006), rise: 0.05 + 0.02 * (k % 3), W: 0.0045, droop: 0.03, nu: 2, nv: fine ? 4 : 3 });
   bloom(0, 0.925, 0, 0.5, 0, 1);
   // a side shoot carrying a second, smaller flower
   const shoot = g.count;
   g.tube(0.34, 0.005, 3, 3);
   g.transform(shoot, new THREE.Matrix4().makeTranslation(0, 0.50, 0).multiply(new THREE.Matrix4().makeRotationZ(-0.55)));
-  bloom(0.18, 0.80, 0, 0.7, 1.6, 0.8);
+  bloom(0.18, 0.80, 0, 0.7, 1.6, 0.85);
+  // and a third on the other side, lower
+  const low = g.count;
+  g.tube(0.30, 0.0046, 3, 3);
+  g.transform(low, new THREE.Matrix4().makeTranslation(0, 0.40, 0).multiply(new THREE.Matrix4().makeRotationY(2.3)).multiply(new THREE.Matrix4().makeRotationZ(-0.6)));
+  bloom(-0.113, 0.655, -0.126, 0.6, 3.9, 0.74);
   return g.build();
 }
 /** garden chrysanthemum: a low bush, each stem ending in a pompon of rays laid in tiers */
-function mumGeo() {
+function mumGeo(fine) {
   const g = new Geo();
   for (let st = 0; st < 4; st++) {
     const from = g.count, h = 0.62 + 0.10 * (st % 3);
     g.tube(h, 0.010, 4, 4);
     for (let k = 0; k < 4; k++) g.petal({ kind: 0, a: k * 2.2 + st, y0: 0.10 + k * 0.12, R: 0.10, rise: 0.04, W: 0.036, droop: 0.03, nv: 3 });
-    for (const [n, R, rise, y] of [[11, 0.085, 0.010, 0], [10, 0.070, 0.036, 0.008], [8, 0.050, 0.058, 0.014], [6, 0.030, 0.066, 0.018]]) {
-      for (let k = 0; k < n; k++) g.petal({ kind: 4, a: (k / n) * TAU + R * 20, y0: h + y, r0: 0.008, R, rise, W: 0.017, curl: -0.4, nu: 2, nv: 3 });
+    for (const [n, R, rise, y] of fine
+      ? [[17, 0.076, -0.010, 0], [17, 0.074, 0.012, 0.004], [16, 0.066, 0.030, 0.009], [14, 0.054, 0.044, 0.014], [12, 0.040, 0.052, 0.018], [9, 0.024, 0.052, 0.022], [6, 0.011, 0.046, 0.026]]
+      : [[12, 0.078, 0.004, 0], [11, 0.066, 0.030, 0.008], [9, 0.046, 0.048, 0.014], [6, 0.024, 0.054, 0.018]]) {
+      for (let k = 0; k < n; k++) g.petal({ kind: 4, a: (k / n) * TAU + R * 20, y0: h + y, r0: 0.006, R, rise, W: fine ? 0.0125 : 0.019, curl: -0.6, prof: rise > 0.04 ? 'egg' : 'open', nu: 2, nv: fine ? 3 : 2 });
     }
     if (st > 0) g.transform(from, new THREE.Matrix4().makeRotationY((st / 3) * TAU + 0.4).multiply(new THREE.Matrix4().makeRotationZ(0.36 + 0.07 * st)));
   }
@@ -326,15 +363,15 @@ function muscariGeo() {
     top third crowded with small urn flowers */
 function heatherGeo() {
   const g = new Geo();
-  for (let st = 0; st < 9; st++) {
+  for (let st = 0; st < 8; st++) {
     const from = g.count;
-    g.tube(0.55, 0.008, 3, 4);
-    for (let k = 0; k < 7; k++) g.petal({ kind: 0, a: k * 2.3 + st, y0: 0.04 + k * 0.05, R: 0.045, rise: 0.035, W: 0.012, nu: 2, nv: 2 });
-    for (let k = 0; k < 9; k++) {
-      const y = 0.26 + k * 0.034, R = 0.040 * (1 - k * 0.05);
-      for (let j = 0; j < 3; j++) g.petal({ a: k * 1.1 + (j / 3) * TAU, y0: y, r0: 0.008, R, rise: 0.022, W: 0.034, curl: -0.5, prof: 'egg', nu: 2, nv: 3 });
+    g.tube(0.55, 0.008, 3, 2);
+    for (let k = 0; k < 4; k++) g.petal({ kind: 0, a: k * 2.3 + st, y0: 0.04 + k * 0.05, R: 0.045, rise: 0.035, W: 0.012, nu: 2, nv: 2 });
+    for (let k = 0; k < 8; k++) {
+      const y = 0.26 + k * 0.038, R = 0.042 * (1 - k * 0.055);
+      for (let j = 0; j < 3; j++) g.petal({ a: k * 1.1 + (j / 3) * TAU, y0: y, r0: 0.008, R, rise: 0.022, W: 0.036, curl: -0.5, prof: 'egg', nu: 2, nv: 2 });
     }
-    const yaw = (st / 9) * TAU + 0.3, tilt = st === 0 ? 0.08 : 0.45 + 0.35 * ((st * 7) % 4) / 3;
+    const yaw = (st / 8) * TAU + 0.3, tilt = st === 0 ? 0.08 : 0.45 + 0.35 * ((st * 7) % 4) / 3;
     g.transform(from, new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationZ(tilt)).multiply(new THREE.Matrix4().makeScale(1, 0.70 + 0.12 * (st % 3), 1)));
   }
   return g.build();
@@ -647,7 +684,7 @@ const LAVENDERS = [[0.44, 0.28, 0.86], [0.36, 0.26, 0.80], [0.56, 0.36, 0.88], [
 // cúc hoạ mi is white with a yellow eye; a bed here and there is planted pink or gold
 const DAFFODILS = [[1.00, 0.80, 0.06], [1.00, 0.86, 0.22], [0.99, 0.93, 0.62], [1.00, 0.70, 0.04]];
 const POPPIES = [[0.90, 0.07, 0.03], [0.95, 0.16, 0.04], [0.84, 0.04, 0.05], [0.98, 0.36, 0.10]];
-const COSMOS = [[0.94, 0.42, 0.66], [0.80, 0.14, 0.46], [0.97, 0.94, 0.95], [0.96, 0.62, 0.80]];
+const COSMOS = [[0.92, 0.40, 0.63], [0.78, 0.13, 0.43], [0.93, 0.58, 0.76], [0.58, 0.05, 0.20], [0.90, 0.87, 0.87]];
 const MUMS = [[0.99, 0.74, 0.05], [0.86, 0.36, 0.06], [0.97, 0.92, 0.70], [0.74, 0.30, 0.52], [0.99, 0.82, 0.16]];
 const SNOWDROP = [0.93, 0.95, 0.92];
 // grape hyacinth: cobalt to violet-blue, now and then white; winter heath: rose, magenta, white
@@ -709,9 +746,9 @@ function walkBed(x, z) {
   const ax = GARDEN_ARCH.x, cz = GARDEN.z;
   // borders along the walk to the arch
   const [d, t] = segDist(x, z, WALK_A, WALK_B);
-  if (t > 0.12 && d < 4.6 && x < ax - 0.7) return 1 - (d - 1.0) / 3.6;
+  if (t > 0.12 && d < 4.6 && x < ax - 0.7) return Math.max(0.02, 1 - (d - 1.0) / 3.6);
   // the crescent in front of the arch and the run of the rose borders
-  if (x > ax - 4.6 && x < ax - 0.7 && Math.abs(z - cz) < 10.5) return 1 - Math.min(1, (ax - 0.7 - x) / 3.9);
+  if (x > ax - 4.6 && x < ax - 0.7 && Math.abs(z - cz) < 10.5) return Math.max(0.02, 1 - (ax - 0.7 - x) / 3.9);
   // a carpet round the foot of each cherry tree
   for (const [tx, tz] of GARDEN_TREES) {
     const r = Math.hypot(x - tx, z - tz);
@@ -729,20 +766,30 @@ function walkBed(x, z) {
   if (gx > 2.1 && gx < 17.9 && gz > 4.2 && gz < 15.7) return 0;              // the lavender block
   if (gx > 4.0 && gx < 19.0 && gz > -16.0 && gz < -4.1) return 0;           // the sunflower field
   if (x > ax - 0.6 && x < ax + 1.4 && Math.abs(z - cz) < 2.0) return 0;      // under the arch
-  return onWalk(x, z, 0.6) ? 0.85 : 0.40 + 0.25 * driftNoise(x * 0.3 + 4, z * 0.3);
+  // outside the ring: beds that curve with it, with ribbons of mown grass between them. Each bed
+  // is low at both edges and tall down its middle, so every flower in it can be seen from the grass
+  const e = r - LAWN_IN - 0.35 * Math.sin(Math.atan2(gz, gx) * 5 + 1.3);
+  if (e < 0) return 0;
+  const s = e % (BED_WIDE + LAWN_WIDE);
+  if (s > BED_WIDE) return 0;
+  return 1 - Math.min(s, BED_WIDE - s) / 2.4;
 }
-// season by season: the edging kind, then the kinds of the drifts behind it
+const LAWN_IN = 9.7;        // the first ribbon of grass runs from the daisy edging out to here
+const BED_WIDE = 3.7;
+const LAWN_WIDE = 1.25;
+// Season by season, in three tiers from the edge back: a low edging, the middle, and the tall
+// kinds behind. A tier with two kinds changes from one to the other in long drifts.
 const WALK_PLAN = [
-  { edge: ['muscari'], body: ['tulip', 'tulip', 'daffodil'] },
-  { edge: ['lavender'], body: ['poppy', 'cosmos', 'cosmos'] },
-  { edge: ['mum'], body: ['cosmos', 'daisy', 'mum'] },
-  { edge: ['heather'], body: ['snowdrop', 'heather', 'snowdrop'] },
+  { edge: ['muscari'], mid: ['tulip', 'daffodil'], back: ['tulip'] },
+  { edge: ['lavender'], mid: ['poppy', 'lavender'], back: ['cosmos'] },
+  { edge: ['mum'], mid: ['daisy', 'mum'], back: ['cosmos', 'daisy'] },
+  { edge: ['heather'], mid: ['snowdrop', 'heather'], back: ['heather', 'snowdrop'] },
 ];
 function walkKind(season, x, z, near) {
   const plan = WALK_PLAN[season];
-  if (near > 0.72 - 0.2 * driftNoise(x * 0.4, z * 0.4 + 9)) return plan.edge[0];
-  const n = driftNoise(x * 0.22 + season * 13, z * 0.22 + 5);
-  return plan.body[Math.min(plan.body.length - 1, Math.floor(n * plan.body.length * 1.05))];
+  const e = near + 0.10 * (driftNoise(x * 0.5, z * 0.5 + 9) - 0.5);        // the tiers' borders wander a little
+  const tier = e > 0.80 ? plan.edge : e > 0.44 ? plan.mid : plan.back;
+  return tier[driftNoise(x * 0.17 + season * 13, z * 0.17 + 5) < 0.56 ? 0 : tier.length - 1];
 }
 /** the kind in flower on the flower walk at a point in season 0..3, or '' (the flower book asks) */
 export function walkFlowerAt(season, x, z) {
@@ -803,6 +850,9 @@ export function createBeds(shared, rng, count, lod) {
     if (wi === 'snowdrop') P.snowdrop.push({ ...at(0.24 + rng() * 0.08, SNOWDROP), x: x + (rng() - 0.5) * 0.5 });
     if (wi === 'heather' && i % 3 !== 2) P.heather.push(at(0.55 + rng() * 0.20, pickC(HEATHERS)));
   }
+  // nothing grows inside the tent: its corners reach a little past the round clearing round it
+  // (filtered here, after the beds are laid out, so every other plant stays where it was)
+  for (const k of Object.keys(P)) P[k] = P[k].filter((f) => !underTent(f.x, f.z));
   const group = new THREE.Group();
   group.userData.grow = {};
   group.userData.meshes = {};
@@ -810,17 +860,14 @@ export function createBeds(shared, rng, count, lod) {
   add('bedTulip', plant(shared, tulipGeo, P.tulip, lod));
   add('bedDaffodil', plant(shared, daffodilGeo, P.daffodil, false));
   add('bedMuscari', plant(shared, muscariGeo, P.muscari, false));
-  add('bedLavender', plant(shared, () => lavenderGeo(5), P.lavender, false));
-  add('bedPoppy', plant(shared, poppyGeo, P.poppy, false));
-  add('bedDaisy', plant(shared, daisyGeo, P.daisy, false));
-  add('bedCosmos', plant(shared, cosmosGeo, P.cosmos, false));
-  add('bedMum', plant(shared, mumGeo, P.mum, false));
+  add('bedLavender', plant(shared, (fine) => lavenderGeo(fine ? 7 : 6, fine), P.lavender, lod));
+  add('bedPoppy', plant(shared, poppyGeo, P.poppy, lod));
+  add('bedDaisy', plant(shared, daisyGeo, P.daisy, lod));
+  add('bedCosmos', plant(shared, cosmosGeo, P.cosmos, lod));
+  add('bedMum', plant(shared, mumGeo, P.mum, lod));
   add('bedSnowdrop', plant(shared, snowdropGeo, P.snowdrop, false));
   add('bedHeather', plant(shared, heatherGeo, P.heather, false));
 
-  // nothing grows inside the tent: its corners reach a little past the round clearing round it
-  // (filtered here, after the beds are laid out, so every other plant stays where it was)
-  for (const k of Object.keys(P)) P[k] = P[k].filter((f) => !underTent(f.x, f.z));
   // clipped evergreens (box and juniper) standing in the middle of a bed now and then, and
   // mossy stones at the ends of runs: they break the long view down the slope
   const scale = Math.min(1, count / 20000);
@@ -874,6 +921,49 @@ export function createBeds(shared, rng, count, lod) {
     }
   }
   return group;
+}
+
+/* ---------- clipped hedges ---------- */
+// Low box hedges, knee high, that frame the borders of the flower walk. Each run is a solid dark
+// core that follows the ground, dressed in leaf cards. You can step over them: they are no wall.
+const HEDGE = { w: 0.36, h: 0.40, off: 4.95 };
+function hedges(shared, rng, scale) {
+  const ax = GARDEN_ARCH.x, runs = [];
+  const len = Math.hypot(WALK_B[0] - WALK_A[0], WALK_B[1] - WALK_A[1]);
+  const ux = (WALK_B[0] - WALK_A[0]) / len, uz = (WALK_B[1] - WALK_A[1]) / len;
+  // both sides of the walk, with a gap to step through now and then
+  for (const side of [-1, 1]) for (const [a, b] of [[0.17, 0.42], [0.49, 0.72]]) {
+    runs.push([0, 1].map((k) => { const t = (k ? b : a) * len; return [WALK_A[0] + ux * t - uz * side * HEDGE.off, WALK_A[1] + uz * t + ux * side * HEDGE.off]; }));
+  }
+  // and behind the crescent, either side of the walk
+  for (const side of [-1, 1]) runs.push([[ax - 4.85, GARDEN.z + side * 5.3], [ax - 4.85, GARDEN.z + side * 10.3]]);
+  const leaves = [], pos = [], idx = [];
+  for (const [[x0, z0], [x1, z1]] of runs) {
+    const L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L, n = Math.ceil(L / 0.5), first = pos.length / 3;
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + dx * L * i / n, z = z0 + dz * L * i / n, y = terrainH(x, z), w = HEDGE.w * 0.40;
+      for (const [s, h] of [[-1, -0.1], [-1, HEDGE.h * 0.88], [1, HEDGE.h * 0.88], [1, -0.1]]) pos.push(x - dz * s * w, y + h, z + dx * s * w);
+      if (i) for (let k = 0; k < 3; k++) { const a = first + (i - 1) * 4 + k, b = a + 4; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    }
+    for (const e of [first, first + n * 4]) idx.push(e, e + 1, e + 2, e, e + 2, e + 3);
+    for (let k = 0, m = Math.round(L * 420 * Math.max(scale, 0.4)); k < m; k++) {
+      const t = rng() * (L + 0.24) - 0.12, a = rng() * Math.PI * 1.15 - Math.PI * 0.075, sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));   // round the clipped, square section
+      const nx = Math.cos(a), ny = Math.max(Math.sin(a), 0);
+      const x = x0 + dx * t - dz * nx * sq * HEDGE.w * 0.5, z = z0 + dz * t + dx * nx * sq * HEDGE.w * 0.5;
+      const up = ny * sq > 0.98 ? HEDGE.h : rng() * HEDGE.h;
+      leaves.push([x, terrainH(x, z) + up, z, 0.085 + rng() * 0.04, 0.45 + 0.55 * up / HEDGE.h, -dz * nx, ny + 0.1, dx * nx]);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const core = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x1d2b12, roughness: 1, side: THREE.DoubleSide }));
+  core.castShadow = true;
+  const u = crownUniforms(1);
+  u.uColA.value.set(0.020, 0.044, 0.018);
+  u.uColB.value.set(0.056, 0.094, 0.036);
+  return { meshes: [core, cards(shared, leaves, u)], u };
 }
 
 /* ---------- the garden ---------- */
@@ -941,7 +1031,7 @@ export function createGarden(shared, rng, scale, lod) {
       lav.push(place(x + (rng() - 0.5) * 0.12, z + (rng() - 0.5) * 0.10, 0.52 + rng() * 0.22, LAVENDERS[row % 2]));
     }
   }
-  add('lavender', plant(shared, () => lavenderGeo(5), lav, false));
+  add('lavender', plant(shared, (fine) => lavenderGeo(fine ? 7 : 6, fine), lav, lod));
 
   /* --- sunflowers, sown in rows and all turned to the morning sun --- */
   const sunYaw = Math.atan2(-0.52, 0.72);
@@ -972,7 +1062,7 @@ export function createGarden(shared, rng, scale, lod) {
   };
   frame(cx + 2.4, cz + 4.5, cx + 17.6, cz + 15.4, DAISIES[3]);               // round the lavender
   frame(cx + 4.3, cz - 15.7, cx + 18.7, cz - 4.4, DAISIES[4]);               // round the sunflowers
-  add('border', plant(shared, daisyGeo, dz, false));
+  add('border', plant(shared, daisyGeo, dz, lod));
 
   /* --- the flower walk, full in every season --- */
   {
@@ -991,16 +1081,19 @@ export function createGarden(shared, rng, scale, lod) {
       const near = walkBed(x, z);
       if (near <= 0) continue;
       const i = got++;
-      const pt = patchTone(x * 1.3, z * 1.3);
+      const pt = patchTone(x * 0.62, z * 0.62);                              // one colour to a drift some metres long
       for (let se = 0; se < 4; se++) {
         const kind = walkKind(se, x, z, near);
-        if (SPARE[kind] && i % SPARE[kind]) continue;
+        const edging = near > 0.8;                                            // an edging stands shoulder to shoulder
+        if (!edging && SPARE[kind] && i % SPARE[kind]) continue;
         const [h0, hv] = H[kind];
         // the taller kinds stand back from the walk, the short ones lean out over its edge
         const back = 0.85 + 0.30 * (1 - near);
         const list = COL[kind];
-        const c = list[Math.floor((rng() < 0.8 ? pt : rng()) * list.length * 0.999)];
+        const c = list[Math.floor((rng() < 0.94 ? pt : rng()) * list.length * 0.999)];
         P[kind].push(place(x + (rng() - 0.5) * 0.12, z + (rng() - 0.5) * 0.12, (h0 + rng() * hv) * back, c));
+        // (a single stem gets a neighbour; a bush fills its place by itself)
+        if (edging && !SPARE[kind]) P[kind].push(place(x + (rng() - 0.5) * 0.34, z + (rng() - 0.5) * 0.34, (h0 + rng() * hv) * back * 0.86, c));
       }
     }
     // the nook round the bench is planted closer still: it is the view from the seat
@@ -1023,13 +1116,20 @@ export function createGarden(shared, rng, scale, lod) {
     add('gTulip', plant(shared, tulipGeo, P.tulip, lod));
     add('gDaffodil', plant(shared, daffodilGeo, P.daffodil, false));
     add('gMuscari', plant(shared, muscariGeo, P.muscari, false));
-    add('gLavender', plant(shared, () => lavenderGeo(5), P.lavender, false));
-    add('gPoppy', plant(shared, poppyGeo, P.poppy, false));
-    add('gCosmos', plant(shared, cosmosGeo, P.cosmos, false));
-    add('gDaisy', plant(shared, daisyGeo, P.daisy, false));
-    add('gMum', plant(shared, mumGeo, P.mum, false));
+    add('gLavender', plant(shared, (fine) => lavenderGeo(fine ? 7 : 6, fine), P.lavender, lod));
+    add('gPoppy', plant(shared, poppyGeo, P.poppy, lod));
+    add('gCosmos', plant(shared, cosmosGeo, P.cosmos, lod));
+    add('gDaisy', plant(shared, daisyGeo, P.daisy, lod));
+    add('gMum', plant(shared, mumGeo, P.mum, lod));
     add('gSnowdrop', plant(shared, snowdropGeo, P.snowdrop, false));
     add('gHeather', plant(shared, heatherGeo, P.heather, false));
+  }
+
+  /* --- the hedges that frame the walk --- */
+  {
+    const h = hedges(shared, rng, scale);
+    group.add(...h.meshes);
+    grow.gHedge = { uGrow: h.u.uScale, uTint: { value: new THREE.Vector4() } };
   }
 
   /* --- rose arch, leafed over --- */

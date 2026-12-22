@@ -6,17 +6,17 @@
   left: 50%;
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 118px);
   transform: translateX(-50%);
-  height: 38px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border-color: rgba(255, 214, 150, 0.5);
-  color: #fff1d6;
-  font: 600 13px/1 var(--sans);
-  letter-spacing: 0.03em;
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 24px;
+  border-color: #ffe2b0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 15px/1 var(--sans);
   cursor: pointer;
   animation: actIn 0.5s var(--ease);
 }
-#actBtn:hover { box-shadow: 0 0 26px rgba(255, 200, 120, 0.4); }
+#actBtn:hover { background: #ffdca6; }
 @keyframes actIn { from { opacity: 0; transform: translate(-50%, 8px); } }
 body.zen #actBtn { opacity: 0; pointer-events: none; }
 #upBtn {
@@ -32,7 +32,7 @@ body.zen #actBtn { opacity: 0; pointer-events: none; }
   align-items: center;
   gap: 8px;
   color: var(--ink-dim, #d8dde6);
-  font: 500 12px/1 var(--sans);
+  font: 500 12.5px/1 var(--sans);
   cursor: pointer;
   animation: actIn 0.5s var(--ease);
 }
@@ -64,6 +64,6 @@ body.indoor .friend-label, body.indoor #labels, body.indoor #fireBtn, body.indoo
 .veil-card .veil-read { font-size: 14px; line-height: 1.65; color: #cbbfa9; font-style: italic; margin: 0 0 18px; }
 .camp-log { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .camp-log li { padding: 7px 12px; border-left: 2px solid rgba(255, 200, 120, 0.45); font-size: 13px; line-height: 1.5; color: #e6dccb; }
-.camp-log li small { display: block; color: #9a9182; font-size: 11px; letter-spacing: 0.04em; }
+.camp-log li small { display: block; color: #9a9182; font-size: 12.5px; letter-spacing: 0.04em; }
 .tales .thread { border-left: 2px solid rgba(150, 190, 255, 0.5); padding-left: 10px; }
 

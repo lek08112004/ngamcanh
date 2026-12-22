@@ -51,11 +51,11 @@ vec3 meadowColor(vec2 p, float y){
   // one lookup per term: this runs for every vertex of every blade
   float big = cnoise(p * 0.045);
   float pat = cnoise(p * 0.085 + 31.0);
-  vec3 c = mix(vec3(0.030, 0.064, 0.018), vec3(0.068, 0.100, 0.028), smoothstep(0.15, 0.85, big));
+  vec3 c = mix(vec3(0.040, 0.061, 0.022), vec3(0.074, 0.093, 0.034), smoothstep(0.15, 0.85, big));
   float dry = clamp(smoothstep(0.50, 0.82, pat) * 0.85 + smoothstep(9.0, 30.0, y) * 0.40, 0.0, 1.0);
-  c = mix(c, vec3(0.110, 0.112, 0.044), dry * 0.66);
+  c = mix(c, vec3(0.108, 0.103, 0.050), dry * 0.56);
   float clover = smoothstep(0.62, 0.84, cnoise(p * 0.13 + 53.0));
-  c = mix(c, vec3(0.024, 0.058, 0.022), clover * 0.6);
+  c = mix(c, vec3(0.032, 0.053, 0.026), clover * 0.6);
   // the same meadow through the year: lush, then deep and sun-dried, then tawny, then withered
   vec3 summer = mix(c * vec3(0.78, 0.90, 0.70), vec3(0.120, 0.112, 0.044), dry * 0.30);
   vec3 autumn = mix(c * vec3(1.15, 0.92, 0.60), vec3(0.165, 0.108, 0.034), 0.45 + 0.40 * pat);
@@ -131,6 +131,7 @@ float segDist(vec2 p, vec2 a, vec2 b){
   vec2 pa = p - a, ba = b - a;
   return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
 }
+vec2 rot2(vec2 p){ return mat2(0.80, -0.60, 0.60, 0.80) * p; }
 // 1 on the garden's gravel walks
 float gardenPath(vec2 p){
   vec2 g = p - GARDEN_XZ;
@@ -150,7 +151,11 @@ void main(){
   vec2 xz = vWorld.xz;
 
   // ---- the meadow: same colour function the blades use, so sparse grass never shows a seam
-  vec3 base = meadowColor(xz, vWorld.y);
+  // (far off, where no blade hides it, the patches are looked up at a place shaken by a finer
+  // noise: their edges break into tongues and islands instead of lying there as smooth blobs)
+  float farS = smoothstep(uGrassFar * 0.45, uGrassFar, length(toCam));
+  vec2 shake = farS > 0.0 ? (vec2(vnoise(xz * 0.21 + 5.0) + vnoise(xz * 0.57 + 2.0) * 0.6, vnoise(xz * 0.23 + 47.0) + vnoise(xz * 0.61 + 71.0) * 0.6) - 0.8) * 15.0 * farS : vec2(0.0);
+  vec3 base = meadowColor(xz + shake, vWorld.y);
   float hRel = 0.0;          // relief finer than the mesh, in metres
   float clump = 0.5;
   float fibre = 0.5;
@@ -195,6 +200,16 @@ void main(){
     albedo = mix(albedo, vec3(0.066, 0.050, 0.033) * (0.6 + 0.8 * micro), bare * 0.32 * near);
   }
 #endif
+  // the far sward: tussocks, and low scrub of heath and dwarf willow in loose colonies
+  if (farS > 0.0) {
+    float pxs = sqrt(px * max(min(length(dFdx(xz)), length(dFdy(xz))), 1e-4));      // between the two sides of the footprint
+    float tus = mix(0.5, vnoise(rot2(xz) * 0.95 + 3.0), 1.0 - smoothstep(0.30, 0.75, pxs * 0.95)) * 0.5
+      + mix(0.5, vnoise(xz * 0.37 + 19.0), 1.0 - smoothstep(0.30, 0.75, pxs * 0.37)) * 0.5;
+    float colony = smoothstep(0.42, 0.72, vnoise(xz * 0.034 + 25.0) * 0.7 + vnoise(xz * 0.11 + 6.0) * 0.3);
+    float scrub = smoothstep(0.50, 0.66, tus) * colony;
+    albedo *= mix(1.0, 0.70 + 0.60 * tus, farS);
+    albedo = mix(albedo, vec3(0.036, 0.043, 0.022), scrub * 0.62 * farS * (1.0 - uSeason.w));
+  }
   float grassAmt = 1.0;
 
   // Looking straight down at your feet, the eye goes between the blades to the ground. In a
@@ -410,7 +425,7 @@ void main(){
   vec3 col = albedo * light;
   // looking toward the sun the sward glows: light passes through the blades
   float back = pow(max(dot(viewDir, uSunDir), 0.0), 2.0);
-  col += albedo * uSunCol * vec3(0.90, 1.00, 0.42) * (0.10 + 0.45 * back) * vis * grassAmt * (1.0 - near * 0.5);
+  col += albedo * uSunCol * vec3(0.96, 0.98, 0.50) * (0.10 + 0.45 * back) * vis * grassAmt * (1.0 - near * 0.5);
 
   // snow glitters: a few crystals at a time catch the sun, and change as you move
   if (snowCov > 0.0) {

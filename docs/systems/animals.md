@@ -2,10 +2,22 @@
 
 Mã: `js/animals/`. Nối trong `js/main.js` gần `BLOCKS`.
 
+## Da liền và bộ lông (`sculpt.js`, `fur.js`)
+
+- Thân Bơ và Choco được tả bằng các khối đơn giản (`cone`, `egg`) gắn vào xương, chỗ gặp nhau thì tan vào nhau.
+  `sculpt()` tìm bề mặt chung trên một lưới (surface nets) rồi kéo đỉnh về đúng bề mặt. Kết quả là **một lớp da
+  liền**, không lộ mối ghép ở vai, cổ, má. Mỗi đỉnh lấy xương và màu từ các khối gần nó nhất.
+- `ear()` thêm tai (một phiến lá khum, có lưng và lòng), `dress()` dựng da và các lớp vỏ lông, `onSkin()` tìm điểm
+  trên da để đặt mắt, mũi, miệng.
+- `furShell()` là lông nhìn gần: vẽ lại lớp da vài lần, mỗi lần xa hơn một chút, chỉ giữ tiết diện sợi lông. Sợi băm
+  theo vị trí lúc nghỉ nên không trôi khi con vật cử động. `furK` là độ dài lông ở từng chỗ.
+- Tất cả tính một lần lúc tải trang.
+
 ## Bơ, chú chó corgi (`corgi.js`)
 
-- **Thân**: dựng từ capsule và hình cầu treo trên các khớp xoay. Màu lông được nướng vào màu đỉnh theo vị
-  trí của đỉnh trên thân (`coat()`), có `sheen` ở `medium`/`high`.
+- **Thân**: một lớp da trên các khớp cũ, màu đỏ trắng theo vị trí (`coat()`), mép hai màu lởm chởm như lông thật.
+  Tai to dựng đứng, mắt, mũi, đường miệng và vòng cổ đặt trên da. Lớp vỏ lông: 8 ở `high`, 4 ở `medium`, dài tối đa
+  12,5 mm, hiện trong vòng 4,5 m.
 - **Dáng đi**: mỗi chân có chu kỳ đứng/vung. Bước đi bốn nhịp (chân sau trái, trước trái, sau phải, trước
   phải) chuyển dần sang chạy nước kiệu chéo khi nhanh lên. Thân nhấp hai lần mỗi sải, đầu bù lại, đầu gối
   gập khi vung.
@@ -19,14 +31,14 @@ Mã: `js/animals/`. Nối trong `js/main.js` gần `BLOCKS`.
   hiên nếu lửa tắt. Bạn vào nhà gỗ thì nó vào theo, ban đêm ngủ trên ổ.
 - **Vuốt ve**: "Vuốt ve corgi · E" trong vòng 2 m. Nó nhảy lên, vẫy đuôi, có tiếng sủa và thở tổng hợp
   (`audio.bark`), và nhật ký ghi dòng `c:<mùa>`.
-- Ở `low`, tư thế tính ở nửa tốc độ khung và không có `sheen`.
+- Ở `low`, tư thế tính ở nửa tốc độ khung và không có `sheen`, không có lông.
 - Móc kiểm thử: `?room=1`, `?dog=run`, `__av.corgi.walkTo/hold/free`.
 
 ## Choco, con mèo vện
 
 ### Thân (`cat.js`)
 
-- **Một `SkinnedMesh`** ghép từ các phần treo trên 34 xương:
+- **Một `SkinnedMesh`**, da liền trên 34 xương:
   - hai xương sống, ngực và hông, nên lưng cong lại khi ngồi;
   - chân ba khớp, đuôi chín xương.
   - Ở mỗi khớp, da chia đôi cho hai xương nên uốn liền một khối.
@@ -35,10 +47,9 @@ Mã: `js/animals/`. Nối trong `js/main.js` gần `BLOCKS`.
   - chân và đuôi có khoanh, vạch mặt nạ trên đỉnh đầu và má;
   - yếm, bụng, mõm và bàn chân nhạt màu.
 
-  Màu đỉnh chỉ hiện vằn ở chỗ có đỉnh, nên mặt cắt thân được lấy mẫu lại (61 vòng) và chân là capsule
-  tiện vòng, cứ 8 mm một vòng (`capsule`).
+  Màu đỉnh chỉ hiện vằn ở chỗ có đỉnh, nên lưới da của nó mịn hơn (4,2 mm; `low` 6,5 mm).
 - **Lông tơ**, chỉ ở `medium`/`high`:
-  - lớp vỏ lông: 6 lớp ở `high`, 3 lớp ở `medium`, dày 2,7 mm, chỉ hiện trong vòng 2,6 m / 1,8 m;
+  - lớp vỏ lông: 6 lớp ở `high`, 3 lớp ở `medium`, dài tối đa 6,2 mm, chỉ hiện trong vòng 2,6 m / 1,8 m;
   - `furK` theo từng đỉnh cho mỗi phần độ dài lông riêng (tai không có lông);
   - fragment của lớp vỏ bỏ qua NaN.
 - **Mắt và mặt**:

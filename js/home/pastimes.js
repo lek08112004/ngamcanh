@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMP, CABIN } from '../core/layout.js';
-import { terrainH, CAMP_SEATS } from '../world/world.js';
+import { terrainH, CABIN_LIFT, CAMP_SEATS } from '../world/world.js';
 
 /* ---------------------------------------------------------- where things are */
 // the stool: south of the fire, between the logs, 2.8 m from the flames (the fire is a tall one)
@@ -318,7 +318,7 @@ export function createPastimes({ rich, shadows }) {
   const cabinAt = (lx, ly, lz) => {
     const c = Math.cos(CABIN.yaw), s = Math.sin(CABIN.yaw);
     const x = CABIN.x + c * lx + s * lz, z = CABIN.z - s * lx + c * lz;
-    return new THREE.Vector3(x, terrainH(CABIN.x, CABIN.z) + 0.25 + ly, z);
+    return new THREE.Vector3(x, terrainH(CABIN.x, CABIN.z) + CABIN_LIFT + ly, z);
   };
   // the porch: the cabin's front wall is at local z = 3.2, the eave lantern at y 2.1 by x = -0.1
   {

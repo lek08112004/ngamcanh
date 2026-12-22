@@ -12,11 +12,11 @@ cascade.
 | `05-story.css` | Mạch truyện trong ngày, các chế độ (zen…), quy tắc màn nhỏ đầu tiên, thanh giờ, chuyện hoa |
 | `06-camp.css` | Việc ở trại: nút hành động, nghỉ, nhật ký |
 | `07-book.css` | Kệ sách và trang sách ở ghế vườn, mục lục |
-| `08-cat-fishing.css` | Choco, câu cá, các tab sổ tay, Bách thư cá, Khám phá |
+| `08-cat-fishing.css` | Choco, câu cá, các tab sổ tay, Bách thư cá |
 | `09-sky-tools.css` | Kính thiên văn, tab Bầu trời, mô hình Hệ Mặt Trời, nhóm Tuỳ chỉnh |
 | `10-small-screens.css` | Điện thoại và màn hình nhỏ |
 | `11-menu.css` | Menu chính: hộp thoại, nội dung, hàng cài đặt, popover, biểu tượng thanh nhanh |
-| `12-home.css` | Nhà gỗ và lều: ngồi/nằm, nghỉ, ghi chú |
+| `12-home.css` | Nhà gỗ và lều: ngồi/nằm, nghỉ, ghi chú, thả đèn trời |
 | `13-panels.css` | Tài khoản và bản trên mây, bản đồ, album ảnh, sổ viết |
 | `14-voyage.css` | Thuyền Mây (`js/voyage/`) |
 | `15-observatory.css` | Đài thiên văn (`js/observatory/`) |

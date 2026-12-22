@@ -30,7 +30,9 @@ Hoa có tài liệu riêng: [`flowers.md`](flowers.md).
 Shader không bao giờ dùng pháp tuyến đỉnh. Vân đá là bump mapping theo đạo hàm màn hình; các tầng nhiễu
 mờ đi khi nhỏ hơn một điểm ảnh. Trên chân đồi nhìn nghiêng, nhiễu sống núi và tán rừng mờ sớm hơn phần
 còn lại (theo `px`), và bản đồ nướng được đọc bằng B-spline bậc ba (`mapSmooth`, khi `MTN_Q > 0`). Vỉa đá
-thay đổi theo khối núi: ba góc nghiêng, trộn bằng một nhiễu chậm.
+thay đổi theo khối núi: ba góc nghiêng, trộn bằng một nhiễu chậm. Trên vách có rãnh nước chạy dọc (`chute`), gờ
+đá mang cỏ (`ledge`), và dưới chân vách là bãi đá vụn (`scree`). Các rãnh dùng hai lưới nhiễu đặt lệch nhau
+(`vnoise3b`): một lưới thì vách lộ ra các ô vuông.
 
 ## Đồng cỏ
 
@@ -47,6 +49,9 @@ thay đổi theo khối núi: ba góc nghiêng, trộn bằng một nhiễu ch�
 - **Bóng cỏ** (`medium`/`high`): mặt đất dưới thảm cỏ bị che theo trường búi cỏ lệch về phía mặt trời,
   chia vệt theo hướng nắng (`TERRAIN_Q > 0`). Phần dưới mỗi lá bị che bởi búi phía mặt trời (`GRASS_SELF`).
   Lá cỏ không có trong bản đồ bóng.
+- **Cỏ xa** (`farS`): ngoài tầm lá cỏ thật, chỗ tra màu bị một nhiễu mịn hơn làm lệch để mép các mảng gãy vụn, thêm
+  búi cỏ và những đám bụi thấp.
+- Cỏ trong vườn được cắt ngắn; lối sỏi không có cỏ.
 - Cỏ không mọc trong hình chữ nhật của lều và trên sàn các bến câu.
 
 ## Vật dựng và ánh sáng
@@ -111,6 +116,10 @@ thay đổi theo khối núi: ba góc nghiêng, trộn bằng một nhiễu ch�
   lại được cảnh này (bản đồ nướng, render target).
 
 ## Nhà gỗ
+
+Bên ngoài (`createCabin`): mỗi cây gỗ là một khối tròn nhô khỏi tường 4 cm, gộp thành một mesh. Đất dốc lên 0,9 m từ
+giữa nhà tới mép hiên, nên sàn nhà cao hơn đất ở giữa nhà `CABIN_LIFT` (1,13 m) để cả sàn hiên nằm trên mặt đất;
+phía sau lộ móng đá. Có thùng nước mưa ở góc và một ghế ván cạnh cửa.
 
 `home/cabinroom.js`. Mọi mesh **và đèn** trong phòng ở `ROOM_LAYER` (1). `enterRoom` chuyển
 `camera.layers` sang lớp đó, nên ở ngoài phòng không tốn gì và ở trong không vẽ gì của thung lũng, kể cả

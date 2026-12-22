@@ -186,8 +186,8 @@ export function createCabinRoom(cabin, rng, opts = {}) {
 
   const woodMap = woodTexture(rng);
   const stoneMap = stoneTexture(rng);
-  const logs = new THREE.MeshStandardMaterial({ map: woodMap, bumpMap: woodMap.userData.bump, bumpScale: 2.2, roughness: 0.88, side: THREE.BackSide, color: 0xd9c2a4 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x5a3c26, map: woodMap, roughness: 0.85 });
+  const logs = new THREE.MeshStandardMaterial({ map: woodMap, bumpMap: woodMap.userData.bump, bumpScale: 2.2, roughness: 0.88, side: THREE.BackSide, color: new THREE.Color(1.80, 1.72, 1.46) });   // (pine gone honey-coloured: the map alone is the dark outside of the house)
+  const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.62, 0.40, 0.25), map: woodMap, roughness: 0.85 });
   const pale = new THREE.MeshStandardMaterial({ color: 0xc8a27a, map: woodMap, roughness: 0.75 });
   const floorMap = floorTexture(rng);
   floorMap.repeat.set((IW * 2) / 1.12, (IL * 2) / 2.2);
@@ -638,10 +638,10 @@ export function createCabinRoom(cabin, rng, opts = {}) {
     if (env.snow) land.lerp(new THREE.Color(0.9, 0.95, 1.05), env.snow * day);
     for (const m of views) { m.uniforms.uSkyLo.value.set(lo.r, lo.g, lo.b); m.uniforms.uSkyHi.value.set(_hi.r, _hi.g, _hi.b); m.uniforms.uLand.value.set(land.r, land.g, land.b); }
     for (const l of windowLights) {
-      l.intensity = 26 * day + 6 * warm;
+      l.intensity = 40 * day + 8 * warm;
       l.color.setRGB(0.80 + 0.2 * sunCol[0] / 3, 0.86 + 0.1 * sunCol[1] / 3, 1.0).lerp(_lo.setRGB(1.0, 0.62, 0.40), warm * 0.8);
     }
-    fill.intensity = 0.45 + 1.1 * day;
+    fill.intensity = 0.45 + 2.5 * day;
     bounce.intensity = 3.4 * level * (0.9 + 0.1 * flick);
     stoveFill.intensity = 1.8 * level * (0.95 + 0.05 * flick);
     void dt; void frames;

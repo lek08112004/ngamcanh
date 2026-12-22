@@ -23,6 +23,7 @@ export const CHAPTERS = [
   { id: 'star', when: 'Đêm', title: 'Gọi tên một chòm sao', ask: 'Giữ một chòm sao ở giữa khung nhìn vài giây. Bật “Chòm sao” (phím C) nếu cần gợi ý.', memo: 'Nhận ra được một chòm, bầu trời bỗng có địa chỉ.' },
   { id: 'lore', when: 'Đêm', title: 'Nghe chuyện kể', ask: 'Mở Sổ tay (phím J) và đọc chuyện của một chòm sao.', memo: 'Chuyện cũ hàng nghìn năm, kể bên một đống lửa mới.' },
   { id: 'sail', when: 'Đêm', title: 'Ra biển mây', ask: 'Mở Thuyền Mây (phím M), lái thuyền tới một ngọn đèn đá và thắp nó lên.', memo: 'Đèn bén lửa, một vệt mây quanh thuyền ấm lên.' },
+  { id: 'lantern', when: 'Đêm', title: 'Thả đèn trời', ask: 'Đứng ngoài trời lúc tối, mở Khám phá (phím X), chọn “Thả đèn trời”, viết một điều ước nếu muốn rồi thả.', memo: 'Ngọn đèn nhỏ dần giữa các vì sao, và cả thung lũng thả theo.' },
   { id: 'meteor', when: 'Đêm', title: 'Một điều ước', ask: 'Cứ nhìn trời. Sớm muộn sẽ có một vệt sao băng đi qua trước mắt.', memo: 'Nó tắt trước khi kịp nghĩ xong điều ước, nhưng vẫn tính.' },
   { id: 'photo', when: 'Đêm', title: 'Giữ lại một tấm', ask: 'Chọn một góc bạn thích và chụp ảnh (phím P).', memo: 'Một tấm ảnh để mang về.' },
 ];
