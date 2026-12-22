@@ -58,6 +58,7 @@ import { fishById } from './fishing/fishdata.js';
 import { createFishBook } from './fishing/fishbook.js';
 import { createJournalNav } from './ui/journalnav.js';
 import { createTelescope, SCOPE } from './sky/telescope.js';
+import { step as loadStep, finished as loadFinished } from './core/loading.js';
 import { TARGETS } from './sky/astro.js';
 import { createSkyBook } from './sky/skybook.js';
 import { createOrrery } from './sky/orrery.js';
@@ -300,6 +301,7 @@ function createStarPoints(count, rng) {
 }
 
 /* ------------------------------------------------------------------ world */
+await loadStep('Dựng dãy núi và bầu trời', 0.55);
 const rng = makeRng(20261112);
 const starPoints = createStarPoints(Q.stars * 2, rng);
 scene.add(starPoints);
@@ -315,6 +317,7 @@ scene.add(fence, rocks);
 const camp = createCamp(shared, rng);
 scene.add(camp.group);
 shared.uFireLight.value.set(camp.firePos.x, camp.firePos.y, camp.firePos.z, 0.5);
+await loadStep('Gieo cỏ trên đồng', 0.66);
 // three nested tiles of blades: fine and dense underfoot, the meadow proper, coarse tufts far out
 const grass = createGrass(shared, rng, [
   { r: 11, count: Q.grassNear, h: [0.26, 0.74], w: [0.011, 0.020], grow: 0.0, widen: 0.8, tuft: 2, spread: 0.16, loose: 1 },
@@ -335,6 +338,7 @@ const PLACES = [
   { id: 'east', name: 'Đồi phía đông', x: 118, z: -58, r: 12, note: 'Cao hơn trại, nhìn được cả thung lũng.' },
   { id: 'south', name: 'Đồi sau trại', x: -6, z: 112, r: 12, note: 'Nhìn ngược về trại và dãy núi phương bắc.' },
 ];
+await loadStep('Trồng vườn hoa', 0.74);
 const garden = createGarden(shared, rng, Q.garden, Q.flowerLod);
 shared.uLampLight.value.set(garden.userData.lantern.pos.x, garden.userData.lantern.pos.y, garden.userData.lantern.pos.z, 0);
 const signposts = createSignposts(PLACES);
@@ -423,6 +427,7 @@ if (Q.shadow) {
 }
 // The room inside the cabin (its own layer: drawn only when you are in it) and its own random
 // numbers, so building it leaves the rest of the world exactly as it was.
+await loadStep('Bày biện nhà gỗ và lều', 0.83);
 const room = createCabinRoom(cabin, makeRng(5150), { shadows: Q.shadow > 0, shadowSize: tier === 'high' ? 512 : 256 });
 // Living in the cabin and the tent (dwelling.js): the places to settle (bed, table, rocking chair,
 // the tent's mat and sleeping bag), the stove, tea indoors, and the inside of the tent. The tent's
@@ -600,6 +605,7 @@ for (const m of river.snowable) snowy(m);
 const groundAt = (x, z) => Math.max(terrainH(x, z), river.heightAt(x, z));
 // Bơ, the camp corgi (corgi.js): lives between the fire and the cabin, sleeps by the fire at
 // night (or by the stove, if you have gone in), and comes over when you arrive.
+await loadStep('Gọi Bơ và Choco về trại', 0.89);
 const corgi = createCorgi({ rich: tier !== 'low', low: tier === 'low', home: { x: -1.5, z: -3.5, r: 7 } });
 corgi.group.traverse((o) => {
   o.layers.enable(ROOM_LAYER);                 // seen indoors as well as out
@@ -4128,6 +4134,7 @@ function frame() {
 
   if (firstFrame) {
     firstFrame = false;
+    loadFinished();
     $('loader').classList.add('done');
     setTimeout(warmShaders, 600);
     const auto = query.get('auto');
@@ -4160,4 +4167,5 @@ function frame() {
   }
   adaptQuality(raw);
 }
+await loadStep('Thắp sáng thung lũng', 0.95);
 frame();

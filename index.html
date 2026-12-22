@@ -40,9 +40,12 @@
   <div id="flash"></div>
 
   <!-- Loading veil -->
-  <div id="loader">
+  <div id="loader" data-modules="84" role="progressbar" aria-label="Đang tải Aurora Vale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="loader-ring"></div>
     <p id="loaderText">Đang nhóm lửa…</p>
+    <div class="loader-bar" aria-hidden="true"><i id="loaderFill"></i></div>
+    <p id="loaderStep" class="loader-step">Đang tải mã nguồn</p>
+    <button id="loaderRetry" class="btn hidden" type="button">Tải lại trang</button>
   </div>
 
   <!-- Intro -->
@@ -563,12 +566,42 @@
 
   <noscript><p class="nojs">Trang này cần JavaScript và WebGL để hiển thị.</p></noscript>
   <script>
+    // The loading veil, before any module runs: the first half of the bar counts this site's own
+    // modules as they arrive (data-modules on #loader is how many there are; tools/syntax.mjs keeps
+    // it right), the rest is moved by js/core/loading.js while main.js builds the valley.
+    (function () {
+      var box = document.getElementById('loader'), fill = document.getElementById('loaderFill');
+      var want = Number(box.getAttribute('data-modules')) || 1, seen = {}, n = 0;
+      window.__loadShare = 0.5;
+      window.__loadShow = function (f) {
+        f = Math.max(0, Math.min(1, f));
+        if (f < (window.__loadAt || 0)) return;
+        window.__loadAt = f;
+        fill.style.transform = 'scaleX(' + f.toFixed(3) + ')';
+        box.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+      };
+      if (!navigator.onLine) document.getElementById('loaderStep').textContent = 'Ngoại tuyến · mở từ bản đã lưu trên máy';
+      if ('PerformanceObserver' in window) {
+        try {
+          new PerformanceObserver(function (list) {
+            list.getEntries().forEach(function (e) {
+              var u = new URL(e.name);
+              if (u.origin !== location.origin || !/\/js\/.*\.js$/.test(u.pathname) || seen[u.pathname]) return;
+              seen[u.pathname] = 1; n++;
+              window.__loadShow(window.__loadShare * Math.min(1, n / want));
+            });
+          }).observe({ type: 'resource', buffered: true });
+        } catch (e) { /* an old browser: the bar moves with the build steps only */ }
+      }
+    })();
     // Surfaced if the module graph (or the CDN) fails to load.
     window.__bootFail = function (msg) {
       var t = document.getElementById('loaderText');
       if (t) { t.textContent = msg; t.classList.add('error'); }
       var r = document.querySelector('.loader-ring');
       if (r) r.style.display = 'none';
+      var b = document.getElementById('loaderRetry');
+      if (b) { b.classList.remove('hidden'); b.onclick = function () { location.reload(); }; }
     };
   </script>
   <script type="module" src="js/boot.js" onerror="__bootFail('Không tải được thư viện đồ hoạ. Hãy kiểm tra kết nối mạng rồi tải lại trang.')"></script>

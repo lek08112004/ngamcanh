@@ -81,6 +81,23 @@ html, body {
   animation: spin 1.1s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+.loader-bar {
+  width: min(260px, 70vw);
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(94, 240, 174, 0.12);
+}
+.loader-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(94, 240, 174, 0.5), var(--aurora));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.35s var(--ease);
+}
+#loader p.loader-step { font-size: 11px; letter-spacing: 0.08em; text-transform: none; opacity: 0.75; min-height: 1.3em; }
+@media (prefers-reduced-motion: reduce) { .loader-bar i { transition: none; } }
 
 /* ---------- intro ---------- */
 #intro {

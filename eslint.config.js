@@ -21,6 +21,12 @@ export default [
     },
   },
   {
+    // the service worker: a classic script in its own global scope
+    files: ['sw.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.serviceworker } },
+    rules: { 'no-undef': 'error', 'no-unused-vars': 'warn' },
+  },
+  {
     files: ['tools/**/*.{js,mjs}', 'tests/**/*.{js,mjs}', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-undef': 'error', 'no-unused-vars': 'off' },

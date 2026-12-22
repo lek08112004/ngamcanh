@@ -19,7 +19,8 @@ sau khi sửa, bấm **Ctrl+F5**.
 
 ```bash
 npm run guard          # không lộ private/, khoá bí mật, file media; GitHub Action được ghim SHA
-npm run syntax         # mọi module parse được, mọi import trỏ đúng file và đúng tên, chỉ store.js đụng localStorage
+npm run syntax         # mọi module parse được, mọi import trỏ đúng file và đúng tên, chỉ store.js đụng localStorage;
+                       # số module trên #loader và danh sách PRECACHE của sw.js khớp với thư mục
 npm run lint           # ESLint: tên chưa khai báo, mã không tới được, eval
 npm run test:net       # giao thức phòng "Đi cùng bạn" trong Node, với PeerJS giả
 ```
@@ -52,6 +53,7 @@ BASE=http://127.0.0.1:8767 node tests/run.mjs walk   # chạy với một bản 
 | `trail` | Đi bộ thật lên đồi đông: từng chặng, tấm thẻ, nhật ký một lần, Esc, mùa đông |
 | `ui` | Màn chuyển cảnh, nút trong lều, nằm, sàn lều, bảng giờ, ánh sáng lúc mặt trời thấp, bến câu |
 | `sky` | Thiên đồ và Đài thiên văn: tách biệt khỏi thung lũng, ba cơ chế, tiếp tục sau tải lại, trời địa cực |
+| `offline` | Màn tải về 100 %, service worker (chỉ khi `?sw=1` trên localhost), mở lại khi máy chủ đã tắt |
 | `net` | Giống `npm run test:net` |
 | `party` | Hai trình duyệt gặp nhau qua máy môi giới PeerJS công cộng (cần mạng) |
 | `audio` | Mức và phổ của từng lớp âm thanh, dựng ngoại tuyến |
@@ -104,6 +106,7 @@ là cắt ra, không phải bố cục thật.
 | `cons=1`, `focus=<id chòm sao>`, `open=journal` | Lớp chòm sao, mở sổ tay |
 | `lens=0` | Tắt xoá phông |
 | `weather=<kiểu>` | Ghim thời tiết (cần `debug=1`) |
+| `sw=1` / `sw=0` | Bật service worker trên localhost / tắt ở mọi nơi (xem [`systems/offline.md`](systems/offline.md)) |
 | `ghost=N` | N bạn đồng hành giả, không dùng mạng |
 | `room=1`, `dog=run`, `seed=N`, `stage=N`, `acts=0` | Bắt đầu trong nhà gỗ; Bơ chạy liên tục; hạt giống của Choco; trò dệt sao; ẩn kính và đồ câu |
 

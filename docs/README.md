@@ -30,6 +30,7 @@ giao diện là tiếng Việt.
 | [`systems/multiplayer.md`](systems/multiplayer.md) | Phòng "Đi cùng bạn": giao thức, chi phí, 500 người |
 | [`systems/interface.md`](systems/interface.md) | Menu, sổ tay, bản đồ, album, sổ viết, phím |
 | [`systems/audio.md`](systems/audio.md) | Âm thanh tổng hợp, vĩ cầm |
+| [`systems/offline.md`](systems/offline.md) | Màn tải có tiến độ, chạy khi mất mạng (service worker) |
 
 ## Khác
 

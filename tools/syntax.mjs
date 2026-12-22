@@ -1,7 +1,10 @@
-// Developer tool: parse every module, and catch two mistakes that are easy to make here:
+// Developer tool: parse every module, and catch the mistakes that are easy to make here:
 //   - a storage call that bypasses js/core/store.js;
 //   - an import that points at a file that is not there, or asks for a name the file does not export
-//     (no build step: the browser would find out only when the page loads).
+//     (no build step: the browser would find out only when the page loads);
+//   - the two lists the loading veil and the offline copy depend on: how many of this site's modules
+//     arrive before main.js runs (data-modules on #loader in index.html) and sw.js's PRECACHE (every
+//     file under js/ and css/).
 //   node tools/syntax.mjs
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -69,5 +72,28 @@ for (const file of files) {
     for (const n of want) if (!ex.names.has(n)) { bad++; console.log(`FAIL ${file}: imports { ${n} } from ${spec}, which does not export it`); }
   }
 }
-console.log(bad ? `${bad} problem(s)` : `ok   ${files.length} modules parse; storage goes through the store; every import resolves`);
+// the modules fetched before main.js runs: boot.js's static graph, then main.js's (boot imports it)
+const staticGraph = (entry, into) => {
+  if (into.has(entry)) return into;
+  into.add(entry);
+  const text = readFileSync(entry, 'utf8');
+  for (const m of text.matchAll(/^\s*import\s[^'"]*?['"](\.[^'"]+)['"]/gm)) staticGraph(resolve(dirname(entry), m[1]), into);
+  for (const m of text.matchAll(/^\s*export\s[^'"]*?\sfrom\s*['"](\.[^'"]+)['"]/gm)) staticGraph(resolve(dirname(entry), m[1]), into);
+  return into;
+};
+const graph = staticGraph(resolve('js/main.js'), staticGraph(resolve('js/boot.js'), new Set()));
+const html = readFileSync('index.html', 'utf8');
+const said = Number((/id="loader" data-modules="(\d+)"/.exec(html) || [])[1]);
+if (said !== graph.size) { bad++; console.log(`FAIL index.html: #loader data-modules="${said}", but ${graph.size} modules load before main.js runs (set it to ${graph.size})`); }
+
+// sw.js keeps every file of the site, and nothing that is not there
+const site = [];
+const walkSite = (dir) => { for (const d of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${d.name}`; if (d.isDirectory()) walkSite(p); else if (/\.(js|css)$/.test(d.name)) site.push(p); } };
+walkSite('js'); walkSite('css');
+const listed = [...readFileSync('sw.js', 'utf8').matchAll(/^\s+'([^']+)',$/gm)].map((m) => m[1]);
+for (const f of site) if (!listed.includes(f)) { bad++; console.log(`FAIL sw.js: PRECACHE is missing '${f}'`); }
+for (const f of listed) if (f !== './' && !site.includes(f)) { bad++; console.log(`FAIL sw.js: PRECACHE lists '${f}', which is not a file of the site`); }
+if (!listed.includes('./')) { bad++; console.log("FAIL sw.js: PRECACHE must start with './' (the page itself)"); }
+
+console.log(bad ? `${bad} problem(s)` : `ok   ${files.length} modules parse; storage goes through the store; every import resolves; ${graph.size} modules before main.js; sw.js lists all ${site.length} site files`);
 process.exit(bad ? 1 : 0);

@@ -5,6 +5,13 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 
 ## Chưa phát hành
 
+### Màn tải và ngoại tuyến
+- Màn tải có thanh tiến độ thật: đếm module khi tải, rồi sáu bước dựng thung lũng, rồi hình đầu tiên.
+  Lỗi tải có nút "Tải lại trang".
+- Service worker (`sw.js`): mở lại được khi mất mạng sau một lần mở có mạng. File của site lấy mạng
+  trước, thư viện CDN lấy bản lưu trước, `private/` không bao giờ bị lưu. Tắt trên localhost trừ khi `?sw=1`.
+- Bộ kiểm thử `offline`; `tools/syntax.mjs` kiểm số module và danh sách `PRECACHE`.
+
 ### Cấu trúc
 - Mã nguồn chia theo thư mục chức năng: `js/core`, `world`, `home`, `animals`, `fishing`, `sky`, `ui`, `audio`.
   Ở `js/` chỉ còn `boot.js` và `main.js`.
