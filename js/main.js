@@ -13,7 +13,7 @@ import {
   createRocks, createGrass, createFireflies, createCamp, createSnow, createRain, streamX, streamW, ROCK_SPOTS, CAMP_SEATS, FENCE_RUNS,
 } from './world/world.js';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-import { createGarden, createBeds, createSignposts, GARDEN_TREES, GARDEN_ARCH, GARDEN_BENCH, BENCH_LANTERN, walkFlowerAt, nearBench, LOD_NEAR } from './world/flora.js';
+import { createGarden, createBeds, createSignposts, GARDEN_TREES, GARDEN_ARCH, GARDEN_BENCH, BENCH_LANTERN, walkFlowerAt, nearBench } from './world/flora.js';
 import { createForest } from './world/forest.js';
 import { CABIN, CAMP, GARDEN, BOUNDS } from './core/layout.js';
 import { createParty } from './app/party.js';
@@ -21,6 +21,9 @@ import { createCompass } from './app/compass.js';
 import { createSkyLabels } from './app/skylabels.js';
 import { fixedObstacles, settleStep } from './app/collision.js';
 import { createStroll } from './app/stroll.js';
+import { createPacer } from './app/pacer.js';
+import { createScreening } from './app/screening.js';
+import { FILMS } from './cinema/films.js';
 import { createNotes } from './app/notes.js';
 import { createSkyPlaces } from './app/skyplaces.js';
 import { tiersFor, detectTier, pixelRange, isCoarse } from './app/quality.js';
@@ -906,7 +909,7 @@ function applySeason(w) {
       u.uGrow.value = ease(clock.grow(name));
       const ms = group.userData.meshes && group.userData.meshes[name];
       // a close-up plot (flora.js) is drawn only while the viewer is within reach of it
-      if (ms) for (const m of ms) m.visible = u.uGrow.value > 0.02 && (!m.userData.near || Math.hypot(camera.position.x - m.userData.near.center.x, camera.position.z - m.userData.near.center.z) < LOD_NEAR + 1 + m.userData.near.radius);
+      if (ms) for (const m of ms) m.visible = u.uGrow.value > 0.02 && (!m.userData.near || Math.hypot(camera.position.x - m.userData.near.center.x, camera.position.z - m.userData.near.center.z) < Q.flowerLod + 1 + m.userData.near.radius);
     }
   }
   garden.userData.grow.ring.uTint.value.set(0.72, 0.035, 0.075, w[3]);          // roses give way to red camellias
@@ -976,8 +979,9 @@ function ridgeFor(sx, sz, out) {
   out.set(_ridge.h, _ridge.d);
 }
 let eyeAdapt = 1;                 // exposure the eye has adapted to (applyDay)
+let sceneCut = false;             // a film (js/cinema/) cut to another hour this frame: what eases jumps there at once
 function applyDay(dt) {
-  clock.hold = scope.active || orreryOpen() || voyage.active || obsv.active;   // the telescope, the model and the places of their own keep the hour
+  clock.hold = film.active || scope.active || orreryOpen() || voyage.active || obsv.active;   // the telescope, the model and the places of their own keep the hour
   clock.update(dt);
   weather.update(dt, clock.seasonIndex, clock.hold);
   if (query.has('debug') && query.get('weather') && weather.left < 1e6) weather.left = 1e9;   // (a pinned test weather stays)
@@ -1027,7 +1031,7 @@ function applyDay(dt) {
     // ease toward it, so the shade line glides instead of jumping
     ridgeFor(sf.x, sf.y, _ridgeWant);
     if (rd.x === 100 && rd.y === 500) rd.copy(_ridgeWant);
-    else rd.lerp(_ridgeWant, 1 - Math.exp(-dt * 1.5));
+    else rd.lerp(_ridgeWant, sceneCut ? 1 : 1 - Math.exp(-dt * 1.5));
     const t = Math.max(rd.y - (camBase.x * sf.x + camBase.z * sf.y), 40);
     const e = sf.z - (rd.x - camBase.y + 1.7) / t;
     reach = ease(Math.min(1, Math.max(0, (e + 0.026) / 0.052)));
@@ -1056,7 +1060,7 @@ function applyDay(dt) {
   // or two instead of leaving the near meadow black. Night, the cabin and the tent are left alone.
   { const shade = indoor.on || tentIn.on ? 0 : Math.max(1 - reach, 0.8 * cl) * d * d;
     const want = 1 + 0.45 * shade;
-    eyeAdapt += (want - eyeAdapt) * (frames < 4 || REDUCED ? 1 : 1 - Math.exp(-dt / 1.6)); }
+    eyeAdapt += (want - eyeAdapt) * (frames < 4 || REDUCED || sceneCut ? 1 : 1 - Math.exp(-dt / 1.6)); }
   renderer.toneMappingExposure = lerp(1.12, 1.04) * (1 - 0.10 * w[3] * d) * eyeAdapt;       // snow is bright: hold the highlights
   audio.setRain(weather.rain * (1 - w[3]));
   // wet ground, wind, cloud, rain for the shaders (light.js uWeather) and the built things (wetWood)
@@ -1074,7 +1078,7 @@ function applyDay(dt) {
   if (Q.shadow) {
     const moved = _sunWas.distanceToSquared(shared.uSunDir.value) > 8e-7 || !_seasonWas.equals(shared.uSeason.value);
     if (moved) shadowSettle = 2;
-    if (shadowSettle > 0 && frames % 2 === 0) {
+    if (shadowSettle > 0 && (frames % 2 === 0 || sceneCut)) {
       _sunWas.copy(shared.uSunDir.value);
       _seasonWas.copy(shared.uSeason.value);
       sunLight.position.copy(sunLight.target.position).addScaledVector(shared.uSunDir.value, 220);
@@ -1185,7 +1189,30 @@ let wantPhoto = false;
 let shadowStale = false;      // the shadow map was just redrawn: its matrix must be handed to the shaders
 let focusHit = 40;            // how far along the view ray the ground (or a flower) is
 
+// "Phim": the short films (js/cinema/), shown with the valley as their stage. The bridge puts you down
+// where you are, lends the clock, the sky and the fire to the director, and gives them all back.
+const film = createScreening({ canvas, camera, camBase, camTarget, view, walker, clock, weather, mood, fire, audio, store, terrainH, groundAt, blocks: BLOCKS, corgi, cat, reduced: REDUCED,
+  resetFrameClock: () => frameClock.getDelta(), baseFov: () => baseFov, onCut: () => { sceneCut = true; }, toast: (t) => toast(t), stepOut: () => stepOutside() });
+/** out of whatever holds you, into the open: a film and a jump to a view start from there */
+function stepOutside() {
+  if (menuUi) menuUi.closeMenu();
+  openJournal(false);
+  if (fishing.active) stopFishing(true);
+  if (scope.active) scope.exit();
+  if (book.open) openBook(false);
+  if (indoor.on) leaveRoom();
+  if (tentIn.on) { if (pastime.kind) endPastime('now'); else leaveTent(true); }
+  else if (pastime.kind) endPastime(true);
+  if (seat.on) setSeat(false, true);
+  setStroll(false); setTour(false); keys.clear();
+  if (mode !== 'view') setMode('view');
+}
+function playFilm(id, video) {
+  if (party.active) { toast('Đang đi cùng bạn: rời phòng rồi hãy xem phim, vì phim đổi giờ và trời'); return; }
+  film.play(id, video);
+}
 function toast(text) {
+  if (film.active) return;                          // nothing is announced over a film
   ui.toast.textContent = withKeys(text);            // the keys named as they are bound now
   ui.toast.classList.add('show');
   clearTimeout(toastTimer);
@@ -2149,21 +2176,14 @@ const shelf = createShelfUI({ $, store, audio, note: (id) => story.note(id), she
 const { book, bookOf, renderShelf, showShelf, openVolume, turnPage, jumpPage, paintPaper } = shelf;
 // Private full books live in private/ (git-ignored: never committed or deployed). When
 // the folder is there, its book joins the shelf; when it is not (any public copy), nothing happens.
-import('../private/money/book.js').then(({ default: b }) => {
-  if (!b || !Array.isArray(b.pages) || SHELF.some((x) => x.id === b.id)) return;
-  SHELF.push({ ...b, imgBase: 'private/money/img/' });
-  if (book.open && !book.id) renderShelf();
-}).catch(() => {});
-import('../private/negotiation1/book.js').then(({ default: b }) => {
-  if (!b || !Array.isArray(b.pages) || SHELF.some((x) => x.id === b.id)) return;
-  SHELF.push({ ...b, imgBase: 'private/negotiation1/img/' });
-  if (book.open && !book.id) renderShelf();
-}).catch(() => {});
-import('../private/negotiation2/book.js').then(({ default: b }) => {
-  if (!b || !Array.isArray(b.pages) || SHELF.some((x) => x.id === b.id)) return;
-  SHELF.push({ ...b, imgBase: 'private/negotiation2/img/' });
-  if (book.open && !book.id) renderShelf();
-}).catch(() => {});
+// They are looked for on the owner's own machine only, so a public copy never asks for them.
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) for (const dir of ['money', 'negotiation1', 'negotiation2']) {
+  import(`../private/${dir}/book.js`).then(({ default: b }) => {
+    if (!b || !Array.isArray(b.pages) || SHELF.some((x) => x.id === b.id)) return;
+    SHELF.push({ ...b, imgBase: `private/${dir}/img/` });
+    if (book.open && !book.id) renderShelf();
+  }).catch(() => {});
+}
 /** open (or close) the shelf; here: read where you sit (the rocking chair), not at the bench */
 function openBook(open, here = false) {
   if (open === book.open) return;
@@ -2606,8 +2626,12 @@ function start(next, hide) {
   $('hud').classList.remove('hidden');
   setMode(next);
   if (hide) setZen(true);
-  else if (next === 'view') toast(coarse ? 'Cần điều khiển bên trái để đi bộ · kéo để nhìn quanh' : 'W A S D để đi bộ · Shift để chạy · kéo để nhìn quanh');
+  else if (next === 'view' && !query.has('auto') && !REDUCED && !store.get('me.firsts', []).includes('opening')) {
+    store.set('me.firsts', [...store.get('me.firsts', []), 'opening']);
+    film.opening(() => toast(HOWTO));
+  } else if (next === 'view') toast(HOWTO);
 }
+const HOWTO = coarse ? 'Cần điều khiển bên trái để đi bộ · kéo để nhìn quanh' : 'W A S D để đi bộ · Shift để chạy · kéo để nhìn quanh';
 
 $('btnPlay').addEventListener('click', () => { start('view'); voyage.open(); });
 $('btnView').addEventListener('click', () => start('view'));
@@ -2694,11 +2718,14 @@ $('resetHelp').addEventListener('click', () => {
 $('resetPic').addEventListener('click', () => {
   for (const [id, key] of [['lensBtn', 'settings.lens'], ['bloomBtn', 'settings.bloom'], ['swayBtn', 'settings.sway']]) if (!store.get(key, true)) $(id).click();
   const p = [...$('priorityChips').children].find((c) => c.dataset.priority === 'balanced'); if (p) p.click();
+  store.set('settings.frames', 'calm'); pacer.calm = true; syncFrames();
   if (store.get('settings.quality', 'auto') !== 'auto') { toast('Hình ảnh về mặc định. Trang sẽ tải lại để dùng chất lượng Tự động'); setTimeout(() => $('qualityChips').children[0].click(), 900); }
   else toast('Hình ảnh đã về mặc định');
 });
 // the weather: by itself, or always clear (this device's choice; in a room the host's weather is followed)
 optChips('weatherChips', 'settings.weather', 'auto', [['auto', 'Tự nhiên', 'Trời tự đổi theo mùa: quang, nhiều mây, sương, mưa nhẹ, tuyết vào mùa đông. Không gây hại gì'], ['clear', 'Luôn quang đãng', 'Giữ trời quang để ngắm cảnh và ngắm sao']], (v) => { weather.mode = v; toast(v === 'clear' ? 'Trời sẽ quang dần và giữ như thế' : 'Thời tiết tự đổi theo mùa'); });
+// how often a frame is drawn on a fast screen (js/app/pacer.js)
+const syncFrames = optChips('frameChips', 'settings.frames', 'calm', [['calm', 'Êm máy', 'Màn hình 120 Hz trở lên chỉ vẽ mỗi hai hoặc ba nhịp một hình: vẫn mượt, máy mát và pin lâu hơn'], ['max', 'Tối đa', 'Vẽ theo đúng nhịp của màn hình']], (v) => { pacer.calm = v === 'calm'; });
 // the music (music.js, audio.js): which kind, and its level apart from the valley's own sounds
 audio.mode = store.get('settings.music', 'ambient');
 audio.musicVol = store.get('settings.musicVol', 0.8);
@@ -2927,10 +2954,14 @@ function syncVolume() {
 ui.volume.addEventListener('input', syncVolume);
 syncVolume();
 
+// (an iPhone has no full screen for pages: the button is not offered there)
+const canFull = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+$('fsBtn').classList.toggle('hidden', !canFull);
 function toggleFullscreen() {
   const el = document.documentElement;
-  if (!document.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
-  else (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+  if (!canFull) toast('Trình duyệt này không cho trang web phóng ra toàn màn hình');
+  else if (!document.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
 }
 $('fsBtn').addEventListener('click', toggleFullscreen);
 
@@ -3132,7 +3163,7 @@ function openJournal(open, focusId) {
     const myth = focusId && focusId.startsWith('myth:') ? focusId.split(':') : null;
     const tab = myth ? 'sky' : ['data', 'trip', 'mine'].includes(focusId) ? focusId : focusId === 'guide' ? 'guide' : focusId && focusId.startsWith('fish') ? 'fish' : focusId && LORE[focusId] ? 'sky' : focusId === 'sky' ? 'sky' : journalNav.current || 'trip';
     journal.classList.remove('hidden');
-    journalNav.show(tab);
+    journalNav.show(tab, true);
     if (fishId) fishBook.show(fishId);
     if (myth) skyBook.openChapter(myth[1], Number(myth[2]));
     if (focusId && LORE[focusId]) requestAnimationFrame(() => { const el = $(`lore-${focusId}`); if (el) el.scrollIntoView({ block: 'start' }); });
@@ -3274,6 +3305,7 @@ const mc = menuContent({
   scope: SCOPE, grill: GRILL, porch: PORCH, tentDoor: life.tent.doorOut, tea: TEA_SEAT, bench: { x: GARDEN_BENCH.x - 1.2, z: GARDEN_BENCH.z + 1.2 },
   strolling: () => stroll.on, stroll: (on) => { if (mode !== 'view') setMode('view'); setStroll(on); },
   touring: () => tour.on, tour: (on) => setTour(on),
+  films: FILMS, film: playFilm,
   voyage: (where) => voyage.open(where),
   observatory: (sec) => obsv.open(sec || 'sky', undefined, clock.seasonIndex),
   orrery: () => openOrrery(),
@@ -3548,6 +3580,7 @@ addEventListener('keyup', (e) => { if (voyage.active) { voyage.key(e, false); re
 addEventListener('blur', () => { keys.clear(); voyage.letGo(); fishing.reel(false); });
 addEventListener('keydown', (e) => {
   if (voyage.active) { voyage.key(e, true); return; }
+  if (film.active) { film.key(e); return; }
   if (obsv.active) { obsv.key(e); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (scope.active && scope.key(e, true)) return;
@@ -3577,6 +3610,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (menuUi && menuUi.open && !typing && k !== 'escape' && k !== 'x' && k !== 'b') return;   // the menu is a dialog: keys stay in it
+  if (!journal.classList.contains('hidden') && !typing && !['escape', 'j'].includes(k) && e.key !== '?') return;   // and so is the journal
   if (started && MOVE_KEYS.has(k) && !typing) {
     keys.add(k);
     if (k.startsWith('arrow')) e.preventDefault();
@@ -3629,7 +3663,7 @@ addEventListener('keydown', (e) => {
   else if (k === 't' && mode === 'view') setTour(!tour.on);
   else if (k === 'v' && mode === 'view') setStroll(!stroll.on);
   else if (k === 'c' && mode === 'view') $('conBtn').click();
-  else if (k === ' ') { e.preventDefault(); stoke(); }
+  else if (k === ' ') { if (!(e.target instanceof Element && e.target.matches(':is(button, summary, a, [tabindex]):focus-visible'))) { e.preventDefault(); stoke(); } }   // (a button reached with Tab is pressed)
   else if (k >= '1' && k <= '5') setMood(Number(k) - 1);
 });
 
@@ -3671,7 +3705,7 @@ function savePhoto() {
 if (query.has('debug')) {
   window.__av = {
     camBase, view, walker, trek, party, friends, fire, tier, story, figures, stroll, clock, store, rest, beds, garden, scene, rocks: ROCK_SPOTS,
-    audio, setMuted,
+    audio, setMuted, film, pacer: () => pacer,
     voyage, obsv, fishing, grill, doGrill, skyLamps, openWish, letGo, fishCamps, fishUI, startFishing, stopFishing, fishById, scope, orrery: () => orreryRef, openOrrery, openJournal,
     weather, rain, snow, trail, WALLS, BLOCKS, river, groundAt, cloudRetry: () => cloud.retry(), mapUi: () => mapUi, album: () => album, writing: () => writing, leaveCabin, liftVeil, openBook, life, settle, getUp, enterTent, leaveTent, tentIn, openRest, doRest, homeLamp, homeDo, openNotes, poseLim: () => poseLim, enterCabin, book, corgi, petCorgi, cat, catMind, catAct, catThings, toy, catTag, catView, seat, setSeat, openCatMenu, snowman, benchSnow, greetSnowman, indoor, room, enterRoom, leaveRoom, camera, camTarget, terrainH, renderer,
     actKind: () => actKind, wetAt, streamX, movers: () => (movers ? shared.light.uMoverOn.value : -1), openVolume, turnPage, jumpPage, showShelf, shelf: SHELF, pagesOf: (id) => pagesOf(bookOf(id), shelfCtx()),
@@ -3894,8 +3928,10 @@ function adaptQuality(dt) {
   adapt.wait = 3;                                            // 6 s before the next decision
 }
 
-function frame() {
+const pacer = createPacer((query.get('cap') === '1' || !query.has('debug')) && store.get('settings.frames', 'calm') !== 'max');   // (the tools measure without it)
+function frame(now) {
   requestAnimationFrame(frame);
+  if (!pacer.due(now)) return;
   const raw = frameClock.getDelta();
   if (document.hidden) return;
   const tFrame = diag ? performance.now() : 0;
@@ -3942,7 +3978,7 @@ function frame() {
   shared.uPointScale.value = innerHeight / (2 * Math.tan(camera.fov * DEG / 2));
   uZoom.value = clamp(Math.sqrt(baseFov / camera.fov), 0.9, 1.9);
 
-  updateWalk(dt);
+  if (!film.active) updateWalk(dt);
   camBase.lerp(camTarget, 1 - Math.exp(-dt * (walker.on ? 12 : 1.3)));
   const par = mode === 'intro' ? 0.5 : 0;
   // the slow drift of the camera is decoration: off with "Máy quay trôi nhẹ", and under reduced motion
@@ -3953,6 +3989,7 @@ function frame() {
     camBase.z);
   camera.rotation.y = -view.yaw * DEG - pointer.sx * 0.07 * par + Math.sin(time * 0.05) * 0.008 * sway;
   camera.rotation.x = view.pitch * DEG + pointer.sy * 0.035 * par;
+  if (film.active) film.direct(dt);                 // a film has the camera, the hour and the sky
   camera.updateMatrixWorld();
   sky.position.copy(camera.position);
   starPoints.position.copy(camera.position);
@@ -3964,7 +4001,7 @@ function frame() {
     mood.timer += dt * (1 + timelapse * 4);
     if (mood.timer > 70) { mood.timer = 0; mood.index = (mood.index + 1) % MOODS.length; }
   }
-  applyMood(dt, false);
+  applyMood(dt, sceneCut);
   shared.aurora.uAurTime.value += dt * mood.speed * (1 + timelapse * 3);
   skyAngle += timelapse * timelapse * 0.035 * dt;
   _q.setFromAxisAngle(pole, skyAngle);
@@ -3981,7 +4018,7 @@ function frame() {
   /* ---- aurora intensity drives light, sound and bloom ---- */
   const level = 1.12 + 0.14 * Math.sin(time * 0.06) + 0.06 * Math.sin(time * 0.17 + 1.3);
   const a = shared.aurora.uAurora;
-  a.value += (level * mood.int * (1 - dayAmt) * (1 - 0.85 * weather.cloud) - a.value) * (1 - Math.exp(-dt * 1.4));
+  a.value += (level * mood.int * (1 - dayAmt) * (1 - 0.85 * weather.cloud) - a.value) * (sceneCut ? 1 : 1 - Math.exp(-dt * 1.4));
   const breathe = 0.9 + 0.1 * Math.sin(time * 0.23);
   const lo = shared.aurora.uAurLow.value, mi = shared.aurora.uAurMid.value;
   shared.uAuroraTint.value.set(
@@ -4007,7 +4044,7 @@ function frame() {
     camp.embers.visible = f > 0.06;
   }
   const flicker = 0.84 + 0.10 * Math.sin(time * 11.3) + 0.06 * Math.sin(time * 23.7 + 1.0) + 0.05 * Math.sin(time * 5.1 + 2.0);
-  shared.uFire.value += (fire.level - shared.uFire.value) * (1 - Math.exp(-dt * 3));
+  shared.uFire.value += (fire.level - shared.uFire.value) * (sceneCut ? 1 : 1 - Math.exp(-dt * 3));
   shared.uFireLight.value.w = shared.uFire.value * flicker;
   camp.light.intensity = 10 * shared.uFire.value * flicker;
   camp.charred.emissiveIntensity = (0.12 + 0.75 * shared.uFire.value * flicker) * (1 - 0.8 * dayAmt);   // embers pale in daylight
@@ -4052,20 +4089,24 @@ function frame() {
     lensPass.uniforms.uAperture.value = 0.13 * t * t * (3 - 2 * t);
     // with the aperture shut the pass would only copy the picture (1.6-2.2 ms a frame on the 780M
     // at 1900x980): leave it out of the chain then
-    lensPass.enabled = lens.user && !lens.shed && lensPass.uniforms.uAperture.value > 0.002;
+    lensPass.uniforms.uBack.value = 0;
+    if (film.active) film.lens(lensPass.uniforms);
+    lensPass.enabled = lens.user && !lens.shed && (lensPass.uniforms.uAperture.value > 0.002 || lensPass.uniforms.uBack.value > 0);
   }
   updateLabels();
   updateCompass();
   if (dogLoop && started && !corgi.target) { dogLoop = -dogLoop; corgi.walkTo(dogLoop > 0 ? 0.2 : 3.6, dogLoop > 0 ? 3.4 : 0.8, 1); }
+  // the animals live with the visitor, not with a film's camera
+  const you = film.active ? film.home : camBase;
   corgi.update(dt, time, {
-    px: camBase.x, pz: camBase.z, camY: indoor.on ? walker.eye : camBase.y - terrainH(camBase.x, camBase.z),
+    px: you.x, pz: you.z, cam: camera.position, camY: indoor.on ? walker.eye : camBase.y - terrainH(camBase.x, camBase.z),
     night: clock.day < 0.3, indoor: indoor.on, room,
     rest: petRest(corgi),
     ground: terrainH, blocks: BLOCKS,
   });
   {
-    const moving = Math.hypot(camBase.x - catPrev.x, camBase.z - catPrev.z) > 0.15 * Math.max(dt, 1e-3);
-    catPrev.x = camBase.x; catPrev.z = camBase.z;
+    const moving = Math.hypot(you.x - catPrev.x, you.z - catPrev.z) > 0.15 * Math.max(dt, 1e-3);
+    catPrev.x = you.x; catPrev.z = you.z;
     catView.still = moving ? 0 : catView.still + dt;
     const same = cat.inside === indoor.on;
     cat.group.visible = same;
@@ -4079,7 +4120,7 @@ function frame() {
     }
     cat.onScreen = catView.onScreen;
     cat.update(dt, time, {
-      px: camBase.x, pz: camBase.z, camY: indoor.on ? walker.eye : camBase.y - terrainH(camBase.x, camBase.z),
+      px: you.x, pz: you.z, camY: indoor.on ? walker.eye : camBase.y - terrainH(camBase.x, camBase.z),
       cam: camera.position, moving,
       night: clock.day < 0.3, light: cat.inside ? (clock.day < 0.35 ? 0.15 : 0.5) : dayAmt, indoor: cat.inside, room,
       rest: petRest(cat),
@@ -4105,8 +4146,8 @@ function frame() {
     if (ev && d < 9) toast(ev === 'turn' ? 'Mặt dưới vàng rồi: trở cá (E)' : 'Cá chín rồi, gỡ ra ăn thôi (E)');
   }
   audio.setDuck(fishing.active);                 // the music steps back while a line is out, so a bite is heard
-  if (frames % 6 === 0) updateActions();
-  if (frames % 12 === 0) updateStory(Math.min(0.6, (time - storyClock)));
+  if (frames % 6 === 0 && !film.active) updateActions();
+  if (frames % 12 === 0 && !film.active) updateStory(Math.min(0.6, (time - storyClock)));
   if (frames % 12 === 0) storyClock = time;
   partyApp.update(dt, time, zen);
   {
@@ -4127,6 +4168,8 @@ function frame() {
   // the eyepiece covers the screen; while a fish turns in the book (the journal is a modal over the
   // valley) the last picture of the valley is kept: the model's read-back would otherwise wait on it
   else if (!scope.active && !(fishBook.viewing && !journal.classList.contains('hidden'))) composer.render(dt);
+  if (film.active) film.after();
+  sceneCut = false;
   if (diag) { diag.js = tDraw - tFrame; diag.draw = performance.now() - tDraw; }
   if (Q.shadow && (shadowStale || !shared.light.uShadowOn.value) && sunLight.shadow.map) {
     shadowStale = false;
@@ -4158,7 +4201,7 @@ function frame() {
     if (auto === 'play') { start('view'); voyage.open(); }
     else if (auto === 'view') start(auto);
     else if (auto === 'zen') start('view', true);
-    else $('intro').classList.remove('hidden');
+    else { $('intro').classList.remove('hidden'); film.ready(); }
     if (query.get('open') === 'journal') openJournal(true, query.get('focus') || undefined);
     if (query.get('cons') === '1' && !showCons) $('conBtn').click();
     {
@@ -4185,4 +4228,4 @@ function frame() {
   adaptQuality(raw);
 }
 await loadStep('Thắp sáng thung lũng', 0.95);
-frame();
+frame(performance.now());

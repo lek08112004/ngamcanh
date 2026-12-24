@@ -49,6 +49,7 @@ export class Soundscape {
     const sub = ctx.createBiquadFilter();
     sub.type = 'highpass'; sub.frequency.value = 35; sub.Q.value = 0.7;
     this.master.connect(sub).connect(comp).connect(ctx.destination);
+    this.out = comp;
 
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = this._impulse(4.2, 2.4);
@@ -92,6 +93,15 @@ export class Soundscape {
 
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); }
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
+
+  /** what is heard, as a stream for a film being recorded (js/cinema/); null before sound has started */
+  videoTap() {
+    if (!this.ctx) return null;
+    this.tap = this.ctx.createMediaStreamDestination();
+    this.out.connect(this.tap);
+    return this.tap.stream;
+  }
+  videoEnd() { if (this.tap) { this.out.disconnect(this.tap); this.tap = null; } }
 
   setVolume(v) { this.volume = Math.min(1, Math.max(0, v)); this._applyVolume(0.06); }
   setMuted(m) { this.muted = !!m; this._applyVolume(0.12); }

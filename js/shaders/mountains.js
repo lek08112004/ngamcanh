@@ -41,8 +41,13 @@ ${lightGLSL}
 float ridged(vec2 p){ return 1.0 - abs(2.0 * vnoise(p) - 1.0); }
 // Two lattices laid across each other. A single value noise, thresholded and seen at a few
 // pixels to the cell, shows its square grid as blocks; two at an angle do not.
+// (below the top quality one lattice has to do: these three lookups were two milliseconds of a frame)
 float vnoise3b(vec3 p){
+#if MTN_Q < 2
+  return vnoise3(p);
+#else
   return 0.5 + (vnoise3(p) + vnoise3(vec3(0.80 * p.x - 0.60 * p.z, p.y * 1.13 + 0.35 * p.x, 0.60 * p.x + 0.80 * p.z) * 1.17 + 13.1) - 1.0) * 0.72;
+#endif
 }
 float rnoise(vec2 p){
   return 0.5 + (vnoise(p) + vnoise(mat2(0.80, -0.60, 0.60, 0.80) * p * 1.19 + 23.7) - 1.0) * 0.72;
@@ -122,13 +127,13 @@ void main(){
   float gully = vnoise3(vec3(xz * 0.15, vWorld.y * 0.022 + big * 2.0));
   // chutes: dark runs the water has cut, all going down (the noise is squeezed upward, never
   // turned by the slope: turning it by the baked normal gives blocky static)
-  float chute = smoothstep(0.48, 0.18, vnoise3b(vec3(xz * 0.058 + mid * 0.5, vWorld.y * 0.006))) * 0.75;
-#if MTN_Q > 0
+  float chute = cliff <= 0.0 ? 0.0 : smoothstep(0.48, 0.18, vnoise3b(vec3(xz * 0.058 + mid * 0.5, vWorld.y * 0.006))) * 0.75;
+#if MTN_Q > 1
   float chuteF = smoothstep(0.50, 0.14, vnoise3b(vec3(xz * 0.21 + 9.0, vWorld.y * 0.020 + mid))) * (1.0 - smoothstep(1.2, 3.6, px));
   chute = max(chute, chuteF * 0.75);
 #endif
   // ledges: here and there the wall steps back, and the step holds turf or old snow
-  float ledge = smoothstep(0.56, 0.84, vnoise3b(vec3(xz * 0.042 + 3.0, vWorld.y * 0.095 + mid * 2.6 + big * 3.0))) * cliff * (1.0 - smoothstep(1.6, 4.5, px));
+  float ledge = cliff <= 0.0 ? 0.0 : smoothstep(0.56, 0.84, vnoise3b(vec3(xz * 0.042 + 3.0, vWorld.y * 0.095 + mid * 2.6 + big * 3.0))) * cliff * (1.0 - smoothstep(1.6, 4.5, px));
   // scree: pale broken stone in fans below the cliffs
   float scree = smoothstep(0.20, 0.32, slope) * (1.0 - smoothstep(0.40, 0.56, slope)) * smoothstep(0.44, 0.66, gully * 0.55 + big * 0.45) * smoothstep(60.0, 120.0, vRise);
   forest *= 1.0 - scree * 0.9;

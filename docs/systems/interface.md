@@ -51,6 +51,7 @@ Mã: `js/ui/`, các file `css/`, khung trong `index.html`.
 
 ## Sổ tay (`journalnav.js`)
 
+- Mở ra thì nhận focus, giữ Tab bên trong; các phím đi lại và hành động của thung lũng không chạy phía sau.
 - **Các tab** (ARIA tabs, dùng được bằng phím): Hành trình, Bách thư cá, Bầu trời, Thung lũng của bạn,
   Hướng dẫn, Dữ liệu.
 - `openJournal(true, 'guide' | 'sky' | 'fish:<id>' | <id chòm sao>)` mở đúng tab. Đóng thì trả focus về

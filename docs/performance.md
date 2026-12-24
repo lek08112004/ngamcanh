@@ -12,12 +12,20 @@ Công cụ đo: [`development.md`](development.md#công-cụ).
 - Người chơi đổi được trong Tuỳ chỉnh → Hình ảnh, hoặc qua `?q=`.
 - **Mỗi mức đặt**:
   - lát cực quang, ba mật độ cỏ, cỏ mái nhà;
-  - `terrainQ` (bump và chi tiết gần tắt ở `low`), `flowerLod`, số tulip và hoa vườn;
+  - `terrainQ` (bump và chi tiết gần tắt ở `low`), `flowerLod` (tầm mét của mô hình hoa cận cảnh: 7, 4,5 hoặc không có), số tulip và hoa vườn;
   - MSAA, số lần lấy mẫu của ống kính, cỡ bản đồ bóng;
   - độ chi tiết lưới núi, `mtnMap` (cỡ bản đồ nướng), `mtnQ` (số tầng vân đá).
 - **Mức `low`** tắt khử răng cưa, bóng đổ, xoá phông, chi tiết nổi mặt đất và mô hình hoa cận cảnh. Cỏ và
   hoa còn khoảng một phần tư.
 - Trang dựng ở độ phân giải gốc của màn hình, pixel ratio tối đa 2, MSAA 4× ở `high`.
+
+## Nhịp khung hình (`js/app/pacer.js`)
+
+- Màn hình 120 Hz trở lên đòi vẽ rất nhiều hình mỗi giây, làm card chạy hết công suất cho một cảnh đứng yên. Mặc định
+  ("Êm máy") chỉ vẽ mỗi hai, ba hoặc bốn nhịp một hình, luôn chia đều và không dưới khoảng 55 hình/giây: 144 Hz thành 72, 240 Hz
+  thành 60. Màn hình 60 đến 90 Hz không đổi.
+- "Tối đa" (Tuỳ chỉnh → Hình ảnh → Nhịp hình) vẽ theo đúng nhịp màn hình. Lưu riêng từng máy.
+- `?debug=1` tắt bộ này để công cụ đo đúng; thêm `&cap=1` để bật lại.
 
 ## Tự giảm tải (chỉ ở chất lượng Tự động)
 
@@ -92,6 +100,16 @@ bốn cảnh:
 
 p95 bằng hoặc thấp hơn. Trung bình lệch trong khoảng −5,5 % tới +5 %, đúng bằng độ dao động giữa các lần
 chạy trên máy này.
+
+**Đợt làm đẹp thung lũng** (`medium`, bỏ vsync, một lượt xen kẽ, 1902×984, so với bản ngay trước đợt đó):
+
+| Cảnh | Trung vị cũ → mới (ms) | Trung bình | p95 (ms) | Triệu tam giác |
+|---|---|---|---|---|
+| Trại ban ngày | 14,6 → 15,6 | +9,9 % | 17,5 → 33,6 | 3,51 → 4,03 |
+| Vườn | 15,0 → 15,5 | +10,5 % | 37,9 → 39,7 | 5,48 → 5,14 |
+
+- p95 của cùng bản cũ ở trại nhảy từ 17,5 tới 31,8 ms giữa hai lượt đo, nên con số p95 chưa nói được gì.
+- Tắt từng phần rồi đo không cộng lại thành tổng: 780M tự hạ xung khi bớt việc.
 
 **Đài thiên văn** (`medium`, vsync): màn hình nào cũng 6,9 ms trung vị (chặn 144 Hz), luồng chính 0,5–2,7 ms mỗi khung.
 

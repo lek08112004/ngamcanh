@@ -120,7 +120,8 @@ void main(){
 
 // Foreground lens blur. The camera is focused out in the landscape, so anything
 // closer than the focus distance melts into soft discs the way it does through a
-// real lens, while the valley, the fjells and the stars stay sharp.
+// real lens, while the valley, the fjells and the stars stay sharp. In a film (js/cinema/)
+// uBack opens the other side too: what lies behind the subject goes soft.
 export const LensShader = {
   name: 'LensShader',
   uniforms: {
@@ -131,6 +132,7 @@ export const LensShader = {
     uFar: { value: 4000 },
     uFocus: { value: 11 },
     uAperture: { value: 0.22 },
+    uBack: { value: 0 },
     uMaxBlur: { value: 12 },
     uTaps: { value: 22 },
   },
@@ -149,6 +151,7 @@ export const LensShader = {
     uniform float uFar;
     uniform float uFocus;
     uniform float uAperture;
+    uniform float uBack;
     uniform float uMaxBlur;
     uniform float uTaps;
     varying vec2 vUv;
@@ -160,9 +163,13 @@ export const LensShader = {
     float coc(float z){
       return clamp(uAperture * max(uFocus - z, 0.0) / max(z, 0.25), 0.0, 1.0) * uMaxBlur;
     }
+    float cocBack(float z){
+      return clamp(uBack * max(z - uFocus * 1.06, 0.0) / z, 0.0, 1.0) * uMaxBlur;
+    }
     void main(){
       vec3 c0 = texture2D(tDiffuse, vUv).rgb;
-      float r0 = coc(viewZ(vUv));
+      float z0 = viewZ(vUv);
+      float r0 = coc(z0), b0 = uBack > 0.0 ? cocBack(z0) : 0.0;
       vec3 acc = c0;
       float wsum = 1.0;
       // 22 taps on a golden-angle spiral; a tap counts when its own blur disc reaches this pixel
@@ -172,7 +179,10 @@ export const LensShader = {
         float rad = sqrt(fi / uTaps) * uMaxBlur;
         float ang = fi * 2.39996323;
         vec2 uv = vUv + vec2(cos(ang), sin(ang)) * rad * uTexel;
-        float rs = max(coc(viewZ(uv)), r0);
+        float zs = viewZ(uv);
+        float rs = max(coc(zs), r0);
+        // behind the focus a disc spreads over what is behind it too, never over the sharp subject
+        if (uBack > 0.0) rs = max(rs, zs > z0 ? min(cocBack(zs), b0 * 2.0) : cocBack(zs));
         float w = smoothstep(rad - 1.5, rad + 0.5, rs);
         acc += texture2D(tDiffuse, uv).rgb * w;
         wsum += w;

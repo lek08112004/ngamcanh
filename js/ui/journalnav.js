@@ -28,5 +28,12 @@ export function createJournalNav(root, { onShow = () => {} } = {}) {
       if (j >= 0) { e.preventDefault(); e.stopPropagation(); show(tabs[j].dataset.tab, true); }
     });
   });
+  // the journal is a dialog: Tab goes round inside it
+  root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const l = [...root.querySelectorAll('button, a[href], input, select, textarea, summary')].filter((x) => x.tabIndex >= 0 && !x.disabled && x.offsetParent !== null);
+    const end = e.shiftKey ? l[0] : l[l.length - 1];
+    if (l.length && (document.activeElement === end || !root.contains(document.activeElement))) { e.preventDefault(); (e.shiftKey ? l[l.length - 1] : l[0]).focus(); }
+  });
   return { show, get current() { return current; } };
 }

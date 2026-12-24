@@ -227,6 +227,7 @@ export function createCorgi(opts = {}) {
   };
   dog.distanceTo = (x, z) => Math.hypot(x - dog.x, z - dog.z);
   /** put the dog somewhere at once (through a door, under a fade) */
+  dog.headPos = (out) => { m.head.getWorldPosition(out); return out; };
   dog.place = (x, z, heading, state = 'idle', t = 2) => {
     dog.x = x; dog.z = z; dog.heading = heading; dog.speed = 0; dog.target = null;
     setState(state, t);
@@ -416,7 +417,8 @@ export function createCorgi(opts = {}) {
     m.torso.scale.set(1 + br, 0.95 + br, 1);
     m.tongue.visible = panting;
     // the fur is drawn only where you could see it (with a little slack, so it does not flicker at the edge)
-    const near = Math.hypot(ctx.px - dog.x, ctx.pz - dog.z) < (m.shells.length && m.shells[0].visible ? 4.8 : 4.5);
+    const eye = ctx.cam || { x: ctx.px, z: ctx.pz };
+    const near = Math.hypot(eye.x - dog.x, eye.z - dog.z) < (m.shells.length && m.shells[0].visible ? 4.8 : 4.5);
     for (const s of m.shells) s.visible = near;
     // eyes: a blink every few seconds, shut when asleep
     dog.blink -= dt;

@@ -5,6 +5,19 @@ từng hệ thống ở hiện tại nằm trong [`docs/`](docs/README.md).
 
 ## Chưa phát hành
 
+### Phim ngắn
+- Ba phim quay ngay trong thung lũng: "Một ngày ở Aurora Vale", "Bốn mùa", "Đêm phương Bắc". Máy quay theo kịch bản, cắt cảnh, chồng
+  mờ, xoá phông trước và sau, khung 2,39:1, lời dẫn. Xem xong, giờ, mùa, trời, lửa và hai con vật về đúng như cũ.
+- Quay phim thành file video trên máy người xem. Lần đầu vào trại có cảnh máy quay hạ từ trên cao xuống.
+- Bộ kiểm thử `cinema`; tài liệu `docs/systems/cinema.md`; lộ trình `docs/roadmap.md`.
+
+### Êm máy và sửa lỗi
+- Mức Vừa: xạ hương lan có mô hình xa nhẹ hơn, mô hình hoa cận cảnh chỉ dựng trong 4,5 m, vách núi bớt ba lần tính nhiễu.
+- Màn hình 120 Hz trở lên chỉ vẽ mỗi hai hoặc ba nhịp một hình; có nút "Tối đa".
+- Kính thiên văn: mục tiêu thứ 25 không ghi được vào sổ và báo lặp mãi; nay ghi đủ.
+- Phím Space bấm được nút đang chọn bằng Tab. Sổ tay nhận focus khi mở, giữ Tab bên trong, thung lũng không còn nhận phím phía sau.
+- Ẩn nút Toàn màn hình ở trình duyệt không hỗ trợ. Bản công khai thôi hỏi các file sách riêng.
+
 ### Thung lũng đẹp hơn
 - **Hoa**: cánh có tuổi, vết loang, nếp nhăn và độ trong riêng, bớt bóng; thêm mô hình cận cảnh cho oải hương, cúc hoạ
   mi, anh túc, cánh bướm, cúc vàng. Bông cánh bướm thu về cỡ hợp lý.

@@ -60,6 +60,8 @@ Trên điện thoại có cần điều khiển ở góc trái.
 
 ## Việc để làm
 
+- **Phim ngắn** (Khám phá → Quanh trại): ba thước phim quay ngay trong thung lũng. `→` sang cảnh sau, `Space` tạm dừng,
+  `Esc` thoát. "Quay thành video" ghi phim thành file trên máy bạn. Giờ và mùa của bạn giữ nguyên.
 - **Một ngày ở trại**: hai mươi trang, từ sáng tới đêm. Trang được lật khi bạn thật sự làm việc đó, theo
   thứ tự nào cũng được.
 - **Lửa trại**: nhặt củi ở đống củi cạnh lều, thêm củi trong vòng 12 m. Lửa cháy hết sau khoảng ba phút.

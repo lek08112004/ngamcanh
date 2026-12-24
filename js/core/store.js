@@ -45,7 +45,7 @@ const SCHEMA = {
   // quality aims for (smooth / balanced / beauty), the soft-focus lens, the glow round bright
   // things, and the slow decorative drift of the camera
   settings: { quality: str('auto', 8), season: str('spring', 8), flow: bool(true), name: str('', 16), telemetry: bool(false), tags: bool(true),
-    priority: str('balanced', 8), lens: bool(true), bloom: bool(true), sway: bool(true), uiScale: num(1, 1, 1.25),
+    priority: str('balanced', 8), frames: str('calm', 8), lens: bool(true), bloom: bool(true), sway: bool(true), uiScale: num(1, 1, 1.25),
     // music (audio.js / music.js): the mode, its level, the valley's sounds' level (this device's own)
     music: str('ambient', 8), musicVol: num(0.8, 0, 1), natureVol: num(1, 0, 1),
     // controls (controls.js): keys given to other actions ('action=key'), how fast dragging turns
@@ -68,7 +68,7 @@ const SCHEMA = {
   // favourite views ('x,z,yaw,pitch', metres and degrees), the chosen decorations ('slot:variant')
   // and the first times worth remembering ('tea', 'fireside')
   // wishes: written on the sky lanterns, 'base36 time|season|text' (plain text, 80 characters)
-  me: { valley: str('', 32), views: list(6), decor: list(8), firsts: list(16), wishes: list(12, 100) },
+  me: { valley: str('', 32), views: list(6), decor: list(8), firsts: list(24), wishes: list(12, 100) },
   // the cabin and the tent (dwelling.js): your own short notes written at the table, newest first,
   // each 'id|text' (plain text, never read as HTML, 280 characters at most, twelve notes at most);
   // the room's lamp and the candle on the table, the tent's door flap (tied back or let down), and
@@ -83,7 +83,7 @@ const SCHEMA = {
   // first observation of each 'id|season|hh'; myth chapters woven ('perseus:2'); the telescope's
   // helper (assist / manual)
   // read: chapter pages opened ('line:n'); myth is only what the old star game left
-  sky: { obs: list(24), first: list(24), myth: list(16), read: list(16), scope: str('assist', 8) },
+  sky: { obs: list(40), first: list(40), myth: list(16), read: list(16), scope: str('assist', 8) },
   // Thuyền Mây (js/voyage/progress.js reads and checks all of it): relaxed or sailor; sound, its
   // level; calm motion; the region sailed last and the boat there ('id,x,z,yaw,flame'); per region
   // 'id:thing': lamps lit, lines ('a-b'), rings made once, pages, crates; great lamps by region;
@@ -106,7 +106,7 @@ const SCHEMA = {
 };
 // how this device draws: not progress (no change to doc.t), never taken from another copy, kept
 // by a reset (a phone and a desktop want different ones)
-const DISPLAY = ['quality', 'priority', 'lens', 'bloom', 'sway', 'uiScale', 'music', 'musicVol', 'natureVol', 'keys', 'look', 'invertY', 'weather'];
+const DISPLAY = ['quality', 'priority', 'frames', 'lens', 'bloom', 'sway', 'uiScale', 'music', 'musicVol', 'natureVol', 'keys', 'look', 'invertY', 'weather'];
 // what stays on this device whatever another copy says: the session, and the display settings
 const LOCAL_ONLY = { cloud: null, settings: DISPLAY };
 

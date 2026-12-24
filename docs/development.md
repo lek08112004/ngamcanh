@@ -53,6 +53,7 @@ BASE=http://127.0.0.1:8767 node tests/run.mjs walk   # chạy với một bản 
 | `weather` | Chuyển dần, giữ đủ lâu, tuyết mùa đông, luôn quang đãng, nắng và sao dưới mây, trong nhà, tiếng mưa, chủ phòng, gió, đất ướt rồi khô |
 | `trail` | Đi bộ thật lên đồi đông: từng chặng, tấm thẻ, nhật ký một lần, Esc, mùa đông |
 | `lantern` | Thả đèn trời: ba lý do chưa thả được, đèn bay và mắt nhìn theo, điều ước trong bản lưu và sổ tay, giới hạn 12 |
+| `cinema` | Phim ngắn: cắt cảnh, chồng mờ, đổi mùa, trả lại đúng như cũ, quay video, cảnh mở đầu một lần; bộ giữ nhịp khung hình |
 | `ui` | Màn chuyển cảnh, nút trong lều, nằm, sàn lều, bảng giờ, ánh sáng lúc mặt trời thấp, bến câu |
 | `voyage` | Thuyền Mây từ bản lưu cũ tới trang cuối: tách biệt, lái, đèn, xưởng, tải lại, bản lưu bị sửa (card thật) |
 | `rules` | Giống `npm run test:rules`: luật Thuyền Mây, trong Node |

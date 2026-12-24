@@ -20,6 +20,7 @@ cascade.
 | `13-panels.css` | Tài khoản và bản trên mây, bản đồ, album ảnh, sổ viết |
 | `14-voyage.css` | Thuyền Mây (`js/voyage/`) |
 | `15-observatory.css` | Đài thiên văn (`js/observatory/`) |
+| `16-cinema.css` | Phim ngắn (`js/cinema/`) |
 
 Quy tắc:
 

@@ -113,6 +113,7 @@ function gladness(x, z, keepOff) {
 
 export function createForest(shared, rng, { count, rich, shades, keepOff }) {
   const group = new THREE.Group();
+  group.name = 'forest';
   const spruce = [], birch = [], trunks = [];
   for (let tries = 0; spruce.length + birch.length < count && tries < count * 120; tries++) {
     const x = (rng() - 0.5) * 470, z = -270 + rng() * 450, g = gladness(x, z, keepOff);

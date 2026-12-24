@@ -6,7 +6,7 @@ Mã: `js/world/flora.js` (hình học hoa, loài, vườn, cây), `js/core/seaso
 ## Mô hình
 
 - **Tulip, hồng, hướng dương, oải hương, cúc hoạ mi, anh túc, cánh bướm và cúc vàng** có hai mô hình. Mô hình xa dùng ở mọi mức. Ở `medium`/`high`, trong
-  vòng `LOD_NEAR` (7 m) thì thay bằng mô hình cận cảnh. Hai mô hình dùng chung bộ đệm instance; define
+  tầm `flowerLod` của mức hình ảnh (Cao 7 m, Vừa 4,5 m, Nhẹ không có) thì thay bằng mô hình cận cảnh. Hai mô hình dùng chung bộ đệm instance; define
   `LOD_NEAR`/`LOD_FAR` làm mỗi vertex shader bỏ hoa của bên kia.
   - Tulip: sáu cánh khép thành chén.
   - Hồng: trồng thành bụi, nhiều cành mỗi gốc, cánh xếp xoắn ốc.

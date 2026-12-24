@@ -23,6 +23,7 @@ giao diện là tiếng Việt.
 | [`systems/flowers.md`](systems/flowers.md) | Mô hình hoa, luống, vườn, cây anh đào |
 | [`systems/weather.md`](systems/weather.md) | Trạng thái thời tiết và những gì đọc nó |
 | [`systems/animals.md`](systems/animals.md) | Bơ, Choco, hai người tuyết |
+| [`systems/cinema.md`](systems/cinema.md) | Phim ngắn: kịch bản, máy quay, quay video |
 | [`systems/home.md`](systems/home.md) | Nhà gỗ, lều, pha trà, giá sách, trang trí, ghi chú |
 | [`systems/fishing.md`](systems/fishing.md) | Câu cá, mô hình cá, Bách thư cá |
 | [`systems/voyage.md`](systems/voyage.md) | Thuyền Mây: luật, vùng, hình, bản lưu, kiểm tra |
@@ -39,6 +40,7 @@ giao diện là tiếng Việt.
 |---|---|
 | [`performance.md`](performance.md) | Mức chất lượng, tự giảm tải, số đo |
 | [`astronomy-guide.md`](astronomy-guide.md) | Hướng dẫn cho người làm phần thiên văn |
+| [`roadmap.md`](roadmap.md) | Việc sẽ làm, theo thứ tự, và kịch bản của việc đứng đầu |
 | [`known-issues.md`](known-issues.md) | Giới hạn đã biết và việc chưa làm |
 | [`../CHANGELOG.md`](../CHANGELOG.md) | Các đợt thay đổi lớn |
 | [`../supabase/README.md`](../supabase/README.md) | Cơ sở dữ liệu: migration, chính sách RLS, đăng nhập email |

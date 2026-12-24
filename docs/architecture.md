@@ -42,6 +42,7 @@ không có mạng.
 | `js/animals/` | Bơ, Choco (thân, đầu óc, đồ dùng, bảng tên), người tuyết | |
 | `js/fishing/` | Dữ liệu cá, mô hình, cần câu, thẻ câu, Bách thư cá | |
 | `js/sky/` | Bầu trời tính toán, mục tiêu, kính, mô hình Hệ Mặt Trời, hình chòm sao, thần thoại | động cơ thiên văn |
+| `js/cinema/` | Phim ngắn | nối với thung lũng qua `js/app/screening.js`, xem [`systems/cinema.md`](systems/cinema.md) |
 | `js/voyage/` | Thuyền Mây | nơi riêng, tải khi mở, xem [`systems/voyage.md`](systems/voyage.md) |
 | `js/observatory/` | Đài thiên văn | nơi riêng |
 | `js/ui/` | Menu, tab sổ tay, kệ sách, tài khoản, album, sổ viết, bản đồ, bảng phím | hộp thoại và bảng |

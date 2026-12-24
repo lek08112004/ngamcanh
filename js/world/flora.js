@@ -344,16 +344,18 @@ function snowdropGeo() {
 }
 
 /** grape hyacinth: a clump of short spikes, each packed with tiny closed bells, among strap leaves */
-function muscariGeo() {
+function muscariGeo(fine) {
+  const rings = fine ? 7 : 4, round = fine ? 3 : 2, nv = fine ? 3 : 2;
   const g = new Geo();
   for (let st = 0; st < 4; st++) {
     const from = g.count, h = 0.15 + 0.03 * (st % 3);
-    g.tube(h, 0.006, 4, 3);
-    g.petal({ kind: 0, a: 0.9 + st * 1.7, y0: 0.0, R: 0.09, rise: 0.10, W: 0.010, droop: 0.05, nu: 2, nv: 4 });
+    g.tube(h, 0.006, fine ? 4 : 3, fine ? 3 : 2);
+    g.petal({ kind: 0, a: 0.9 + st * 1.7, y0: 0.0, R: 0.09, rise: 0.10, W: 0.010, droop: 0.05, nu: 2, nv: fine ? 4 : 2 });
     // bells crowd the top of the stalk, the largest at the bottom
-    for (let k = 0; k < 7; k++) {
-      const y = h * 0.52 + k * h * 0.075, R = 0.014 * (1 - k * 0.09);
-      for (let j = 0; j < 3; j++) g.petal({ kind: 1, a: k * 1.3 + (j / 3) * TAU, y0: y, r0: 0.004, R, rise: 0.020, W: 0.016, curl: -0.6, prof: 'egg', nu: 2, nv: 3 });
+    // (from afar: fewer, larger ones, the same spike in the same colour)
+    for (let k = 0; k < rings; k++) {
+      const t = k * 6 / (rings - 1), y = h * 0.52 + t * h * 0.075, R = 0.014 * (1 - t * 0.09), big = 7 / rings;
+      for (let j = 0; j < round; j++) g.petal({ kind: 1, a: k * 1.3 + (j / round) * TAU, y0: y, r0: 0.004, R, rise: 0.020 * big, W: 0.016 * (3 / round), curl: -0.6, prof: 'egg', nu: 2, nv });
     }
     if (st > 0) g.transform(from, new THREE.Matrix4().makeRotationY(st * 2.1).multiply(new THREE.Matrix4().makeTranslation(0.035 * st, 0, 0)).multiply(new THREE.Matrix4().makeRotationZ(0.10 * st)));
   }
@@ -378,17 +380,16 @@ function heatherGeo() {
 }
 
 /* ---------- instancing ---------- */
-// Flowers within LOD_NEAR metres of the camera swap to their close-up model. Both models
-// share the same instance buffers; each one's vertex shader drops the flowers that belong
-// to the other, so nothing is ever drawn twice.
-export const LOD_NEAR = 7;
+// Flowers within `lod` metres of the camera (the tier's `flowerLod`; 0: never) swap to their
+// close-up model. Both models share the same instance buffers; each one's vertex shader drops the
+// flowers that belong to the other, so nothing is ever drawn twice.
 
 /** the uniforms one planting shares between its meshes: how far up it is, and its tint */
 const planting = () => ({ uGrow: { value: 1 }, uTint: { value: new THREE.Vector4(0, 0, 0, 0) } });
 
-function flowerMaterial(shared, plant, lod) {
+function flowerMaterial(shared, plant, side, lod) {
   const defines = {};
-  if (lod) defines[lod] = LOD_NEAR.toFixed(1);
+  if (lod) defines[side] = lod.toFixed(1);
   return new THREE.ShaderMaterial({
     vertexShader: tulipVertex,
     fragmentShader: tulipFragment,
@@ -429,7 +430,7 @@ function depthMaterial(shared, plant) {
 // that are off screen (or outside the sun's shadow camera) before the GPU sees a vertex. Measured
 // in the garden on the 780M: the flowers' cost was nearly all vertex work (it hardly changed at
 // half resolution), some 23 million vertices a frame in spring, most of them for plants behind
-// the viewer or, for the close-up models, further away than LOD_NEAR and thrown out one vertex
+// the viewer or, for the close-up models, further away than their reach and thrown out one vertex
 // at a time. THREE.BatchedMesh (per-plant culling) was tried on two plantings and was no faster.
 const PLOT = 12;          // metres, far models
 const PLOT_NEAR = 5;      // close-up models: only the few plots round the viewer are drawn at all
@@ -502,17 +503,17 @@ function instanced(geometry, material, plot, caster) {
  * One planting: a species set out at the places in `list`. Returns its meshes (a far model,
  * plus a close-up model when `lod` is on, each cut into plots) and the uniforms that grow and
  * tint it. A close-up plot carries `userData.near` (its sphere): main.js shows it only while the
- * viewer is within LOD_NEAR of it.
+ * viewer is within reach of it.
  */
 function plant(shared, makeGeo, list, lod) {
   const u = planting();
   const inst = instanceAttributes(list);
   const caster = shared.flowerShadows ? depthMaterial(shared, u) : null;
   // the far model casts for both, so its plots are never hidden for being near
-  const farGeo = makeGeo(false), farMat = flowerMaterial(shared, u, lod ? 'LOD_FAR' : undefined);
+  const farGeo = makeGeo(false), farMat = flowerMaterial(shared, u, 'LOD_FAR', lod);
   const meshes = plots(inst, PLOT).map((p) => instanced(farGeo, farMat, p, caster));
   if (lod) {
-    const nearGeo = makeGeo(true), nearMat = flowerMaterial(shared, u, 'LOD_NEAR');
+    const nearGeo = makeGeo(true), nearMat = flowerMaterial(shared, u, 'LOD_NEAR', lod);
     for (const p of plots(inst, PLOT_NEAR)) {
       const m = instanced(nearGeo, nearMat, p);
       m.userData.near = p.sphere;
@@ -859,7 +860,7 @@ export function createBeds(shared, rng, count, lod) {
   const add = (name, p) => { group.add(...p.meshes); group.userData.grow[name] = p.u; group.userData.meshes[name] = p.meshes; };
   add('bedTulip', plant(shared, tulipGeo, P.tulip, lod));
   add('bedDaffodil', plant(shared, daffodilGeo, P.daffodil, false));
-  add('bedMuscari', plant(shared, muscariGeo, P.muscari, false));
+  add('bedMuscari', plant(shared, muscariGeo, P.muscari, lod));
   add('bedLavender', plant(shared, (fine) => lavenderGeo(fine ? 7 : 6, fine), P.lavender, lod));
   add('bedPoppy', plant(shared, poppyGeo, P.poppy, lod));
   add('bedDaisy', plant(shared, daisyGeo, P.daisy, lod));
@@ -1115,7 +1116,7 @@ export function createGarden(shared, rng, scale, lod) {
     }
     add('gTulip', plant(shared, tulipGeo, P.tulip, lod));
     add('gDaffodil', plant(shared, daffodilGeo, P.daffodil, false));
-    add('gMuscari', plant(shared, muscariGeo, P.muscari, false));
+    add('gMuscari', plant(shared, muscariGeo, P.muscari, lod));
     add('gLavender', plant(shared, (fine) => lavenderGeo(fine ? 7 : 6, fine), P.lavender, lod));
     add('gPoppy', plant(shared, poppyGeo, P.poppy, lod));
     add('gCosmos', plant(shared, cosmosGeo, P.cosmos, lod));
